@@ -11,7 +11,7 @@ Frühere Aufgaben T1/T2 sind durch Phase 1–3 (ANALYSE.md, PRD.md, …) erledig
 
 ## Phase A – Grundgerüst
 
-### [ ] A1 · Codex · Projekt und CI anlegen
+### [~] A1 · Codex · Projekt und CI anlegen
 - Xcode-Projekt `App/` (SwiftUI, iOS 17, Swift 6, Bundle-ID Platzhalter `com.example.camera` bis Name feststeht).
 - Swift Packages wie in ARCHITECTURE.md §3 (leere Module mit je einem Test).
 - `.github/workflows/ios.yml`: `xcodebuild build test` auf `macos-latest`, Simulator iPhone 15.
