@@ -99,3 +99,20 @@ extension GuideStateMachine {
         }
     }
 }
+
+extension GuideDirection {
+    /// Schlüssel des Richtungstextes, z. B. `guide.move.downRight` (Texte in SCREENS.md).
+    public var hintKey: String { "guide.move.\(rawValue)" }
+}
+
+extension GuideViewState {
+    /// Der Textschlüssel, den die Ansicht anzeigt: bei `move` der Richtungstext,
+    /// bei `ready` der Lichttext, sonst `hintKey`.
+    public var textKey: String {
+        switch hintKey {
+        case .move: direction?.hintKey ?? hintKey.rawValue
+        case .ready: lightHintKey ?? hintKey.rawValue
+        default: hintKey.rawValue
+        }
+    }
+}

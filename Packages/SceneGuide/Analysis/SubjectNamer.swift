@@ -1,0 +1,82 @@
+import Foundation
+
+/// Bildet den Motivnamen (2–4 Wörter, Kleinbuchstaben) aus Klassifikations-Etiketten und Licht.
+///
+/// Aufbau: Hauptwort + Lichtzusatz, z. B. „palmen im goldenen licht“. Der Zusatz steht als
+/// Präpositionalgruppe hinter dem Hauptwort, damit keine Beugung nach Geschlecht nötig ist.
+public struct SubjectNamer: Sendable {
+    /// Etiketten der Vision-Klassifikation → deutsches Hauptwort.
+    /// Spezifische Etiketten haben Vorrang vor allgemeinen (siehe `genericIdentifiers`).
+    public static let nouns: [String: String] = [
+        // Natur und Landschaft
+        "sunset_sunrise": "sonnenuntergang", "sky": "himmel", "cloudy": "wolken",
+        "beach": "strand", "ocean": "meer", "sea": "meer", "lake": "see", "river": "fluss",
+        "waterfall": "wasserfall", "water_body": "wasser", "mountain": "berge",
+        "hill": "hügel", "forest": "wald", "tree": "baum", "palm_tree": "palmen",
+        "flower": "blüte", "plant": "pflanze", "grass": "wiese", "field": "feld",
+        "snow": "schnee", "desert": "wüste", "rocks": "felsen", "moon": "mond",
+        "night_sky": "nachthimmel", "rainbow": "regenbogen",
+        // Stadt und Bauwerke
+        "cityscape": "stadtbild", "skyscraper": "hochhaus", "building": "gebäude",
+        "bridge": "brücke", "street": "straße", "road": "straße", "house": "haus",
+        "roof": "dächer", "tower": "turm", "church": "kirche", "castle": "burg",
+        "window": "fenster", "door": "tür", "stairs": "treppe",
+        // Menschen und Tiere
+        "people": "menschen", "adult": "person", "child": "kind", "baby": "baby",
+        "portrait": "porträt", "animal": "tier", "dog": "hund", "cat": "katze",
+        "bird": "vogel", "horse": "pferd",
+        // Dinge
+        "food": "essen", "coffee": "kaffee", "cake": "kuchen", "fruit": "obst",
+        "dessert": "dessert", "car": "auto", "bicycle": "fahrrad", "boat": "boot",
+        "book": "buch",
+    ]
+
+    /// Allgemeine Etiketten, die nur gewählt werden, wenn kein genaueres passt.
+    public static let genericIdentifiers: Set<String> = [
+        "sky", "cloudy", "water_body", "plant", "building", "people", "adult", "animal",
+        "food", "tree", "grass", "street", "road",
+    ]
+
+    /// Lichtzusatz je Lichtart (2–3 Wörter).
+    public static func suffix(for light: LightKind) -> String {
+        switch light {
+        case .golden: "im goldenen licht"
+        case .backlit: "im gegenlicht"
+        case .soft: "im sanften licht"
+        case .bright: "im hellen licht"
+        case .low: "im dämmerlicht"
+        case .neutral: "im fokus"
+        }
+    }
+
+    /// Hauptwort, wenn kein Etikett passt.
+    public static let fallbackNoun = "motiv"
+
+    /// Etiketten unter dieser Sicherheit werden ignoriert.
+    public var minimumConfidence: Double
+    /// Faktor für allgemeine Etiketten beim Vergleich mit spezifischen.
+    public var genericWeight: Double
+
+    public init(minimumConfidence: Double = 0.2, genericWeight: Double = 0.6) {
+        self.minimumConfidence = minimumConfidence
+        self.genericWeight = genericWeight
+    }
+
+    public func noun(for labels: [ClassificationLabel]) -> String {
+        var best: (noun: String, weight: Double)?
+        for label in labels where label.confidence >= minimumConfidence {
+            let key = label.identifier.lowercased()
+            guard let noun = Self.nouns[key] else { continue }
+            let weight =
+                label.confidence * (Self.genericIdentifiers.contains(key) ? genericWeight : 1)
+            if weight > (best?.weight ?? -1) {
+                best = (noun, weight)
+            }
+        }
+        return best?.noun ?? Self.fallbackNoun
+    }
+
+    public func name(labels: [ClassificationLabel], light: LightKind) -> String {
+        "\(noun(for: labels)) \(Self.suffix(for: light))"
+    }
+}
