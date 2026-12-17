@@ -1,0 +1,228 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {};
+	objectVersion = 56;
+	objects = {
+		000000000000000000000001 = {
+			isa = PBXProject;
+			buildConfigurationList = 000000000000000000000014;
+			compatibilityVersion = "Xcode 14.0";
+			developmentRegion = de;
+			knownRegions = (de, en, Base);
+			mainGroup = 000000000000000000000002;
+			productRefGroup = 000000000000000000000003;
+			packageReferences = (000000000000000000000004);
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (000000000000000000000005, 000000000000000000000006);
+		};
+		000000000000000000000002 = {
+			isa = PBXGroup;
+			children = (000000000000000000000007, 000000000000000000000008, 000000000000000000000003);
+			sourceTree = "<group>";
+		};
+		000000000000000000000003 = {
+			isa = PBXGroup;
+			children = (000000000000000000000009, 00000000000000000000000A);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		000000000000000000000004 = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = ../Packages;
+		};
+		00000000000000000000000B = {
+			isa = XCSwiftPackageProductDependency;
+			package = 000000000000000000000004;
+			productName = CameraFeature;
+		};
+		00000000000000000000000C = {
+			isa = PBXBuildFile;
+			productRef = 00000000000000000000000B;
+		};
+		000000000000000000000005 = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 000000000000000000000015;
+			buildPhases = (00000000000000000000000D, 00000000000000000000000F);
+			buildRules = ();
+			dependencies = ();
+			name = Camera;
+			packageProductDependencies = (00000000000000000000000B);
+			productName = Camera;
+			productReference = 000000000000000000000009;
+			productType = "com.apple.product-type.application";
+		};
+		000000000000000000000007 = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = CameraApp.swift;
+			sourceTree = "<group>";
+		};
+		000000000000000000000009 = {
+			isa = PBXFileReference;
+			explicitFileType = wrapper.application;
+			path = Camera.app;
+			sourceTree = BUILT_PRODUCTS_DIR;
+		};
+		00000000000000000000001E = {
+			isa = PBXBuildFile;
+			fileRef = 000000000000000000000007;
+		};
+		00000000000000000000000D = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (00000000000000000000001E);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		00000000000000000000000F = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (00000000000000000000000C);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		000000000000000000000006 = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 000000000000000000000016;
+			buildPhases = (00000000000000000000000E, 000000000000000000000010);
+			buildRules = ();
+			dependencies = (000000000000000000000011);
+			name = CameraUITests;
+			packageProductDependencies = ();
+			productName = CameraUITests;
+			productReference = 00000000000000000000000A;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
+		000000000000000000000008 = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = CameraUITests.swift;
+			sourceTree = "<group>";
+		};
+		00000000000000000000000A = {
+			isa = PBXFileReference;
+			explicitFileType = wrapper.cfbundle;
+			path = CameraUITests.xctest;
+			sourceTree = BUILT_PRODUCTS_DIR;
+		};
+		00000000000000000000001F = {
+			isa = PBXBuildFile;
+			fileRef = 000000000000000000000008;
+		};
+		00000000000000000000000E = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (00000000000000000000001F);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		000000000000000000000010 = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = ();
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		000000000000000000000011 = {
+			isa = PBXTargetDependency;
+			target = 000000000000000000000005;
+			targetProxy = 000000000000000000000012;
+		};
+		000000000000000000000012 = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 000000000000000000000001;
+			proxyType = 1;
+			remoteGlobalIDString = 000000000000000000000005;
+			remoteInfo = Camera;
+		};
+		000000000000000000000014 = {
+			isa = XCConfigurationList;
+			buildConfigurations = (000000000000000000000028, 000000000000000000000029);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		000000000000000000000028 = {
+			isa = XCBuildConfiguration;
+			name = Debug;
+			buildSettings = { SDKROOT = iphoneos;
+			IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+			SWIFT_VERSION = 6.0;
+			CLANG_ENABLE_MODULES = YES;
+			SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+			ENABLE_TESTABILITY = YES;
+			};
+		};
+		000000000000000000000029 = {
+			isa = XCBuildConfiguration;
+			name = Release;
+			buildSettings = { SDKROOT = iphoneos;
+			IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+			SWIFT_VERSION = 6.0;
+			CLANG_ENABLE_MODULES = YES;
+			};
+		};
+		000000000000000000000015 = {
+			isa = XCConfigurationList;
+			buildConfigurations = (00000000000000000000002A, 00000000000000000000002B);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		00000000000000000000002A = {
+			isa = XCBuildConfiguration;
+			name = Debug;
+			buildSettings = { PRODUCT_BUNDLE_IDENTIFIER = com.example.camera;
+			INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+			INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+			INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;
+			GENERATE_INFOPLIST_FILE = YES;
+			TARGETED_DEVICE_FAMILY = 1;
+			PRODUCT_NAME = "$(TARGET_NAME)";
+			CURRENT_PROJECT_VERSION = 1;
+			MARKETING_VERSION = 0.1;
+			};
+		};
+		00000000000000000000002B = {
+			isa = XCBuildConfiguration;
+			name = Release;
+			buildSettings = { PRODUCT_BUNDLE_IDENTIFIER = com.example.camera;
+			INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+			INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+			INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;
+			GENERATE_INFOPLIST_FILE = YES;
+			TARGETED_DEVICE_FAMILY = 1;
+			PRODUCT_NAME = "$(TARGET_NAME)";
+			CURRENT_PROJECT_VERSION = 1;
+			MARKETING_VERSION = 0.1;
+			};
+		};
+		000000000000000000000016 = {
+			isa = XCConfigurationList;
+			buildConfigurations = (00000000000000000000002C, 00000000000000000000002D);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		00000000000000000000002C = {
+			isa = XCBuildConfiguration;
+			name = Debug;
+			buildSettings = { PRODUCT_BUNDLE_IDENTIFIER = com.example.camera.uitests;
+			TEST_TARGET_NAME = Camera;
+			GENERATE_INFOPLIST_FILE = YES;
+			TARGETED_DEVICE_FAMILY = 1;
+			PRODUCT_NAME = "$(TARGET_NAME)";
+			CURRENT_PROJECT_VERSION = 1;
+			MARKETING_VERSION = 0.1;
+			};
+		};
+		00000000000000000000002D = {
+			isa = XCBuildConfiguration;
+			name = Release;
+			buildSettings = { PRODUCT_BUNDLE_IDENTIFIER = com.example.camera.uitests;
+			TEST_TARGET_NAME = Camera;
+			GENERATE_INFOPLIST_FILE = YES;
+			TARGETED_DEVICE_FAMILY = 1;
+			PRODUCT_NAME = "$(TARGET_NAME)";
+			CURRENT_PROJECT_VERSION = 1;
+			MARKETING_VERSION = 0.1;
+			};
+		};
+	};
+	rootObject = 000000000000000000000001;
+}

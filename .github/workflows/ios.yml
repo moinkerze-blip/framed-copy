@@ -1,0 +1,35 @@
+name: iOS
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  simulator:
+    runs-on: macos-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: xcodebuild -version
+      - run: swift test --package-path Packages
+      - name: Build and test on iPhone
+        run: |
+          set -euo pipefail
+          device=$(xcrun simctl list devices available -j | python3 -c '
+          import json, sys
+          phones = [d for runtime, devices in json.load(sys.stdin)["devices"].items()
+                    if ".iOS-" in runtime for d in devices if d["name"].startswith("iPhone")]
+          if not phones:
+              sys.exit("No iPhone simulator available")
+          print(next((d for d in phones if d["name"] == "iPhone 15"), phones[-1])["udid"])
+          ')
+          xcodebuild -project App/Camera.xcodeproj -scheme Camera \
+            -destination "platform=iOS Simulator,id=$device" \
+            -resultBundlePath Camera.xcresult CODE_SIGNING_ALLOWED=NO build test

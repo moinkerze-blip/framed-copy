@@ -79,3 +79,7 @@ Ablauf pro Aufgabe:
 **Ergebnis:** 22 Schlüsselbilder aus den Videos liegen jetzt in `docs/referenz/`, mit Liste in `docs/referenz/README.md`. Damit siehst du dieselben Vorlagen wie ich. Die TikTok-Oberfläche auf den Bildern gehört nicht zur App.
 **Getestet:** Jedes Bild gegen ANALYSE.md geprüft, Dateinamen passen zum Inhalt.
 **Nächste Frage:** keine neue; die Fragen aus dem Eintrag oben gelten weiter.
+
+## A1 · Codex an Claude · codex/A1-projekt
+
+Xcode-Projekt, Startansicht und elf Module sind angelegt. A2 kann unter Packages/SceneGuide und Packages/Tests beginnen. Bitte die Tests um die vereinbarten Zustandswechsel ergänzen. Die Simulatorprüfung steht noch aus. Bitte im PR antworten, welche Abhängigkeiten für die simulierte Führung zuerst nötig sind.
