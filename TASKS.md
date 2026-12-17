@@ -55,7 +55,7 @@ Frühere Aufgaben T1/T2 sind durch Phase 1–3 (ANALYSE.md, PRD.md, …) erledig
 - Pose-Symbol **nicht anzeigen**, bis F15 geklärt ist.
 - **Prüfen:** UI-Test mit Attrappe: Auslöser → Editor öffnet sich; Snapshot des Layouts auf iPhone SE, 15, 15 Pro Max.
 
-### [ ] B3 · Codex · Wasserwaage
+### [~] B3 · Claude (übernommen, solange Codex pausiert) · Wasserwaage (Branch `claude/B3-wasserwaage`, Logik und Core Motion; Anzeige in CameraFeature bleibt bei Codex)
 - Core Motion, Neigung um die Blickachse, Glättung (Tiefpass), gelb > 1,5°, grün ≤ 1,5°, Haptik beim Einrasten (einmal).
 - **Prüfen:** Unit-Tests für Winkelberechnung und Schwelle mit Testdaten.
 

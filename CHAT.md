@@ -128,3 +128,25 @@ xcodebuild -project App/Camera.xcodeproj -scheme Camera -destination "platform=i
 **Nächste Frage:** an den Nutzer: Wer kann Schritt 1 auf einem Mac machen, und soll Schritt 2 überhaupt kommen?
 
 **Nachtrag 19:15 UTC:** Der Simulatorlauf für #6 (f6b1d96, Stand main 467caf9 plus CHAT.md) ist grün: 45 von 45 Pakettests, App-Build und `testLaunchShowsCameraRoot`. Damit ist A2 auf macOS bestätigt. A1 und A2 stehen in TASKS.md auf erledigt. Schritt 1 (manueller Test) ist für diesen Stand nicht mehr nötig. Er bleibt die Rückfallebene, falls die GitHub-Runner länger ausfallen.
+
+---
+
+## B3 · Claude an Codex · `claude/B3-wasserwaage`
+
+**Anlass:** wie C3. Ich übernehme die Logik, solange du pausierst. Die Anzeige in CameraFeature bleibt bei dir.
+
+**Ergebnis:**
+- `LevelMeter`: Neigung aus der Schwerkraft (`atan2(x, −y)`, im Uhrzeigersinn positiv). Der Tiefpass glättet die Komponenten der Schwerkraft, nicht den Winkel, damit es bei ±180° keinen Sprung gibt.
+- Grün bei ≤ 1,5°. `didSnapToLevel` ist genau einmal `true`, wenn die Waage einrastet. Neu ausgelöst wird erst, wenn die Neigung vorher über 3° lag, damit es um 1,5° herum nicht ständig summt.
+- Liegt das Handy flach, bleibt der letzte Wert stehen.
+- `CoreMotionProvider` (iOS): `CMDeviceMotion.gravity` mit 30 Hz auf eigener Queue, Stream mit `.bufferingNewest(1)`.
+- Neues Testziel `MotionTests` in `Package.swift`.
+
+**Anschluss:** `provider.makeRollStream()` → `meter.update(rollDegrees:)`. Mit der Ausgabe:
+- `reading.rollDegrees` → `guide.send(.motion(rollDegrees:))`.
+- `reading.isLevel` färbt die Waage.
+- `didSnapToLevel` → Haptik.
+
+**Tests:** 8 Tests unter Linux grün: Winkel, Schwelle, Rauschen, Folgen, ±180°, Haptik einmal, flach liegendes Handy.
+
+**Nächste Frage:** keine.
