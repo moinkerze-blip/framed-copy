@@ -173,6 +173,32 @@ final class GuideStateMachineTests: XCTestCase {
         }
     }
 
+    /// Abgestimmt in PR #5: die Ausgaben, die C4 zeichnet, über die Neigungs-Hysterese hinweg.
+    func testVisibleOutputsAcrossRollHysteresis() {
+        var machine = machineGuiding(to: rect(0.5, 0.5), desiredZoom: 2, zoom: 2)
+        XCTAssertTrue(machine.phase.isReady)
+
+        machine.send(.motion(rollDegrees: 2))
+        var view = machine.viewState
+        XCTAssertTrue(view.showsReadyPill, "2°: Pille bleibt")
+        XCTAssertFalse(view.isLevel, "2°: Wasserwaage nicht gerade")
+        XCTAssertNil(view.frameRect)
+
+        machine.send(.motion(rollDegrees: 3.1))
+        view = machine.viewState
+        XCTAssertFalse(view.showsReadyPill, "3,1°: Pille verschwindet")
+        XCTAssertEqual(view.hintKey, .framing)
+        XCTAssertNil(view.direction, "zentriert: kein Richtungspfeil")
+        XCTAssertNotNil(view.frameRect, "Rahmen kehrt zurück")
+        XCTAssertEqual(view.button, .cancel)
+
+        machine.send(sample(1, nil))
+        view = machine.viewState
+        XCTAssertNil(view.frameRect, "Verlust: Rahmen weg im selben Schritt")
+        XCTAssertFalse(view.showsReadyPill)
+        XCTAssertEqual(view.hintKey, .lost)
+    }
+
     func testLossEndsReadyInSameEvent() {
         var machine = machineGuiding(to: rect(0.5, 0.5))
         XCTAssertTrue(machine.phase.isReady)
