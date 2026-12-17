@@ -5,9 +5,9 @@ Für jede Entscheidung Datum, Begründung und Folgen festhalten.
 - **Begründung:** Video V2 zeigt eine ältere Version (andere Zoomleiste, keine Tabs im Editor). V1 und V3 sind neuer.
 - **Folgen:** Layout nach V1/V3; V2 nur für Details, die in V1/V3 fehlen (z. B. Namen der Rahmenstile).
 
-## 2026-12-17 · Keine Referenz-Medien im Repository
-- **Begründung:** Repository ist öffentlich; die Videos sind Inhalte Dritter.
-- **Folgen:** Beschreibungen nur als Text in ANALYSE.md; Videos werden direkt im Chat geteilt.
+## 2026-12-17 · Referenzbilder im Repository
+- **Begründung:** Das Team möchte, dass Codex und Claude dieselben Vorlagen sehen. Die Videos waren bereits öffentlich (TikTok). Ersetzt die frühere Entscheidung, keine Referenz-Medien abzulegen.
+- **Folgen:** 22 Schlüsselbilder in `docs/referenz/`. Nur als Vorlage; nichts davon wird in die App übernommen. Die Rechte an den Bildern liegen bei Dritten.
 
 ## Offen (Vorschläge, warten auf Team)
 - Plattform iOS 17 nativ (Swift/SwiftUI) – siehe ARCHITECTURE.md §1

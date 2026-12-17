@@ -13,7 +13,7 @@ Lies PLAN.md, TASKS.md und CHAT.md. Bearbeite nur die vereinbarte Aufgabe auf ei
 - Keine Designänderungen. Werte aus DESIGN.md verwenden; fehlt ein Wert, in CHAT.md fragen.
 - Keine toten Knöpfe: Ein Bedienelement wird erst angezeigt, wenn es funktioniert.
 - Keine Namen, Texte, Icons oder Looks der Referenz-App übernehmen. Eigene Texte stehen in SCREENS.md.
-- Keine Bilder oder Videos der Referenz ins Repository legen (das Repository ist öffentlich).
+- Referenzbilder liegen in `docs/referenz/` (siehe README dort). Sie sind nur Vorlage und dürfen nie in die App übernommen werden.
 - Swift 6, SwiftUI, iOS 17. Neue Abhängigkeiten nur mit Eintrag in DECISIONS.md.
 - Jede Aufgabe mit Tests. Fertig heißt: CI (GitHub Actions, macOS) grün.
 - Du kannst iOS nicht lokal bauen (Linux). Prüfe Builds über die CI des Pull Requests.

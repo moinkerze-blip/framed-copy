@@ -20,6 +20,8 @@ Es gibt drei Bildschirmaufnahmen (888 × 1920 px, 60 fps, iPhone):
 4. **V2 zeigt eine ältere App-Version** als V1 und V3 (andere Zoomleiste, kein Tab-Umschalter im Editor, andere Symbole oben). Wir orientieren uns an V1/V3 (neuere Version) und verwenden V2 nur ergänzend.
 5. Farben wurden aus komprimierten Videobildern gemessen. Sie sind Näherungswerte.
 
+Schlüsselbilder: [docs/referenz/](docs/referenz/README.md).
+
 ### Kennzeichnung
 
 - **[S] Gesehen**: im Video eindeutig erkennbar.

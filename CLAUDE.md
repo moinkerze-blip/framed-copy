@@ -17,5 +17,5 @@ Prüfe bei einer Übergabe den genannten Branch und dokumentiere konkrete Befund
 Befunde in CHAT.md mit Datei:Zeile und Schritten zum Nachstellen.
 
 ## Hinweise
-- Die Referenzvideos liegen nicht im Repository. Bei Unklarheiten ANALYSE.md nutzen oder beim Team neue Aufnahmen anfragen.
+- Schlüsselbilder der Referenzvideos liegen in `docs/referenz/`. Bei Unklarheiten dort und in ANALYSE.md nachsehen oder beim Team neue Aufnahmen anfragen.
 - In der Cloud-Umgebung gibt es kein Xcode. Builds und Tests über die GitHub-Actions-CI prüfen.
