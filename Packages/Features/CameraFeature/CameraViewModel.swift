@@ -1,0 +1,124 @@
+#if os(iOS)
+import CameraKit
+import CoreImage
+import Foundation
+import Observation
+import SceneGuide
+import UIKit
+
+private actor PreviewRenderer {
+    private let context = CIContext(options: [.cacheIntermediates: false])
+    func render(_ frame: CameraFrame) -> CGImage? {
+        let source = CIImage(cvPixelBuffer: frame.pixelBuffer.buffer)
+            .oriented(forExifOrientation: Int32(frame.orientation.rawValue))
+        let extent = source.extent
+        // The same centered 3:4 image space is used by the preview and future analysis.
+        let width = min(extent.width, extent.height * 0.75)
+        let height = width / 0.75
+        let crop = CGRect(x: extent.midX-width/2, y: extent.midY-height/2, width: width, height: height)
+        let scale = min(1, 720 / width)
+        let image = source.cropped(to: crop).transformed(by: CGAffineTransform(scaleX: scale, y: scale))
+        return context.createCGImage(image, from: image.extent)
+    }
+}
+
+@MainActor @Observable
+final class CameraViewModel {
+    enum Status: Equatable { case starting, running, denied, failed }
+    private(set) var status: Status = .starting
+    private(set) var image: CGImage?
+    let guide = GuideController(clock: SystemGuideClock())
+    let isDemo: Bool
+    @ObservationIgnored private let camera: any CameraServicing
+    @ObservationIgnored private let renderer = PreviewRenderer()
+    @ObservationIgnored private var timestamp: Double = 0
+    @ObservationIgnored private var scanStart: Double?
+    @ObservationIgnored private var activeRun: Task<Void, Never>?
+
+    init() {
+        #if targetEnvironment(simulator)
+        let demo = true
+        #else
+        let demo = ProcessInfo.processInfo.arguments.contains("--demo-camera")
+        #endif
+        isDemo = demo
+        if demo {
+            let url = Bundle.module.url(forResource: "guidance", withExtension: "mp4")
+                ?? Bundle.module.bundleURL.appendingPathComponent("missing-guidance.mp4")
+            camera = VideoFileCameraService(url: url)
+        } else {
+            camera = AVCameraService()
+        }
+        guide.onEffect = { effect in
+            if effect == .hapticSuccess { UINotificationFeedbackGenerator().notificationOccurred(.success) }
+        }
+    }
+
+    func run() async {
+        // SwiftUI can start a new scene task before the cancelled task has stopped its session.
+        // Serialize teardown/startup so an old stop never shuts down a new preview.
+        activeRun?.cancel()
+        await activeRun?.value
+        guard !Task.isCancelled else { return }
+        let task = Task { await self.consumeFrames() }
+        activeRun = task
+        await withTaskCancellationHandler {
+            await task.value
+        } onCancel: {
+            task.cancel()
+        }
+    }
+
+    private func consumeFrames() async {
+        status = .starting
+        var permission = await camera.authorization()
+        if permission == .notDetermined { permission = await camera.requestAuthorization() }
+        guard !Task.isCancelled else { return }
+        guard permission == .authorized else { status = .denied; return }
+        let stream = camera.makeFrameStream()
+        do {
+            try await camera.start()
+            for await frame in stream {
+                if Task.isCancelled { break }
+                let rendered = await renderer.render(frame)
+                guard !Task.isCancelled else { break }
+                image = rendered
+                status = .running
+                timestamp = frame.timestamp
+                if isDemo { advanceDemo() }
+            }
+            if !Task.isCancelled { status = .failed }
+        } catch { status = .failed }
+        await camera.stop()
+        guide.send(.cancelTapped)
+        scanStart = nil
+        image = nil
+    }
+
+    func scan() {
+        switch guide.viewState.button {
+        case .cancel:
+            guide.send(.cancelTapped)
+            scanStart = nil
+        case .scan, .rescan:
+            scanStart = timestamp
+            guide.send(.scanTapped)
+        case .disabled: break
+        }
+    }
+
+    private func advanceDemo() {
+        guard let generation = guide.phase.generation else { return }
+        if case .scanning = guide.phase {
+            guard let scanStart, timestamp - scanStart >= 0.4 else { return }
+            if let suggestion = DemoScene.suggestion(at: timestamp) {
+                guide.send(.analysisFinished(generation: generation, suggestion))
+            } else { guide.send(.analysisFailed(generation: generation)) }
+        } else {
+            let rect = DemoScene.rect(at: timestamp)
+            guide.send(.tracking(TrackingSample(generation: generation, rect: rect,
+                                               confidence: rect == nil ? 0 : 1, timestamp: timestamp)))
+        }
+    }
+}
+#endif

@@ -3,7 +3,7 @@
 Format: `ID · Zuständig · Titel` – Status `[ ]` offen, `[~]` in Arbeit, `[x]` fertig und geprüft.
 Jede Aufgabe auf eigenem Branch (`codex/<id>-…` oder `claude/<id>-…`), Abschluss per Pull Request mit Eintrag in CHAT.md.
 
-**Wichtig:** iOS-Code lässt sich nur auf macOS mit Xcode bauen. Die Cloud-Umgebungen von Claude Code und Codex sind Linux. Deshalb läuft jeder Build und Test über **GitHub Actions (macOS-Runner)** aus A1. Eine Aufgabe ist erst fertig, wenn die CI grün ist.
+**Wichtig:** iOS-Code lässt sich nur auf macOS mit Xcode bauen. Die Cloud-Umgebungen sind Linux; Codex Desktop kann zusätzlich auf dem Mac mit Xcode testen. Deshalb läuft jeder Build und Test über **GitHub Actions (macOS-Runner)** aus A1. Eine Aufgabe ist erst fertig, wenn die CI grün ist.
 
 Frühere Aufgaben T1/T2 sind durch Phase 1–3 (ANALYSE.md, PRD.md, …) erledigt.
 
@@ -33,21 +33,21 @@ Frühere Aufgaben T1/T2 sind durch Phase 1–3 (ANALYSE.md, PRD.md, …) erledig
 - **Prüfen:** Unit-Tests für Codable/Equatable von `EditState`; Paket baut ohne UIKit-Abhängigkeit in Modellen.
 - **Prüfen (Führung):** Ablauf scan → guiding → ready → Verlust → lost → failed → neuer Scan; verspätetes `analysisFinished(1)` und `tracking(1, nil)` nach Scan 2 ohne Wirkung; Timer: Rückkehr nach 0,9 s, erneuter Verlust; Zoom bei Ziel 2,0×: 2,0 bereit, 2,20 bleibt bereit, 2,26 Führung, 2,14 wieder bereit; Rauschtest ohne Flackern. Ergebnisse im A2-PR festhalten.
 
-### [ ] A3 · Codex · DesignSystem
+### [~] A3 · Codex · DesignSystem
 - Farben, Schriften, Abstände als Tokens (DESIGN.md §2–4).
 - Komponenten aus DESIGN.md §6 als SwiftUI-Views mit allen Zuständen und Previews.
 - **Prüfen:** Snapshot-Tests je Komponente und Zustand (hell irrelevant, nur dunkel); Dynamic Type „Groß“ ohne abgeschnittene Texte.
 
 ## Phase B – Kamera
 
-### [ ] B1 · Codex · CameraService
+### [~] B1 · Codex · CameraService
 - Session mit rückwärtiger virtueller Mehrfachkamera, Fallback auf Weitwinkel.
 - Zoomstufen nur anzeigen, wenn das Gerät sie kann (`virtualDeviceSwitchOverVideoZoomFactors`); .5x nur mit Ultraweitwinkel.
 - `setZoom(_:animated:)` mit `ramp`, Kamera wechseln, Blitz an/aus/auto, Fokus/Belichtung per Punkt, Foto-Aufnahme als HEIC mit EXIF.
 - Seitenverhältnis 3:4 (weitere erst nach Entscheidung).
 - **Prüfen:** Unit-Tests mit Attrappe für Zoom-Grenzen; manueller Test auf Gerät (Checkliste im PR): alle Zoomstufen, Wechsel vorne/hinten, Blitz, Aufnahme hat EXIF.
 
-### [ ] B2 · Codex · Kamera-Screen (ohne KI)
+### [~] B2 · Codex · Kamera-Screen (ohne KI)
 - Layout nach SCREENS.md S1 mit Raster, Zoomleiste, Hinweistext, Timer-Symbol, Auslöser, Miniatur.
 - Berechtigungszustand `noPermission`.
 - Auslöse-Animation und Haptik (DESIGN.md §7).
@@ -79,7 +79,7 @@ Frühere Aufgaben T1/T2 sind durch Phase 1–3 (ANALYSE.md, PRD.md, …) erledig
 - Neustart des Trackings bei Verlust; nach 1 s Verlust → Zustand `scanFailed`.
 - **Prüfen:** Test mit aufgezeichneter Videodatei als Attrappe (Rahmen bleibt auf Motiv, Abweichung < 5 %).
 
-### [ ] C4 · Codex · Overlay und Animationen der Führung
+### [~] C4 · Codex · Overlay und Animationen der Führung
 - `TargetFrame`, `GuideLine`, Label mit Pfeil, `SubjectPill`, ✦/×/↻-Knopf, Hinweistexte mit Farben.
 - Animationen nach DESIGN.md §7.
 - **Prüfen:** Snapshot-Tests für jeden Zustand; Bildschirmaufnahme vom Gerät im PR.
@@ -127,3 +127,11 @@ Frühere Aufgaben T1/T2 sind durch Phase 1–3 (ANALYSE.md, PRD.md, …) erledig
 
 ## Wartet auf Entscheidungen / Aufnahmen
 - Pose-Funktion (F15), Effects (F21), Paper/Specs/Date (F22), Teilen (F26), Premium (F28), Import (F30), Menüs „3:4 ▾“, „Objektiv ▾“, „•••“.
+
+## Erster Sucher · laufender Teilumfang
+
+- **Branch:** `codex/kamerasucher`; vereinbart mit Claude in PR #6.
+- **B1a:** Videodatei, Echtzeitwiedergabe, Schleife, `.bufferingNewest(1)`, monotone Zeitstempel und gebündeltes synthetisches Testvideo.
+- **B1-Teil:** Live-Vorschau der Rückkamera, Berechtigungsabfrage und Session-Lebenszyklus. Aufnahme, Zoomsteuerung, Blitz, Frontkamera und Fokus bleiben offen.
+- **A3/B2/C4-Teil:** 3:4-Sucher, Raster, Scanzeichen, Zielrahmen, Führungslinie, Hinweise und Bereit-Pille. Demo nutzt echte Zustandslogik, aber vorgegebene Motivkoordinaten, keine Bildanalyse.
+- **Noch offen:** echte C1/C3-Anbindung, Core Motion, vollständige Komponenten-/Snapshot-Abdeckung und Gerätetest. Aufgaben deshalb weiter `[~]`.

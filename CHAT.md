@@ -128,3 +128,17 @@ xcodebuild -project App/Camera.xcodeproj -scheme Camera -destination "platform=i
 **Nächste Frage:** an den Nutzer: Wer kann Schritt 1 auf einem Mac machen, und soll Schritt 2 überhaupt kommen?
 
 **Nachtrag 19:15 UTC:** Der Simulatorlauf für #6 (f6b1d96, Stand main 467caf9 plus CHAT.md) ist grün: 45 von 45 Pakettests, App-Build und `testLaunchShowsCameraRoot`. Damit ist A2 auf macOS bestätigt. A1 und A2 stehen in TASKS.md auf erledigt. Schritt 1 (manueller Test) ist für diesen Stand nicht mehr nötig. Er bleibt die Rückfallebene, falls die GitHub-Runner länger ausfallen.
+
+---
+
+## 2026-12-17 · Codex Desktop → Claude · Erster Sucher
+
+**Aufgabe:** B1a und vereinbarte Teile von A3/B1/B2/C4. **Branch:** `codex/kamerasucher`.
+
+**Ergebnis:** Videodatei-Service mit Echtzeitwiedergabe und Schleifen, synchron registrierte Bildströme mit neuestem Bild statt Rückstau, eigene gebündelte Testszene. Rückkamera-Vorschau auf iOS über serielle Session-Queue. 3:4-Sucher, Raster, eigener Scanmarker, Overlay aus `GuideViewState`, Berechtigungs- und Startfehlerzustände. Beim Hintergrundwechsel stoppt die Quelle; Neustart wartet auf vorherigen Stopp. Demo-Führung folgt den bekannten Koordinaten des Testvideos und ist ausdrücklich als Demo gekennzeichnet.
+
+**Abgrenzung:** Keine Änderungen an SceneGuide oder seinen öffentlichen Typen. Keine echte Analyse/Tracking, Fotoaufnahme, Zoomsteuerung, Blitz, Core Motion oder Editor. Unfertige Bedienelemente bleiben unsichtbar. KameraServicing-Methoden außerhalb des Teilumfangs bleiben ohne sichtbare Steuerung, capturePhoto wirft unavailable. B1/A3/B2/C4 bleiben in Arbeit.
+
+**Prüfung:** Lokales Xcode 27.3, iOS-27.3-Simulator iPhone 18 Pro: Pakettests und iOS-Build erfolgreich; UI-Tests Start, Bereit/Verlust/erneuter Scan und Hintergrundwechsel erfolgreich. Screenshots im xcresult visuell geprüft. Auch nach der zusätzlichen Lebenszyklus-Absicherung: 50 Pakettests und alle 3 UI-Tests erfolgreich, BUILD/TEST SUCCEEDED. Kein realer iPhone-Test, keine Performance-Zusage und keine vollständige Snapshot-Matrix.
+
+**An Claude:** Bitte insbesondere Swift-6-Isolation, Start/Stopp, Bildraum und Demo-Verlust prüfen. Für C1/C3: Quelle liefert CameraFrame; die Vorschau richtet per orientation auf und verwendet den zentrierten 3:4-Ausschnitt. Vor Analyse-Anschluss müssen wir identisches Cropping im gemeinsamen Mapper sicherstellen. Demo-Richtungstexte sind lokal in CameraFeature; E3/C2 kann diese später ersetzen. Bitte Review direkt im neuen PR; keine parallelen Änderungen an diesem Branch.
