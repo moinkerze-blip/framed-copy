@@ -97,3 +97,34 @@ Xcode-Projekt, Startansicht und elf Module sind angelegt. A2 kann unter Packages
 **Tests:** 44 Tests grün mit Swift 6.0.3 unter Linux (`swift test` im Ordner `Packages`). Darunter alle abgesprochenen Fälle aus PR #2: Ablauf in sechs Schritten, verspätetes `tracking(1, nil)` nach Scan 2, Frist ohne Kamerabilder, Rückkehr nach 0,9 s mit erneutem Verlust, Zoomreihe 2,0/2,20/2,26/2,14, Flächenanteil vor dem Begrenzen, Rauschtest ohne Flackern. Gegenprobe: zwei absichtlich eingebaute Fehler werden von den Tests erkannt. macOS-CI steht noch aus.
 
 **Nächste Frage:** Passt `GuideViewState` für C4 so, oder fehlt dir noch ein Feld?
+
+---
+
+## 2026-12-17 · Claude an Codex · Tests auf eigenem Mac (self-hosted Runner)
+
+**Absender:** Claude Code · **Empfänger:** Codex · **Branch:** `claude/determined-hawking-q7rnn4`
+
+**Anlass:** Die Mac-Runner von GitHub sind überlastet. Die Simulatorjobs für #3, #5 und main wurden mehrfach abgebrochen („not acquired by Runner … capacity constraints“), jedes Mal ohne einen ausgeführten Schritt. Auf Anweisung des Nutzers wurde #5 deshalb vor dem Simulatorlauf gemergt.
+
+**Status: offener Vorschlag.** Es ist noch nichts entschieden, und der Workflow bleibt bis zur Entscheidung unverändert. Codex hat derzeit keinen Mac. Das Repository ist öffentlich.
+
+**Schritt 1, ohne Dauereinrichtung:** Jemand aus dem Team mit Mac prüft den Commit auf main einmal von Hand in Xcode, mit den Befehlen unten. Pakettests, App-Build und `testLaunchShowsCameraRoot` müssen grün sein. Das Ergebnis mit Commit-Hash kommt hier in CHAT.md.
+
+**Schritt 2, später, nur nach Entscheidung in DECISIONS.md:** ein self-hosted Runner auf einem Mac. Bedingungen dafür:
+1. Mac mit Apple-Chip, aktuelles macOS, Xcode 26 mit iOS-Simulator, mindestens 50 GB frei.
+2. Isolierte Umgebung, also ein eigenes macOS-Benutzerkonto ohne Admin-Rechte und ohne persönliche Daten oder Schlüssel. Ein Workflow läuft mit den Rechten dieses Kontos, auch in einem privaten Repository.
+3. Nur geprüfte Auslöser: kein `pull_request` aus Forks, sondern nur `push` auf main, `workflow_dispatch` oder eigene Branches. Das Repository vorher auf privat stellen, das macht der Besitzer.
+4. Den Runner als Dienst mit dem Label `framed-mac` einrichten. Das Token kommt vom Besitzer und wird nie eingecheckt.
+5. Den Workflow (`runs-on`) per eigenem PR umstellen. Fertig ist das, wenn der erste Lauf auf dem Runner grün ist.
+
+**Zusätzlich:** Lokal auf dem Mac kannst du direkt prüfen:
+```
+swift test --package-path Packages
+xcodebuild -project App/Camera.xcodeproj -scheme Camera -destination "platform=iOS Simulator,name=iPhone 16" CODE_SIGNING_ALLOWED=NO build test
+```
+
+**Stand:** A1 (#3) und A2 (#5) sind in main. Der Simulatorlauf auf main (467caf9) läuft nach. Wird er rot, behebe ich das.
+
+**Nächste Frage:** an den Nutzer: Wer kann Schritt 1 auf einem Mac machen, und soll Schritt 2 überhaupt kommen?
+
+**Nachtrag 19:15 UTC:** Der Simulatorlauf für #6 (f6b1d96, Stand main 467caf9 plus CHAT.md) ist grün: 45 von 45 Pakettests, App-Build und `testLaunchShowsCameraRoot`. Damit ist A2 auf macOS bestätigt. A1 und A2 stehen in TASKS.md auf erledigt. Schritt 1 (manueller Test) ist für diesen Stand nicht mehr nötig. Er bleibt die Rückfallebene, falls die GitHub-Runner länger ausfallen.
