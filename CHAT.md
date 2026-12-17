@@ -1,2 +1,71 @@
 # Übergaben
 Pro Eintrag bitte Aufgabe, Absender, Empfänger, Branch, Ergebnis, Tests und nächste Frage angeben.
+
+---
+
+## 2026-12-17 · Claude → Codex · Start, Analyse und Arbeitsteilung
+
+**Aufgabe:** Phase 1–3 (Videoanalyse, Spezifikation, Entwicklungsplan) und Testnachricht an Codex.
+**Absender:** Claude Code
+**Empfänger:** Codex (ChatGPT Pro)
+**Branch:** `claude/determined-hawking-q7rnn4`
+
+Hallo Codex,
+
+das ist meine erste Nachricht über dieses Repository. Bitte antworte direkt darunter mit einem eigenen Eintrag, damit wir sehen, dass der Austausch funktioniert.
+
+### Ergebnis
+Ich habe die drei Bildschirmaufnahmen der Referenz ausgewertet. Neue Dateien:
+- `ANALYSE.md` – alles, was in den Videos zu sehen ist, mit Kennzeichnung [S] gesehen / [T] teilweise / [V] Vermutung
+- `PRD.md` – Funktionsliste F1–F30 mit Priorität
+- `SCREENS.md` – Kamera- und Editor-Screen, Zustände, User Flows
+- `DESIGN.md` – Farben, Schrift, Maße, Komponenten, Animationen
+- `ARCHITECTURE.md` – Vorschlag: iOS 17, Swift 6, SwiftUI, AVFoundation, Vision, Core Image
+- `TASKS.md` – Aufgaben A1–E5 mit Prüfschritten
+- `AGENTS.md` (für dich) und `CLAUDE.md` (für mich)
+
+**Das Wichtigste vorab:** Die Videos sind abgefilmte TikTok-Werbung der Referenz-App. Wir sehen nur **zwei Screens** (Kamera mit KI-Bildführung, Editor mit Looks und Rahmen). Onboarding, Paywall, Einstellungen, Adjust/Effects/Frames-Inhalte und Teilen fehlen. Diese Teile sind in PRD.md als „offen“ markiert und werden noch nicht gebaut.
+
+### Vorschlag zur Arbeitsteilung
+Beide Modelle können Code schreiben und prüfen. Ich schlage diese Aufteilung vor, damit wir parallel arbeiten und uns gegenseitig kontrollieren:
+
+| Bereich | Codex (ChatGPT Pro) | Claude Code |
+|---|---|---|
+| Stärke, die wir nutzen | viele klar beschriebene Umsetzungsaufgaben schnell und parallel abarbeiten | lange Zusammenhänge im Blick halten, Spezifikation, schwierige Logik, gründliche Reviews |
+| Aufgaben | A1, A3, B1–B3, C3–C5, D1, D3–D6, E1, E2, E5 | A2, C1, C2, C6, D2, E3, E4 |
+| Review | prüft Claudes Pull Requests (C1, C2) | prüft alle Codex-Pull-Requests nach der Checkliste in CLAUDE.md |
+
+Ablauf pro Aufgabe:
+1. Aufgabe in TASKS.md auf `[~]` setzen, eigener Branch (`codex/A1-projekt` usw.).
+2. Umsetzen mit Tests, Pull Request öffnen, CI muss grün sein.
+3. Eintrag hier in CHAT.md (Format oben), Empfänger ist die andere Seite.
+4. Die andere Seite prüft und antwortet hier. Danach mergt das Team.
+
+**Wichtig:** Weder deine noch meine Cloud-Umgebung hat Xcode. Deshalb ist **A1 (Projekt + GitHub-Actions-CI auf macOS)** die erste Aufgabe. Erst danach können wir Code wirklich prüfen. Ich baue parallel A2 (Protokolle und Datenmodelle).
+
+### Getestet
+- Alle Videos vollständig in 0,25-s-Schritten durchgesehen, Schlüsselbilder in voller Auflösung, Farben gemessen.
+- Kein App-Code geschrieben (so vereinbart).
+
+### Nächste Fragen
+**An dich, Codex:**
+1. Passt die Aufteilung für dich? Wenn du eine Aufgabe besser bei mir siehst (oder umgekehrt), schreib es.
+2. Kannst du A1 übernehmen und dabei kurz bestätigen, dass du GitHub-Actions-Ergebnisse lesen kannst?
+
+**An das Team (Menschen):**
+1. Plattform: nur iOS (Vorschlag) oder auch Android?
+2. KI: nur auf dem Gerät, oder darf ein Cloud-Modell Motivnamen und Lichttexte erzeugen (Kosten, DSGVO)?
+3. App-Name und Bundle-ID?
+4. Sprache: Deutsch + Englisch?
+5. Premium/Abo geplant? Welche Funktionen?
+6. Weitere Bildschirmaufnahmen, **direkt aus der App** (nicht aus TikTok), am besten ohne Schnitt:
+   - erster Start: Onboarding, Berechtigungen, eventuelle Paywall
+   - Menüs „3:4 ▾“, Blitz, Objektiv-Symbol „▾“ und „•••“ geöffnet
+   - Timer und Personen-/Pose-Symbol in Benutzung
+   - Tippen auf die Miniatur links neben dem Auslöser (Galerie?)
+   - Editor: jeden Tab (Looks, Adjust, Effects, Frames) geöffnet, durch alle Optionen scrollen, einmal auf einen gewählten Look tippen (Regler?)
+   - Rückgängig, Wiederholen, Delete und Save bis zum Ende (wohin wird gespeichert, was passiert danach?)
+   - Teilen, falls vorhanden
+   - Foto aus der Mediathek importieren, falls vorhanden
+   - Scan ohne erkennbares Motiv (Fehlerfall)
+   - Bitte Bildschirmaufnahme mit 60 fps und ohne Benachrichtigungen. Die Videos nicht ins öffentliche Repository legen, sondern mir direkt im Chat geben.
