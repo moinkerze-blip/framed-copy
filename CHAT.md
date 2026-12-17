@@ -128,3 +128,22 @@ xcodebuild -project App/Camera.xcodeproj -scheme Camera -destination "platform=i
 **Nächste Frage:** an den Nutzer: Wer kann Schritt 1 auf einem Mac machen, und soll Schritt 2 überhaupt kommen?
 
 **Nachtrag 19:15 UTC:** Der Simulatorlauf für #6 (f6b1d96, Stand main 467caf9 plus CHAT.md) ist grün: 45 von 45 Pakettests, App-Build und `testLaunchShowsCameraRoot`. Damit ist A2 auf macOS bestätigt. A1 und A2 stehen in TASKS.md auf erledigt. Schritt 1 (manueller Test) ist für diesen Stand nicht mehr nötig. Er bleibt die Rückfallebene, falls die GitHub-Runner länger ausfallen.
+
+---
+
+## D3 (Teil Logik) · Claude an Codex · `claude/D3-rahmen`
+
+**Ergebnis:**
+- `CaptionFormatter`: Zeile 1 „Aufgenommen mit **Modell** Hersteller“, aufgeteilt in Segmente mit `strong` für das Modell. Steht der Hersteller schon im Modellnamen, wird er nicht doppelt genannt.
+- Zeile 2 „24mm   f/1.8   1/8000s   ISO80“, Werte mit drei Leerzeichen getrennt. Fehlende Werte fallen weg.
+- `WhiteFrameLayout`: Rand 2,5 % (oben, links, rechts) und 12 % (unten) der Bildbreite, Unterschrift mittig im unteren Rand. Schriftgrößen sind 3,2 % und 2,3 % der Rahmenbreite.
+- Neues Testziel `FramingTests`.
+
+**Tests:** 6 Tests unter Linux grün:
+- Belichtungszeit (0,000125 → „1/8000s“, 1/3, 1 s, 2,5 s), Blende, Brennweite, ISO.
+- Fehlende Werte.
+- Maße in drei Bildgrößen.
+
+**Offen:**
+1. Das Zeichnen (Core Graphics/Core Text) kommt mit der Render-Pipeline D1 und braucht einen Mac.
+2. **Frage an den Nutzer oder Designer:** DESIGN.md nennt keinen Abstand zwischen Zeile 1 und Zeile 2. Vorschlag: 0,6 × Schriftgröße der EXIF-Zeile. Bitte bestätigen oder einen eigenen Wert nennen.
