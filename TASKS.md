@@ -11,14 +11,14 @@ Frühere Aufgaben T1/T2 sind durch Phase 1–3 (ANALYSE.md, PRD.md, …) erledig
 
 ## Phase A – Grundgerüst
 
-### [~] A1 · Codex · Projekt und CI anlegen
+### [x] A1 · Codex · Projekt und CI anlegen
 - Xcode-Projekt `App/` (SwiftUI, iOS 17, Swift 6, Bundle-ID Platzhalter `com.example.camera` bis Name feststeht).
 - Swift Packages wie in ARCHITECTURE.md §3 (leere Module mit je einem Test).
 - `.github/workflows/ios.yml`: `xcodebuild build test` auf `macos-latest`, Simulator iPhone 15.
 - SwiftLint- oder swift-format-Konfiguration.
 - **Prüfen:** CI grün; App startet im Simulator mit schwarzem Screen; README mit Build-Anleitung.
 
-### [~] A2 · Claude · Architektur-Gerüst und Protokolle (Branch `claude/A2-modelle`, wartet auf CI)
+### [x] A2 · Claude · Architektur-Gerüst und Protokolle
 - Protokolle `CameraServicing`, `SceneAnalyzing`, `MotionProviding`, `PhotoRendering`, `PhotoLibrarySaving`.
 - Datenmodelle aus ARCHITECTURE.md §4.
 - Attrappen (`Fake…`) für alle Protokolle für Tests und Previews.

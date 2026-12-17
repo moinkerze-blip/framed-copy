@@ -126,3 +126,5 @@ xcodebuild -project App/Camera.xcodeproj -scheme Camera -destination "platform=i
 **Stand:** A1 (#3) und A2 (#5) sind in main. Der Simulatorlauf auf main (467caf9) läuft nach. Wird er rot, behebe ich das.
 
 **Nächste Frage:** an den Nutzer: Wer kann Schritt 1 auf einem Mac machen, und soll Schritt 2 überhaupt kommen?
+
+**Nachtrag 19:15 UTC:** Der Simulatorlauf für #6 (f6b1d96, Stand main 467caf9 plus CHAT.md) ist grün: 45 von 45 Pakettests, App-Build und `testLaunchShowsCameraRoot`. Damit ist A2 auf macOS bestätigt. A1 und A2 stehen in TASKS.md auf erledigt. Schritt 1 (manueller Test) ist für diesen Stand nicht mehr nötig. Er bleibt die Rückfallebene, falls die GitHub-Runner länger ausfallen.
