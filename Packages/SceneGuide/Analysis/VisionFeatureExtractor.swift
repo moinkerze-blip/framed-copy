@@ -32,28 +32,32 @@
             guard let orientation = CGImagePropertyOrientation(rawValue: frame.orientation.rawValue)
             else { throw SceneAnalysisError.failed("Unbekannte Ausrichtung") }
 
-            let handler = VNImageRequestHandler(
-                cvPixelBuffer: buffer, orientation: orientation, options: [:])
+            // Analyse auf verkleinertem, bereits aufgerichtetem Bild (ARCHITECTURE.md §5:
+            // höchstens 512 px). Normierte Ergebnisse hängen nicht von der Größe ab.
+            let upright = CIImage(cvPixelBuffer: buffer).oriented(orientation)
+            let scale = min(1, 512 / max(upright.extent.width, upright.extent.height, 1))
+            let image = upright.transformed(by: CGAffineTransform(scaleX: scale, y: scale))
+            let handler = VNImageRequestHandler(ciImage: image, options: [:])
 
+            // Alle Anfragen in einem Aufruf, damit Vision die Bildaufbereitung teilt.
             // Die Wichtigkeitskarte ist Pflicht, alle anderen Anfragen sind Zusatz:
             // Scheitert eine (z. B. im Simulator), läuft die Analyse ohne sie weiter.
             let attention = VNGenerateAttentionBasedSaliencyImageRequest()
-            do {
-                try handler.perform([attention])
-            } catch {
-                throw SceneAnalysisError.failed("Saliency: \(error.localizedDescription)")
-            }
-            guard let heatmap = attention.results?.first?.pixelBuffer,
-                let saliency = Self.saliencyMap(from: heatmap)
-            else { throw SceneAnalysisError.failed("Saliency ohne Ergebnis") }
-
             let objectness = VNGenerateObjectnessBasedSaliencyImageRequest()
             let faces = VNDetectFaceRectanglesRequest()
             let horizon = VNDetectHorizonRequest()
             let classify = VNClassifyImageRequest()
-            for request in [objectness, faces, horizon, classify] as [VNRequest] {
-                try? handler.perform([request])
+            try? handler.perform([attention, objectness, faces, horizon, classify])
+            if attention.results?.first == nil {
+                do {
+                    try handler.perform([attention])
+                } catch {
+                    throw SceneAnalysisError.failed("Saliency: \(error.localizedDescription)")
+                }
             }
+            guard let heatmap = attention.results?.first?.pixelBuffer,
+                let saliency = Self.saliencyMap(from: heatmap)
+            else { throw SceneAnalysisError.failed("Saliency ohne Ergebnis") }
 
             let objects = (objectness.results?.first?.salientObjects ?? []).map {
                 DetectedRegion(rect: Self.rect($0.boundingBox), confidence: Double($0.confidence))
@@ -70,7 +74,6 @@
                 .prefix(maximumLabels)
                 .map { ClassificationLabel($0.identifier, Double($0.confidence)) }
 
-            let image = CIImage(cvPixelBuffer: buffer).oriented(orientation)
             let light = measureLight(image)
 
             let width = Double(image.extent.width)
