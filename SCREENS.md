@@ -1,0 +1,91 @@
+# SCREENS – alle Screens und Abläufe
+
+Kennzeichnung **[S]/[T]/[V]** wie in ANALYSE.md.
+
+## Navigationsstruktur
+
+```
+App-Start
+ ├─ (erster Start) Onboarding [V] → Kamera-Berechtigung → Fotos-Berechtigung (erst beim ersten Save)
+ └─ Kamera  ◄─────────────────────────────┐
+      ├─ ✦ Scan → Führung → Bereit         │
+      ├─ Rahmen ziehen → Countdown → Führung│
+      ├─ Auslöser ──► Editor ──Save/Delete──┘
+      ├─ Miniatur ──► Editor (letztes Foto) [V]
+      ├─ 3:4 ▾ ──► Seitenverhältnis-Menü [V Inhalt]
+      ├─ Blitz ──► an/aus/auto
+      ├─ Objektiv ▾ ──► Menü [V Inhalt]
+      └─ ••• ──► Einstellungen [V Inhalt]
+```
+
+Die Kamera ist der Start-Screen [V]. Der Editor ist ein Vollbild-Screen ohne eigene Navigation; er schließt sich mit Save oder Delete.
+
+## S1 Kamera
+
+**Aufbau von oben nach unten**
+1. Obere Leiste (Höhe 44): Seitenverhältnis „▯ 3:4 ▾“ links; Blitz, Objektiv ▾, ••• rechts. [S]
+2. Sucher 3:4, Ränder 20. Darauf: Raster, Wasserwaage, Zoomleiste unten im Sucher (Abstand 12 zum Sucherrand). [S]
+3. Hinweistext. [S]
+4. Timer- und Pose-Symbol. [S]
+5. Untere Leiste: Miniatur links, Auslöser Mitte, ✦ rechts. [S]/[T]
+
+**Zustände**
+
+| Zustand | Hinweistext (DE, Vorschlag) | ✦-Knopf | Overlay |
+|---|---|---|---|
+| `idle` | „Tippe ✦, um eine Szene zu scannen“ (grau) | ✦ | Raster, Wasserwaage |
+| `scanning` | „Suche dein Motiv…“ (gelb), danach „Halte still für das beste Ergebnis“ (gelb) | × | Raster |
+| `guiding` | Richtungstext, z. B. „Schwenke nach rechts & unten“ (gelb); nach Zentrierung „Zentriert – rahme ein…“ (gelb) | × | Zielrahmen, Linie, Label mit Pfeil |
+| `ready` | Lichttext, z. B. „Schönes Licht, bleib so.“ (grün) | ↻ | grünes Fadenkreuz, Pille „Motiv · Bereit“ |
+| `manualSizing` | „Rahmen aufziehen. Er rastet beim Loslassen ein.“ (gelb) | × | Rahmen mit Griff |
+| `countdown` | wie oben | × | Zahl 2, 1 |
+| `capturing` | – | gesperrt | Abdunkeln |
+| `noPermission` | Erklärung + Knopf „Einstellungen öffnen“ | ausgeblendet | kein Sucher |
+| `scanFailed` | „Kein Motiv gefunden. Versuch es noch mal.“ (grau) | ✦ | – |
+
+**Gesten**
+- Tippen auf Sucher: Fokus und Belichtung an diesem Punkt [V, üblich].
+- Ziehen auf Sucher: manueller Rahmen [S].
+- Zwei Finger: stufenloser Zoom [V].
+- Wischen auf der Zoomleiste: stufenloser Zoom [V].
+
+## S2 Editor
+
+**Aufbau von oben nach unten**
+1. Vorschau: gerahmtes Foto, zentriert, max. 75 % der Breite. [S]
+2. Tab-Leiste: Looks · Adjust · Effects · Frames. [S]
+3. Inhalt des Tabs (Höhe ~150). [S für Looks]
+4. Untere Leiste: Delete · ↶ ↷ · ✓ Save. [S]
+
+**Tab Looks** [S]: siehe DESIGN.md `LookTile`. Erstes Tippen wählt, zweites Tippen auf die gewählte Kachel zeigt einen Stärke-Regler 0–100 % [V].
+
+**Tab Adjust** [V]: Inhalt nicht gesehen. Vorschlag zur Bestätigung: Belichtung, Kontrast, Lichter, Schatten, Sättigung, Wärme, Schärfe – je ein Regler, Werte −100…+100.
+
+**Tab Effects** [V]: Inhalt nicht gesehen. Nicht bauen, bevor geklärt.
+
+**Tab Frames** [S Namen aus V2]: Kacheln Original, White, Paper, Specs, Date.
+
+**Zustände**: `loading` (Vorschaubilder mit Ladekreis), `editing`, `saving` (Save zeigt Ladekreis), `saved` (kurze Bestätigung „Gespeichert“, dann zurück zur Kamera [V]), `saveFailed` (Meldung + erneut versuchen), `confirmDelete` [V].
+
+## S3 Onboarding [V – nicht gesehen]
+Minimal nötig: Erklärung, warum die Kamera gebraucht wird, dann Systemabfrage. Gestaltung wartet auf Aufnahmen.
+
+## S4 Einstellungen [V – nicht gesehen]
+Mindestens nötig: Sprache folgt System, Datenschutz, Impressum (Pflicht in Deutschland), Version. Weitere Punkte warten auf Aufnahmen.
+
+## User Flows
+
+**UF1 Geführtes Foto** [S]
+Kamera öffnen → ✦ → „Suche dein Motiv…“ → Zielrahmen erscheint → Handy schwenken, App zoomt → „Bereit“ → Auslöser → Editor mit empfohlenem Look → evtl. anderen Look wählen → Save → Foto in Mediathek.
+
+**UF2 Eigener Ausschnitt** [S]
+Kamera → Rahmen aufziehen → loslassen → Countdown → Zoom → Führung → Auslöser → Editor → Save.
+
+**UF3 Schnell auslösen** [S teilweise]
+Kamera → Auslöser ohne Scan → Editor → Save.
+
+**UF4 Verwerfen** [S Knopf]
+Editor → Delete → (Bestätigung [V]) → Kamera.
+
+**UF5 Erster Start** [V]
+App → Onboarding → Kamera-Berechtigung → Kamera.
