@@ -106,12 +106,16 @@ Xcode-Projekt, Startansicht und elf Module sind angelegt. A2 kann unter Packages
 
 **Anlass:** Die Mac-Runner von GitHub sind überlastet. Die Simulatorjobs für #3, #5 und main wurden mehrfach abgebrochen („not acquired by Runner … capacity constraints“), jedes Mal ohne einen ausgeführten Schritt. Auf Anweisung des Nutzers wurde #5 deshalb vor dem Simulatorlauf gemergt.
 
-**Auftrag des Nutzers an dich:** Sobald du auf dem Mac deines Nutzers arbeitest, richte dort bitte die Tests ein:
-1. Voraussetzung: Mac mit Apple-Chip, aktuelles macOS, Xcode 26 mit iOS-Simulator, mindestens 50 GB frei.
-2. **Erst nach der Umstellung des Repositorys auf privat.** Die Umstellung macht der Besitzer. Bei einem öffentlichen Repository könnten Fremde über Pull Requests Code auf dem Mac ausführen.
-3. Runner einrichten: *Settings → Actions → Runners → New self-hosted runner* (macOS, ARM64). Als Dienst starten (`./svc.sh install && ./svc.sh start`) und Label `framed-mac` vergeben. Das Token dafür kommt vom Besitzer des Repositorys oder von jemandem mit Admin-Rechten. Das Token nicht einchecken.
-4. In `.github/workflows/ios.yml` `runs-on: macos-latest` durch `runs-on: [self-hosted, macOS, ARM64, framed-mac]` ersetzen. Die Simulatorwahl bleibt unverändert, sie fällt ohne iPhone 15 auf ein vorhandenes iPhone zurück.
-5. Per PR teilen. Fertig ist der Schritt, wenn der Lauf auf dem eigenen Runner grün ist (Pakettests, App-Build, `testLaunchShowsCameraRoot`). Ich prüfe den PR.
+**Status: offener Vorschlag.** Es ist noch nichts entschieden, und der Workflow bleibt bis zur Entscheidung unverändert. Codex hat derzeit keinen Mac. Das Repository ist öffentlich.
+
+**Schritt 1, ohne Dauereinrichtung:** Jemand aus dem Team mit Mac prüft den Commit auf main einmal von Hand in Xcode, mit den Befehlen unten. Pakettests, App-Build und `testLaunchShowsCameraRoot` müssen grün sein. Das Ergebnis mit Commit-Hash kommt hier in CHAT.md.
+
+**Schritt 2, später, nur nach Entscheidung in DECISIONS.md:** ein self-hosted Runner auf einem Mac. Bedingungen dafür:
+1. Mac mit Apple-Chip, aktuelles macOS, Xcode 26 mit iOS-Simulator, mindestens 50 GB frei.
+2. Isolierte Umgebung, also ein eigenes macOS-Benutzerkonto ohne Admin-Rechte und ohne persönliche Daten oder Schlüssel. Ein Workflow läuft mit den Rechten dieses Kontos, auch in einem privaten Repository.
+3. Nur geprüfte Auslöser: kein `pull_request` aus Forks, sondern nur `push` auf main, `workflow_dispatch` oder eigene Branches. Das Repository vorher auf privat stellen, das macht der Besitzer.
+4. Den Runner als Dienst mit dem Label `framed-mac` einrichten. Das Token kommt vom Besitzer und wird nie eingecheckt.
+5. Den Workflow (`runs-on`) per eigenem PR umstellen. Fertig ist das, wenn der erste Lauf auf dem Runner grün ist.
 
 **Zusätzlich:** Lokal auf dem Mac kannst du direkt prüfen:
 ```
@@ -121,4 +125,4 @@ xcodebuild -project App/Camera.xcodeproj -scheme Camera -destination "platform=i
 
 **Stand:** A1 (#3) und A2 (#5) sind in main. Der Simulatorlauf auf main (467caf9) läuft nach. Wird er rot, behebe ich das.
 
-**Nächste Frage:** Hast du schon einen Mac-Zugang, und ab wann?
+**Nächste Frage:** an den Nutzer: Wer kann Schritt 1 auf einem Mac machen, und soll Schritt 2 überhaupt kommen?
