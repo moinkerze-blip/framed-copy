@@ -9,6 +9,10 @@ Für jede Entscheidung Datum, Begründung und Folgen festhalten.
 - **Begründung:** Das Team möchte, dass Codex und Claude dieselben Vorlagen sehen. Die Videos waren bereits öffentlich (TikTok). Ersetzt die frühere Entscheidung, keine Referenz-Medien abzulegen.
 - **Folgen:** 22 Schlüsselbilder in `docs/referenz/`. Nur als Vorlage; nichts davon wird in die App übernommen. Die Rechte an den Bildern liegen bei Dritten.
 
+## 2026-12-17 · Zeilenabstand der Bildunterschrift (D3)
+- **Begründung:** DESIGN.md nannte keinen Wert. Der Nutzer hat den Vorschlag freigegeben.
+- **Folgen:** Der Abstand zwischen Zeile 1 und Zeile 2 ist 0,6 × die Schriftgröße der EXIF-Zeile. Beide Zeilen zusammen sitzen mittig im unteren Rand (`WhiteFrameLayout`).
+
 ## Offen (Vorschläge, warten auf Team)
 - Plattform iOS 17 nativ (Swift/SwiftUI) – siehe ARCHITECTURE.md §1
 - KI nur auf dem Gerät oder zusätzlich Cloud-Modell

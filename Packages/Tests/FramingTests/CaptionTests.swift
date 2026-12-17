@@ -74,6 +74,17 @@ final class CaptionTests: XCTestCase {
                 accuracy: 1e-9)
             XCTAssertEqual(layout.modelFontSize, layout.canvasWidth * 0.032, accuracy: 1e-9)
             XCTAssertEqual(layout.exposureFontSize, layout.canvasWidth * 0.023, accuracy: 1e-9)
+            // Zeilenabstand 0,6 × EXIF-Schrift, Zeilenblock mittig im unteren Rand.
+            XCTAssertEqual(layout.lineGap, layout.exposureFontSize * 0.6, accuracy: 1e-9)
+            let gapBetweenLines =
+                (layout.exposureLineCenterY - layout.exposureFontSize / 2)
+                - (layout.modelLineCenterY + layout.modelFontSize / 2)
+            XCTAssertEqual(gapBetweenLines, layout.lineGap, accuracy: 1e-9)
+            let blockTop = layout.modelLineCenterY - layout.modelFontSize / 2
+            let blockBottom = layout.exposureLineCenterY + layout.exposureFontSize / 2
+            XCTAssertEqual((blockTop + blockBottom) / 2, layout.captionCenterY, accuracy: 1e-9)
+            XCTAssertGreaterThan(blockTop, bottomTop)
+            XCTAssertLessThan(blockBottom, layout.canvasHeight)
         }
     }
 }

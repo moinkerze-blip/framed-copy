@@ -123,12 +123,20 @@ public struct WhiteFrameLayout: Sendable, Equatable {
     /// Schriftgrößen relativ zur Rahmenbreite (DESIGN.md: 3,2 % und 2,3 %).
     public var modelFontSize: Double
     public var exposureFontSize: Double
+    /// Abstand zwischen Zeile 1 und Zeile 2: 0,6 × Schriftgröße der EXIF-Zeile
+    /// (freigegeben am 2026-12-17, DECISIONS.md).
+    public var lineGap: Double
+    /// Mitte der Zeilen, wenn beide vorhanden sind; der Zeilenblock ist im unteren Rand
+    /// vertikal zentriert. Mit nur einer Zeile steht sie auf `captionCenterY`.
+    public var modelLineCenterY: Double
+    public var exposureLineCenterY: Double
 
     /// Rand oben, links, rechts: 2,5 % der Bildbreite; unten: 12 %.
     public static let sideRatio = 0.025
     public static let bottomRatio = 0.12
     public static let modelFontRatio = 0.032
     public static let exposureFontRatio = 0.023
+    public static let lineGapToExposureFont = 0.6
 
     public init(photoWidth: Double, photoHeight: Double) {
         let side = photoWidth * Self.sideRatio
@@ -142,5 +150,10 @@ public struct WhiteFrameLayout: Sendable, Equatable {
         captionCenterY = side + photoHeight + bottom / 2
         modelFontSize = canvasWidth * Self.modelFontRatio
         exposureFontSize = canvasWidth * Self.exposureFontRatio
+        lineGap = exposureFontSize * Self.lineGapToExposureFont
+        let blockHeight = modelFontSize + lineGap + exposureFontSize
+        let blockTop = captionCenterY - blockHeight / 2
+        modelLineCenterY = blockTop + modelFontSize / 2
+        exposureLineCenterY = blockTop + modelFontSize + lineGap + exposureFontSize / 2
     }
 }

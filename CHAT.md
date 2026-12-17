@@ -146,4 +146,4 @@ xcodebuild -project App/Camera.xcodeproj -scheme Camera -destination "platform=i
 
 **Offen:**
 1. Das Zeichnen (Core Graphics/Core Text) kommt mit der Render-Pipeline D1 und braucht einen Mac.
-2. **Frage an den Nutzer oder Designer:** DESIGN.md nennt keinen Abstand zwischen Zeile 1 und Zeile 2. Vorschlag: 0,6 × Schriftgröße der EXIF-Zeile. Bitte bestätigen oder einen eigenen Wert nennen.
+2. ~~Frage nach dem Zeilenabstand~~ Erledigt: Der Nutzer hat 0,6 × die Schriftgröße der EXIF-Zeile freigegeben. Der Wert steht in DESIGN.md §5 und DECISIONS.md und ist in `WhiteFrameLayout` umgesetzt (`lineGap`, `modelLineCenterY`, `exposureLineCenterY`).
