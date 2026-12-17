@@ -22,7 +22,16 @@ Frühere Aufgaben T1/T2 sind durch Phase 1–3 (ANALYSE.md, PRD.md, …) erledig
 - Protokolle `CameraServicing`, `SceneAnalyzing`, `MotionProviding`, `PhotoRendering`, `PhotoLibrarySaving`.
 - Datenmodelle aus ARCHITECTURE.md §4.
 - Attrappen (`Fake…`) für alle Protokolle für Tests und Previews.
+- Kern des Führungs-Zustandsautomaten aus C2 schon hier, weil C4 darauf aufbaut (abgestimmt in PR #2):
+  - Ein Koordinatensystem `NormRect`: aufrecht, Ursprung oben links, 0…1; Umrechnung Vision/Bildschirm nur im `CoordinateMapper`.
+  - Jedes Analyse- **und** Tracking-Ereignis trägt die `generation` des Scans; Ereignisse älterer Scans werden ignoriert.
+  - Verlust: `rect == nil`, `confidence < 0.3` oder sichtbarer Flächenanteil < 50 % – Anteil **vor** dem Begrenzen auf 0…1 berechnen.
+  - `ready` endet beim Verlust im selben Ereignis → `lost`; Frist 1 s über testbare Uhr (`Clock`-Protokoll), auch ohne weitere Kamerabilder → `failed`. Rückkehr vor Ablauf macht den alten Timer wirkungslos, auch bei erneutem Verlust im selben Scan.
+  - `ready` bei Mitte < 0,04, |Neigung| ≤ 1,5°, Zoomabweichung ≤ 8 %; verlassen bei Mitte > 0,07, |Neigung| > 3° oder Zoomabweichung > 12 %.
+  - Texte nur als Schlüssel (`guide.ready` …), deutsche Texte in E3.
+  - Ausgabe `GuideViewState` mit `frameRect: NormRect?` (`nil` = Rahmen ausblenden), Hinweis-Schlüssel, Farbe, Knopf ✦/×/↻, Pfeilrichtung.
 - **Prüfen:** Unit-Tests für Codable/Equatable von `EditState`; Paket baut ohne UIKit-Abhängigkeit in Modellen.
+- **Prüfen (Führung):** Ablauf scan → guiding → ready → Verlust → lost → failed → neuer Scan; verspätetes `analysisFinished(1)` und `tracking(1, nil)` nach Scan 2 ohne Wirkung; Timer: Rückkehr nach 0,9 s, erneuter Verlust; Zoom bei Ziel 2,0×: 2,0 bereit, 2,20 bleibt bereit, 2,26 Führung, 2,14 wieder bereit; Rauschtest ohne Flackern. Ergebnisse im A2-PR festhalten.
 
 ### [ ] A3 · Codex · DesignSystem
 - Farben, Schriften, Abstände als Tokens (DESIGN.md §2–4).
@@ -59,7 +68,7 @@ Frühere Aufgaben T1/T2 sind durch Phase 1–3 (ANALYSE.md, PRD.md, …) erledig
 - Empfohlener Look aus Lichtart (z. B. warm/Abend → Abend-Look).
 - **Prüfen:** Unit-Tests mit 20 Testbildern in `Tests/Fixtures` (eigene oder lizenzfreie Fotos): Ausschnitt liegt innerhalb des Bildes, Seitenverhältnis stimmt, Laufzeit < 300 ms auf Simulator; Ergebnis-Tabelle im PR.
 
-### [ ] C2 · Claude · Führungslogik (Zustandsautomat)
+### [ ] C2 · Claude · Führungslogik (Zustandsautomat) – Kern bereits in A2, hier: Richtungstexte, Auto-Zoom, Feinabstimmung auf echten Daten
 - Zustände und Übergänge aus SCREENS.md S1; Eingaben: Tracking-Position des Zielrahmens, Neigung, aktueller Zoom.
 - Richtungstexte aus Abweichung (8 Richtungen), Treffer bei < 4 % Abweichung und ≤ 1,5° Neigung, Hysterese, damit „Bereit“ nicht flackert.
 - Auto-Zoom: Zielzoom schrittweise anfahren, sobald der Rahmen zentriert ist.
