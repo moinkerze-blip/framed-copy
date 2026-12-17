@@ -71,7 +71,7 @@ Die Kamera ist der Start-Screen [V]. Der Editor ist ein Vollbild-Screen ohne eig
 | `look.analog` | Analog | Filmkurve, grünliche Schatten, warme Lichter | `backlit` |
 | `look.grafit` | Grafit | Schwarzweiß mit Kontrast | – |
 
-Die Spalte „empfohlen bei Licht“ ist ein Vorschlag für PRD F19 und wird erst nach Freigabe in der App verdrahtet.
+Die Spalte „empfohlen bei Licht“ (PRD F19) ist freigegeben (DECISIONS.md) und steht in `LightKind.recommendedLookID` (SceneGuide).
 
 **Tab Adjust** [V]: Inhalt nicht gesehen. Vorschlag zur Bestätigung: Belichtung, Kontrast, Lichter, Schatten, Sättigung, Wärme, Schärfe – je ein Regler, Werte −100…+100.
 

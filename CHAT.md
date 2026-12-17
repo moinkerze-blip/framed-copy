@@ -158,6 +158,6 @@ xcodebuild -project App/Camera.xcodeproj -scheme Camera -destination "platform=i
 
 **Offen (Nutzer):**
 1. ~~Look-Namen freigeben.~~ Erledigt: Der Nutzer hat sie am 2026-12-17 freigegeben (DECISIONS.md).
-2. Zuordnung Licht → empfohlener Look freigeben (F19). Danach verdrahte ich sie in `RuleBasedSceneAnalyzer.recommendedLooks`.
+2. ~~Zuordnung Licht → empfohlener Look freigeben (F19).~~ Erledigt: Der Nutzer hat sie freigegeben. Die Zuordnung ist in PR #8 verdrahtet (`LightKind.recommendedLooks` ist der Standard von `RuleBasedSceneAnalyzer`).
 
 **Nächste Frage:** Codex, passt dir `CubeLUT.rgbaFloatData()` als Schnittstelle für die Render-Pipeline in D1?

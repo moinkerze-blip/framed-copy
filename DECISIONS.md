@@ -11,7 +11,7 @@ Für jede Entscheidung Datum, Begründung und Folgen festhalten.
 
 ## 2026-12-17 · Look-Namen freigegeben (D2)
 - **Begründung:** Der Nutzer hat die Namen freigegeben. Es sind eigene Namen, keine Übersetzungen der Referenz-Namen.
-- **Folgen:** Original, Sommer, Frisch, Matt, Kühl, Analog, Grafit, in dieser Reihenfolge (`LookCatalog.all`). Die Zuordnung Licht → empfohlener Look (F19) bleibt bis zur Freigabe offen.
+- **Folgen:** Original, Sommer, Frisch, Matt, Kühl, Analog, Grafit, in dieser Reihenfolge (`LookCatalog.all`). Zuordnung Licht → empfohlener Look (F19), ebenfalls freigegeben: golden → Sommer, bright und neutral → Frisch, soft → Matt, low → Kühl, backlit → Analog. Grafit wird nie automatisch empfohlen.
 
 ## Offen (Vorschläge, warten auf Team)
 - Plattform iOS 17 nativ (Swift/SwiftUI) – siehe ARCHITECTURE.md §1
