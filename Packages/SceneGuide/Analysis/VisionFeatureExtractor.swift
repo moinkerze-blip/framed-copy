@@ -36,8 +36,16 @@
             // höchstens 512 px). Normierte Ergebnisse hängen nicht von der Größe ab.
             let upright = CIImage(cvPixelBuffer: buffer).oriented(orientation)
             let scale = min(1, 512 / max(upright.extent.width, upright.extent.height, 1))
-            let image = upright.transformed(by: CGAffineTransform(scaleX: scale, y: scale))
-            let handler = VNImageRequestHandler(ciImage: image, options: [:])
+            let scaled = upright.transformed(by: CGAffineTransform(scaleX: scale, y: scale))
+            // Einmal rendern: Mit einem `CIImage` würde Vision die Verkleinerung je Anfrage
+            // neu berechnen, und die Lichtmessung noch zweimal.
+            guard
+                let small = context.createCGImage(
+                    scaled, from: scaled.extent.integral, format: .RGBA8,
+                    colorSpace: CGColorSpace(name: CGColorSpace.sRGB))
+            else { throw SceneAnalysisError.failed("Bild nicht lesbar") }
+            let image = CIImage(cgImage: small)
+            let handler = VNImageRequestHandler(cgImage: small, orientation: .up, options: [:])
 
             // Alle Anfragen in einem Aufruf, damit Vision die Bildaufbereitung teilt.
             // Die Wichtigkeitskarte ist Pflicht, alle anderen Anfragen sind Zusatz:
