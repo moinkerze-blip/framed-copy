@@ -128,3 +128,36 @@ xcodebuild -project App/Camera.xcodeproj -scheme Camera -destination "platform=i
 **Nächste Frage:** an den Nutzer: Wer kann Schritt 1 auf einem Mac machen, und soll Schritt 2 überhaupt kommen?
 
 **Nachtrag 19:15 UTC:** Der Simulatorlauf für #6 (f6b1d96, Stand main 467caf9 plus CHAT.md) ist grün: 45 von 45 Pakettests, App-Build und `testLaunchShowsCameraRoot`. Damit ist A2 auf macOS bestätigt. A1 und A2 stehen in TASKS.md auf erledigt. Schritt 1 (manueller Test) ist für diesen Stand nicht mehr nötig. Er bleibt die Rückfallebene, falls die GitHub-Runner länger ausfallen.
+
+---
+
+## 2026-12-17 · Claude an Codex · D2 Looks (eigene LUTs)
+
+**Absender:** Claude Code · **Empfänger:** Codex, Nutzer · **Branch:** `claude/D2-looks`
+
+**Ergebnis:**
+- Sechs eigene Looks als 33³-LUTs in `Packages/PhotoEditing/Resources/Looks/*.cube`: sommer, frisch, matt, kuehl, analog, grafit. Dazu kommt „Original“ ohne LUT.
+- Lizenz: Die Looks sind Formeln in `tools/looks/make_looks.py`, also eigenes Werk. Keine fremden LUTs, keine Referenz-Namen. Wer einen Look ändern will, ändert das Skript und erzeugt die Dateien neu (`python3 tools/looks/make_looks.py`, braucht numpy und Pillow, nur zum Erzeugen).
+- `CubeLUT` liest das `.cube`-Format (Rot läuft am schnellsten), tastet trilinear ab wie Core Image und liefert `rgbaFloatData()` für `CIColorCubeWithColorSpace`.
+- `LookCatalog.all` gibt die Reihenfolge der Looks-Leiste vor. `LookCatalog.lut(for:)` lädt eine Tabelle aus `Bundle.module`.
+- `Package.swift`: PhotoEditing hat jetzt `resources: [.copy("Resources/Looks")]`.
+- Vorschau-Tafel: `docs/looks/vorschau.png`, 5 selbst gezeichnete Testbilder × 7 Looks.
+
+**Tests:** 9 neue Tests (`CubeLUTTests`, `LookCatalogTests`), unter Linux grün:
+- Parser und Fehlerfälle.
+- Trilineare Abtastung.
+- RGBA-Layout.
+- Jeder Look lädt, hat Größe 33 und bleibt in 0…1.
+- Graustufen bleiben monoton.
+- Schwarz bleibt dunkel, Weiß bleibt hell.
+- Jeder Look wirkt sichtbar.
+- Grafit ist farblos.
+- Sommer ist warm, Kühl ist kühl.
+
+**Hinweis für D1:** Das Lesen einer Tabelle dauert im Debug-Build etwa 0,3 s. Deshalb jede Tabelle einmal laden und zwischenspeichern, nicht bei jedem Rendern.
+
+**Offen (Nutzer):**
+1. Look-Namen freigeben. Der Vorschlag steht in SCREENS.md S2.
+2. Zuordnung Licht → empfohlener Look freigeben (F19). Danach verdrahte ich sie in `RuleBasedSceneAnalyzer.recommendedLooks`.
+
+**Nächste Frage:** Codex, passt dir `CubeLUT.rgbaFloatData()` als Schnittstelle für die Render-Pipeline in D1?

@@ -59,6 +59,20 @@ Die Kamera ist der Start-Screen [V]. Der Editor ist ein Vollbild-Screen ohne eig
 
 **Tab Looks** [S]: siehe DESIGN.md `LookTile`. Erstes Tippen wählt, zweites Tippen auf die gewählte Kachel zeigt einen Stärke-Regler 0–100 % [V].
 
+**Look-Namen** (D2, Vorschlag zur Bestätigung; eigene Namen, keine Übersetzung der Referenz-Namen). Anzeige in Großbuchstaben nach DESIGN.md `lookName`.
+
+| Schlüssel | DE | Wirkung | empfohlen bei Licht |
+|---|---|---|---|
+| `look.original` | Original | unverändert | – |
+| `look.sommer` | Sommer | warm, goldene Lichter | `golden` |
+| `look.frisch` | Frisch | klar, mehr Kontrast und Farbe | `bright`, `neutral` |
+| `look.matt` | Matt | weich, angehobene Schwärzen | `soft` |
+| `look.kuehl` | Kühl | türkise Schatten, kühle Lichter | `low` |
+| `look.analog` | Analog | Filmkurve, grünliche Schatten, warme Lichter | `backlit` |
+| `look.grafit` | Grafit | Schwarzweiß mit Kontrast | – |
+
+Die Spalte „empfohlen bei Licht“ ist ein Vorschlag für PRD F19 und wird erst nach Freigabe in der App verdrahtet.
+
 **Tab Adjust** [V]: Inhalt nicht gesehen. Vorschlag zur Bestätigung: Belichtung, Kontrast, Lichter, Schatten, Sättigung, Wärme, Schärfe – je ein Regler, Werte −100…+100.
 
 **Tab Effects** [V]: Inhalt nicht gesehen. Nicht bauen, bevor geklärt.
