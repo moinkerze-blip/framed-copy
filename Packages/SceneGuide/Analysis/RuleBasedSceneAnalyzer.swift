@@ -18,7 +18,7 @@ public struct RuleBasedSceneAnalyzer: SceneAnalyzing {
         planner: CropPlanner = CropPlanner(),
         lightClassifier: LightClassifier = LightClassifier(),
         namer: SubjectNamer = SubjectNamer(),
-        recommendedLooks: [LightKind: String] = [:]
+        recommendedLooks: [LightKind: String] = LightKind.recommendedLooks
     ) {
         self.extractor = extractor
         self.planner = planner

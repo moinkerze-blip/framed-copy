@@ -17,6 +17,22 @@ public enum LightKind: String, Sendable, Equatable, CaseIterable {
 
     /// Schlüssel des Lichttextes bei „bereit“ (Texte in SCREENS.md).
     public var hintKey: String { "guide.light.\(rawValue)" }
+
+    /// Empfohlener Look (PRD F19), freigegeben am 2026-12-17 (DECISIONS.md).
+    /// Die IDs entsprechen `LookCatalog` in PhotoEditing.
+    public var recommendedLookID: String {
+        switch self {
+        case .golden: "sommer"
+        case .bright, .neutral: "frisch"
+        case .soft: "matt"
+        case .low: "kuehl"
+        case .backlit: "analog"
+        }
+    }
+
+    /// Tabelle aller Empfehlungen, Standard für `RuleBasedSceneAnalyzer`.
+    public static let recommendedLooks: [LightKind: String] = Dictionary(
+        uniqueKeysWithValues: allCases.map { ($0, $0.recommendedLookID) })
 }
 
 /// Schwellen der Lichtregeln. Startwerte, Feinabstimmung auf echten Bildern.

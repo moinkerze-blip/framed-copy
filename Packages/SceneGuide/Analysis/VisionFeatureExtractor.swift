@@ -176,7 +176,9 @@
 
     extension RuleBasedSceneAnalyzer {
         /// Analyse mit Vision auf dem Gerät.
-        public static func onDevice(recommendedLooks: [LightKind: String] = [:])
+        public static func onDevice(
+            recommendedLooks: [LightKind: String] = LightKind.recommendedLooks
+        )
             -> RuleBasedSceneAnalyzer
         {
             RuleBasedSceneAnalyzer(

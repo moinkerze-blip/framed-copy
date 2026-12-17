@@ -335,7 +335,7 @@ final class RuleBasedSceneAnalyzerTests: XCTestCase {
         XCTAssertEqual(suggestion.lightHintKey, "guide.light.golden")
         XCTAssertEqual(suggestion.analysisZoom, 1)
         XCTAssertGreaterThan(suggestion.desiredZoom, 1)
-        XCTAssertNil(suggestion.recommendedLookID)
+        XCTAssertEqual(suggestion.recommendedLookID, "sommer")
         XCTAssertTrue((0...1).contains(suggestion.confidence))
         let r = suggestion.rect
         XCTAssertEqual(r.clampedToUnit(), r)
@@ -356,6 +356,23 @@ final class RuleBasedSceneAnalyzerTests: XCTestCase {
         let suggestion = try analyzer.suggestion(
             for: scene, analysisZoom: 1, context: AnalysisContext(zoomRange: 1...8))
         XCTAssertEqual(suggestion.recommendedLookID, "abend")
+    }
+
+    func testApprovedLightToLookTable() {
+        XCTAssertEqual(
+            LightKind.recommendedLooks,
+            [
+                .golden: "sommer", .bright: "frisch", .neutral: "frisch", .soft: "matt",
+                .low: "kuehl", .backlit: "analog",
+            ])
+    }
+
+    func testEmptyTableRecommendsNothing() throws {
+        let analyzer = RuleBasedSceneAnalyzer(
+            extractor: FakeExtractor(result: scene), recommendedLooks: [:])
+        let suggestion = try analyzer.suggestion(
+            for: scene, analysisZoom: 1, context: AnalysisContext(zoomRange: 1...8))
+        XCTAssertNil(suggestion.recommendedLookID)
     }
 
     func testNoSubject() {
