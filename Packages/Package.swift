@@ -3,22 +3,32 @@ import PackageDescription
 
 let package = Package(
     name: "CameraModules",
-    platforms: [.iOS(.v17)],
+    platforms: [.iOS(.v17), .macOS(.v14)],
     products: [
         .library(name: "CameraFeature", targets: ["CameraFeature"])
     ],
     targets: [
         .target(name: "DesignSystem", path: "DesignSystem"),
+        // Basis: Bildraum-Geometrie, Kamerabilder, Kamera-Schnittstelle.
         .target(name: "CameraKit", path: "CameraKit"),
-        .target(name: "SceneGuide", path: "SceneGuide"),
+        // Bildführung: reine Logik, hängt nur von CameraKit ab.
+        .target(name: "SceneGuide", dependencies: ["CameraKit"], path: "SceneGuide"),
         .target(name: "Motion", path: "Motion"),
-        .target(name: "PhotoEditing", path: "PhotoEditing"),
-        .target(name: "Framing", path: "Framing"),
+        .target(name: "PhotoEditing", dependencies: ["CameraKit"], path: "PhotoEditing"),
+        .target(name: "Framing", dependencies: ["CameraKit", "PhotoEditing"], path: "Framing"),
         .target(name: "Storage", path: "Storage"),
-        .target(name: "CameraFeature", path: "Features/CameraFeature"),
-        .target(name: "EditorFeature", path: "Features/EditorFeature"),
-        .target(name: "OnboardingFeature", path: "Features/OnboardingFeature"),
-        .target(name: "SettingsFeature", path: "Features/SettingsFeature"),
+        .target(
+            name: "CameraFeature",
+            dependencies: ["DesignSystem", "CameraKit", "SceneGuide", "Motion"],
+            path: "Features/CameraFeature"
+        ),
+        .target(
+            name: "EditorFeature",
+            dependencies: ["DesignSystem", "CameraKit", "PhotoEditing", "Framing", "Storage"],
+            path: "Features/EditorFeature"
+        ),
+        .target(name: "OnboardingFeature", dependencies: ["DesignSystem"], path: "Features/OnboardingFeature"),
+        .target(name: "SettingsFeature", dependencies: ["DesignSystem"], path: "Features/SettingsFeature"),
         .testTarget(
             name: "ModuleTests",
             dependencies: [
@@ -34,7 +44,10 @@ let package = Package(
                 "OnboardingFeature",
                 "SettingsFeature",
             ],
-            path: "Tests"
-        )
+            path: "Tests/ModuleTests"
+        ),
+        .testTarget(name: "CameraKitTests", dependencies: ["CameraKit"], path: "Tests/CameraKitTests"),
+        .testTarget(name: "SceneGuideTests", dependencies: ["SceneGuide", "CameraKit"], path: "Tests/SceneGuideTests"),
+        .testTarget(name: "PhotoEditingTests", dependencies: ["PhotoEditing"], path: "Tests/PhotoEditingTests"),
     ]
 )

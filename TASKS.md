@@ -18,7 +18,7 @@ Frühere Aufgaben T1/T2 sind durch Phase 1–3 (ANALYSE.md, PRD.md, …) erledig
 - SwiftLint- oder swift-format-Konfiguration.
 - **Prüfen:** CI grün; App startet im Simulator mit schwarzem Screen; README mit Build-Anleitung.
 
-### [ ] A2 · Claude · Architektur-Gerüst und Protokolle
+### [~] A2 · Claude · Architektur-Gerüst und Protokolle (Branch `claude/A2-modelle`, wartet auf CI)
 - Protokolle `CameraServicing`, `SceneAnalyzing`, `MotionProviding`, `PhotoRendering`, `PhotoLibrarySaving`.
 - Datenmodelle aus ARCHITECTURE.md §4.
 - Attrappen (`Fake…`) für alle Protokolle für Tests und Previews.
