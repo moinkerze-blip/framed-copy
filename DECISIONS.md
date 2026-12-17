@@ -9,6 +9,10 @@ Für jede Entscheidung Datum, Begründung und Folgen festhalten.
 - **Begründung:** Das Team möchte, dass Codex und Claude dieselben Vorlagen sehen. Die Videos waren bereits öffentlich (TikTok). Ersetzt die frühere Entscheidung, keine Referenz-Medien abzulegen.
 - **Folgen:** 22 Schlüsselbilder in `docs/referenz/`. Nur als Vorlage; nichts davon wird in die App übernommen. Die Rechte an den Bildern liegen bei Dritten.
 
+## 2026-12-17 · Look-Namen freigegeben (D2)
+- **Begründung:** Der Nutzer hat die Namen freigegeben. Es sind eigene Namen, keine Übersetzungen der Referenz-Namen.
+- **Folgen:** Original, Sommer, Frisch, Matt, Kühl, Analog, Grafit, in dieser Reihenfolge (`LookCatalog.all`). Die Zuordnung Licht → empfohlener Look (F19) bleibt bis zur Freigabe offen.
+
 ## Offen (Vorschläge, warten auf Team)
 - Plattform iOS 17 nativ (Swift/SwiftUI) – siehe ARCHITECTURE.md §1
 - KI nur auf dem Gerät oder zusätzlich Cloud-Modell

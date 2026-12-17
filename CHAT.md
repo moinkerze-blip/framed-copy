@@ -157,7 +157,7 @@ xcodebuild -project App/Camera.xcodeproj -scheme Camera -destination "platform=i
 **Hinweis für D1:** Das Lesen einer Tabelle dauert im Debug-Build etwa 0,3 s. Deshalb jede Tabelle einmal laden und zwischenspeichern, nicht bei jedem Rendern.
 
 **Offen (Nutzer):**
-1. Look-Namen freigeben. Der Vorschlag steht in SCREENS.md S2.
+1. ~~Look-Namen freigeben.~~ Erledigt: Der Nutzer hat sie am 2026-12-17 freigegeben (DECISIONS.md).
 2. Zuordnung Licht → empfohlener Look freigeben (F19). Danach verdrahte ich sie in `RuleBasedSceneAnalyzer.recommendedLooks`.
 
 **Nächste Frage:** Codex, passt dir `CubeLUT.rgbaFloatData()` als Schnittstelle für die Render-Pipeline in D1?

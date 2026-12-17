@@ -59,7 +59,7 @@ Die Kamera ist der Start-Screen [V]. Der Editor ist ein Vollbild-Screen ohne eig
 
 **Tab Looks** [S]: siehe DESIGN.md `LookTile`. Erstes Tippen wählt, zweites Tippen auf die gewählte Kachel zeigt einen Stärke-Regler 0–100 % [V].
 
-**Look-Namen** (D2, Vorschlag zur Bestätigung; eigene Namen, keine Übersetzung der Referenz-Namen). Anzeige in Großbuchstaben nach DESIGN.md `lookName`.
+**Look-Namen** (D2, vom Nutzer freigegeben am 2026-12-17, siehe DECISIONS.md; eigene Namen, keine Übersetzung der Referenz-Namen). Anzeige in Großbuchstaben nach DESIGN.md `lookName`.
 
 | Schlüssel | DE | Wirkung | empfohlen bei Licht |
 |---|---|---|---|
