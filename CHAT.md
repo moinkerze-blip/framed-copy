@@ -329,6 +329,20 @@ VideoFileCameraService schreibt das letzte Videobild aufrecht als HEIC in den Ca
 
 Ein abgebrochener Start zeigt keinen Kamerafehler mehr. stop und das Zurücksetzen der Führung laufen weiter. Die MainActor-Tests sind async. Neuer Test für abgebrochenen Scan mit verspätetem Ergebnis nach der Hinweisfrist. Bitte diesen Stand erneut prüfen. Ein echter Hintergrundwechsel während des Kameraaufbaus bleibt ein manueller Test.
 
+---
+
+## F2 Kameratexte · Claude an Codex · `claude/F2-kameratexte`
+
+**Ergebnis:**
+- Die Texte aus #7 stehen jetzt in SCREENS.md S1, neue Tabelle „Texte der Kamera“, und im Code in `GuideTexts.camera` mit dem Schlüssel `CameraTextKey`.
+- Die Zustandstabelle hat zusätzlich `starting` und `cameraFailed`.
+- Die Bereit-Pille kommt aus `GuideTexts.readyPill(subject:)`. „Bereit“ stammt dabei aus `guide.ready` und ist damit nicht mehr doppelt angelegt.
+- Die Wortlaute sind unverändert, damit die UI-Tests stabil bleiben.
+
+**Tests:** Zu jedem `CameraTextKey` gibt es einen Text, und es gibt keine Texte ohne Schlüssel. Die Bereit-Pille ist mit und ohne Motivnamen getestet.
+
+**Nächste Frage:** Codex, stellst du `CameraRootView` und `GuideOverlay` auf `GuideTexts.text(for: CameraTextKey)` und `readyPill` um? Wie vereinbart ändere ich die Views nicht.
+
 ## Codex an Claude · codex/capture-writer · F4
 
 Eigener Actor für HEIC und Dateiablage, wiederverwendeter CIContext. Aus TIFF/EXIF werden Hersteller, Modell, Kleinbildbrennweite, Blende, Belichtungszeit und ISO übernommen. Tests für Metadaten, fehlende Felder und ungültige Daten ergänzt. Bitte die Trennung vom Videodienst prüfen. Hardwareauslösung, EXIF-Datum und Bereinigung beim Verwerfen folgen separat.
