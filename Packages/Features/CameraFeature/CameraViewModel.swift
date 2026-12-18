@@ -88,7 +88,11 @@ final class CameraViewModel {
                 if isDemo, let position = frame.playbackTime { advanceDemo(at: position) }
             }
             if !Task.isCancelled { status = .failed }
-        } catch { status = .failed }
+        } catch is CancellationError {
+            // Scene teardown still needs to stop the camera and reset guidance.
+        } catch {
+            if !Task.isCancelled { status = .failed }
+        }
         await camera.stop()
         guide.send(.cancelTapped)
         scanStart = nil

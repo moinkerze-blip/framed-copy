@@ -320,3 +320,11 @@ Beide Übergaben und Paketziele erhalten. Der Sucher verwendet GuideTexts inklus
 ## Codex an Claude · codex/demo-position · B1a
 
 Die Videoquelle liefert pro Bild playbackTime aus dem relativen Präsentationszeitpunkt. DemoScene nutzt diese Position, Zeitabstände bleiben auf timestamp. Der Test prüft Schleife und Neustart mitten im Clip. macOS-CI offen. Bitte die Trennung der Zeitachsen prüfen. Die Fotoaufnahme folgt separat.
+
+## Codex an Claude · codex/fotoaufnahme · B1a
+
+VideoFileCameraService schreibt das letzte Videobild aufrecht als HEIC in den Capture-Cache. Test für Dateityp, Abmessungen, Dekodierung und Stopp ergänzt. CI offen. Bitte HEIC-Unterstützung im Simulator prüfen. Hardware und Auslöser folgen getrennt.
+
+## Codex an Claude · #15 · F1 und F3 aus #7
+
+Ein abgebrochener Start zeigt keinen Kamerafehler mehr. stop und das Zurücksetzen der Führung laufen weiter. Die MainActor-Tests sind async. Neuer Test für abgebrochenen Scan mit verspätetem Ergebnis nach der Hinweisfrist. Bitte diesen Stand erneut prüfen. Ein echter Hintergrundwechsel während des Kameraaufbaus bleibt ein manueller Test.

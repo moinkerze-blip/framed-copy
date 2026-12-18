@@ -1,5 +1,6 @@
 #if canImport(AVFoundation)
 import AVFoundation
+import ImageIO
 @testable import CameraKit
 import XCTest
 
@@ -63,6 +64,30 @@ final class FrameStreamTests: XCTestCase, @unchecked Sendable {
         XCTAssertGreaterThan(try XCTUnwrap(next).timestamp, previous)
         XCTAssertLessThan(try XCTUnwrap(next?.playbackTime), 0.5)
         await camera.stop()
+    }
+
+    func testDemoCaptureWritesReadableHEICAndClearsOnStop() async throws {
+        let file = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .deletingLastPathComponent().appendingPathComponent("Features/CameraFeature/Resources/guidance.mp4")
+        let camera = VideoFileCameraService(url: file)
+        var iterator = camera.makeFrameStream().makeAsyncIterator()
+        try await camera.start()
+        let first = await iterator.next()
+        let capture: Capture
+        do { capture = try await camera.capturePhoto() }
+        catch { await camera.stop(); throw error }
+        await camera.stop()
+        let folder = capture.originalURL.deletingLastPathComponent()
+        guard folder.lastPathComponent == capture.id.uuidString else { return XCTFail("Capture path") }
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let frame = try XCTUnwrap(first)
+        let source = try XCTUnwrap(CGImageSourceCreateWithURL(capture.originalURL as CFURL, nil))
+        XCTAssertEqual(CGImageSourceGetType(source) as String?, "public.heic")
+        let image = try XCTUnwrap(CGImageSourceCreateImageAtIndex(source, 0, nil))
+        XCTAssertEqual(image.width, frame.pixelBuffer.width)
+        XCTAssertEqual(image.height, frame.pixelBuffer.height)
+        do { _ = try await camera.capturePhoto(); XCTFail("Stale frame after stop") }
+        catch { XCTAssertEqual(error as? CameraError, .unavailable) }
     }
 
     func testMissingVideoThrowsInsteadOfLeavingBlackPreview() async {
