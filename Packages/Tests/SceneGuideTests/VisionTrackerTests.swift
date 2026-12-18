@@ -118,7 +118,8 @@
                 let cy = startY + 0.004 * Double(step)
                 let frame = try Self.frame(
                     cx: 0.5, cy: cy, size: size, time: Double(step) / 30, width: w, height: h)
-                let result = try XCTUnwrap(await tracker.track(frame))
+                let sample = await tracker.track(frame)
+                let result = try XCTUnwrap(sample)
                 let rect = try XCTUnwrap(result.rect, "Bild \(step)")
                 maxDeviation = max(
                     maxDeviation, rect.center.distance(to: viewfinderBox(cy: cy).center))
