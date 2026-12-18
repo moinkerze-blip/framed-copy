@@ -11,7 +11,7 @@ public final class AVCameraService: NSObject, CameraServicing, AVCaptureVideoDat
     private var device: AVCaptureDevice?
     private let photoOutput = AVCapturePhotoOutput()
     private let writer = CaptureWriter()
-    private var pending: PhotoRequest?
+    private var pending = PendingPhoto<(delegate: PhotoRequest, reply: CheckedContinuation<Data, Error>)>()
     private var configured = false
 
     public func authorization() async -> CameraAuthorization {
@@ -85,6 +85,7 @@ public final class AVCameraService: NSObject, CameraServicing, AVCaptureVideoDat
         await withCheckedContinuation { continuation in
             queue.async {
                 if self.session.isRunning { self.session.stopRunning() }
+                self.pending.cancel()?.reply.resume(throwing: CameraError.unavailable)
                 continuation.resume()
             }
         }
@@ -115,7 +116,7 @@ public final class AVCameraService: NSObject, CameraServicing, AVCaptureVideoDat
         let date = Date()
         let bytes: Data = try await withCheckedThrowingContinuation { continuation in
             queue.async {
-                guard self.session.isRunning, self.pending == nil,
+                guard self.session.isRunning, self.pending.isEmpty,
                       self.photoOutput.availablePhotoCodecTypes.contains(.hevc),
                       let connection = self.photoOutput.connection(with: .video),
                       connection.isActive, connection.isVideoRotationAngleSupported(90)
@@ -125,13 +126,13 @@ public final class AVCameraService: NSObject, CameraServicing, AVCaptureVideoDat
                 }
                 connection.videoRotationAngle = 90
                 let settings = AVCapturePhotoSettings(format: [AVVideoCodecKey: AVVideoCodecType.hevc])
+                let id = settings.uniqueID
                 let request = PhotoRequest { result in
                     self.queue.async {
-                        self.pending = nil
-                        continuation.resume(with: result)
+                        self.pending.take(id: id)?.reply.resume(with: result)
                     }
                 }
-                self.pending = request
+                self.pending.begin(id: id, value: (request, continuation))
                 self.photoOutput.capturePhoto(with: settings, delegate: request)
             }
         }
