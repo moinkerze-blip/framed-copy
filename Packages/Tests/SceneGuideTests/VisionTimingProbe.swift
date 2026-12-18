@@ -87,7 +87,7 @@
             var deviceInfo: [String] = []
             if #available(macOS 14, iOS 17, *) {
                 for (index, request) in cpuReqs.enumerated() {
-                    if let devices = try? request.supportedComputeStageDevices() {
+                    if let devices = try? request.supportedComputeStageDevices {
                         for (stage, list) in devices {
                             deviceInfo.append("\(index) \(stage.rawValue): \(list.map { "\($0)" })")
                             if let cpu = list.first(where: { "\($0)".contains("CPU") }) {
