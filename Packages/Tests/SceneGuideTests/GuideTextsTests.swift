@@ -31,6 +31,12 @@ final class GuideTextsTests: XCTestCase {
         XCTAssertEqual(GuideTexts.readyPill(subject: nil), "Motiv · Bereit")
     }
 
+    func testPhotoReviewActions() {
+        XCTAssertEqual(GuideTexts.text(for: .shutterAction), "Foto aufnehmen")
+        XCTAssertEqual(GuideTexts.text(for: .discard), "Verwerfen")
+        XCTAssertNotEqual(GuideTexts.text(for: .discarding), GuideTexts.text(for: .discard))
+    }
+
     func testTextsFromViewState() {
         var state = GuideViewState(
             hintKey: .idle, lightHintKey: nil, direction: nil, tone: .neutral, button: .scan,

@@ -21,6 +21,33 @@
 
     /// First editor slice: inspect the original photo and discard it. No nonfunctional editing tabs.
     public struct PhotoReviewView: View {
+        public struct Copy {
+            let reviewTitle: String
+            let photoLabel: String
+            let previewFailed: String
+            let loadingPhoto: String
+            let discarding: String
+            let discard: String
+            let retry: String
+
+            public init(reviewTitle: String,
+                        photoLabel: String,
+                        previewFailed: String,
+                        loadingPhoto: String,
+                        discarding: String,
+                        discard: String,
+                        retry: String) {
+                self.reviewTitle = reviewTitle
+                self.photoLabel = photoLabel
+                self.previewFailed = previewFailed
+                self.loadingPhoto = loadingPhoto
+                self.discarding = discarding
+                self.discard = discard
+                self.retry = retry
+            }
+        }
+
+        private let copy: Copy
         private let capture: Capture
         private let isDiscarding: Bool
         private let errorMessage: String?
@@ -32,8 +59,9 @@
 
         public init(
             capture: Capture, isDiscarding: Bool, errorMessage: String?,
-            discard: @escaping () -> Void
+            copy: Copy, discard: @escaping () -> Void
         ) {
+            self.copy = copy
             self.capture = capture
             self.isDiscarding = isDiscarding
             self.errorMessage = errorMessage
@@ -42,27 +70,29 @@
 
         public var body: some View {
             VStack(spacing: 20) {
-                Text("Deine Aufnahme").font(.headline).padding(.top, 20)
+                Text(copy.reviewTitle).font(.headline).padding(.top, 20)
+                    .accessibilityAddTraits(.isHeader)
+                    .accessibilityIdentifier("photo.title")
                 Spacer(minLength: 0)
                 if let image {
-                    Image(image, scale: 1, label: Text("Aufgenommenes Foto")).resizable().scaledToFit()
+                    Image(image, scale: 1, label: Text(copy.photoLabel)).resizable().scaledToFit()
                         .frame(maxWidth: .infinity)
-                        .accessibilityLabel("Aufgenommenes Foto")
+                        .accessibilityLabel(copy.photoLabel)
                         .accessibilityIdentifier("photo.preview")
                 } else if failed {
                     VStack(spacing: 14) {
-                        Text("Die Vorschau konnte nicht geladen werden.")
-                        Button("Erneut versuchen") { retry += 1 }
+                        Text(copy.previewFailed)
+                        Button(copy.retry) { retry += 1 }
                     }
                 } else {
-                    ProgressView("Foto wird geladen…").tint(.white)
+                    ProgressView(copy.loadingPhoto).tint(.white)
                 }
                 Spacer(minLength: 0)
                 if let errorMessage {
                     Text(errorMessage).font(.caption).multilineTextAlignment(.center)
                 }
                 Button(action: discard) {
-                    Label(isDiscarding ? "Wird verworfen…" : "Verwerfen", systemImage: "trash")
+                    Label(isDiscarding ? copy.discarding : copy.discard, systemImage: "trash")
                         .frame(minHeight: 44)
                 }
                 .disabled(isDiscarding)
@@ -75,8 +105,10 @@
             .background(CameraTokens.background.ignoresSafeArea())
             .task(id: "\(capture.id)-\(retry)") {
                 failed = false
-                image = await loader.load(capture.originalURL)
-                failed = image == nil
+                let decoded = await loader.load(capture.originalURL)
+                guard !Task.isCancelled else { return }
+                image = decoded
+                failed = decoded == nil
             }
         }
     }

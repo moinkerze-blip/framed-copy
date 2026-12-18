@@ -1,5 +1,6 @@
 #if canImport(ImageIO)
     import CameraKit
+    import SceneGuide
     import Foundation
     import Observation
 
@@ -40,7 +41,7 @@
                 guard generation == token else { return }
                 isCapturing = false
                 if !(error is CancellationError) {
-                    errorMessage = "Die Aufnahme ist fehlgeschlagen. Bitte versuche es erneut."
+                    errorMessage = GuideTexts.text(for: .captureFailed)
                 }
             }
         }
@@ -60,7 +61,7 @@
                 errorMessage = nil
             } catch {
                 errorMessage =
-                    "Die Aufnahme konnte nicht verworfen werden. Bitte versuche es erneut."
+                    GuideTexts.text(for: .discardFailed)
             }
             isDiscarding = false
         }

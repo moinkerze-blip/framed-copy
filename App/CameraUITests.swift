@@ -8,6 +8,8 @@ final class CameraUITests: XCTestCase {
         app.launch()
         XCTAssertTrue(app.descendants(matching: .any)["camera.root"].waitForExistence(timeout: 10))
         XCTAssertTrue(app.buttons["camera.scan"].waitForExistence(timeout: 10))
+        XCTAssertEqual(app.buttons["camera.scan"].label, "Szene scannen")
+        XCTAssertTrue(app.staticTexts["Simulator · Demo"].exists)
         XCTAssertEqual(app.state, .runningForeground)
         snapshot(app, name: "Sucher – Leerlauf")
     }
@@ -21,6 +23,7 @@ final class CameraUITests: XCTestCase {
         XCTAssertTrue(scan.waitForExistence(timeout: 10))
         let ready = app.staticTexts["guide.ready"]
         XCTAssertTrue(scanUntilReady(scan: scan, ready: ready))
+        XCTAssertTrue(ready.label.hasSuffix(" · Bereit"))
         snapshot(app, name: "Sucher – Bereit")
         let failed = NSPredicate(format: "label == %@", "Motiv aus dem Blick. Scanne neu.")
         let hint = app.staticTexts["guide.hint"]
@@ -54,18 +57,26 @@ final class CameraUITests: XCTestCase {
         app.launch()
         let shutter = app.buttons["camera.shutter"]
         XCTAssertTrue(shutter.waitForExistence(timeout: 10))
+        XCTAssertEqual(shutter.label, "Foto aufnehmen")
         shutter.tap()
         let preview = app.descendants(matching: .any)["photo.preview"]
         XCTAssertTrue(preview.waitForExistence(timeout: 10))
+        XCTAssertEqual(preview.label, "Aufgenommenes Foto")
+        XCTAssertEqual(app.staticTexts["photo.title"].label, "Deine Aufnahme")
         XCTAssertFalse(shutter.exists)
         snapshot(app, name: "Aufnahme – Vorschau")
         XCUIDevice.shared.press(.home)
         app.activate()
         XCTAssertTrue(preview.waitForExistence(timeout: 10))
+        XCTAssertEqual(preview.label, "Aufgenommenes Foto")
+        XCTAssertEqual(app.staticTexts["photo.title"].label, "Deine Aufnahme")
+        XCTAssertEqual(app.buttons["photo.discard"].label, "Verwerfen")
         app.buttons["photo.discard"].tap()
         XCTAssertTrue(shutter.waitForExistence(timeout: 10))
         shutter.tap()
         XCTAssertTrue(preview.waitForExistence(timeout: 10))
+        XCTAssertEqual(preview.label, "Aufgenommenes Foto")
+        XCTAssertEqual(app.staticTexts["photo.title"].label, "Deine Aufnahme")
         app.buttons["photo.discard"].tap()
         XCTAssertTrue(shutter.waitForExistence(timeout: 10))
         snapshot(app, name: "Aufnahme – Zurück im Sucher")

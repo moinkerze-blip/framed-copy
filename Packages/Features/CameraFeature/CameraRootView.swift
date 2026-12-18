@@ -18,7 +18,15 @@
                 if let capture = model.photo.capture {
                     PhotoReviewView(
                         capture: capture, isDiscarding: model.photo.isDiscarding,
-                        errorMessage: model.photo.errorMessage
+                        errorMessage: model.photo.errorMessage,
+                        copy: .init(
+                            reviewTitle: GuideTexts.text(for: .reviewTitle),
+                            photoLabel: GuideTexts.text(for: .photoLabel),
+                            previewFailed: GuideTexts.text(for: .previewFailed),
+                            loadingPhoto: GuideTexts.text(for: .loadingPhoto),
+                            discarding: GuideTexts.text(for: .discarding),
+                            discard: GuideTexts.text(for: .discard),
+                            retry: GuideTexts.text(for: .retry))
                     ) {
                         Task { await model.photo.discard() }
                     }
@@ -43,7 +51,7 @@
                             Text("3:4").font(.system(size: 15, weight: .semibold))
                             Spacer()
                             if model.isDemo {
-                                Text("Simulator · Demo").font(.caption).foregroundStyle(
+                                Text(GuideTexts.text(for: .demoBadge)).font(.caption).foregroundStyle(
                                     CameraTokens.secondary)
                             }
                         }
@@ -76,7 +84,7 @@
                                     }.frame(width: 80, height: 80)
                                 }
                                 .disabled(model.photo.isCapturing)
-                                .accessibilityLabel("Foto aufnehmen")
+                                .accessibilityLabel(GuideTexts.text(for: .shutterAction))
                                 .accessibilityIdentifier("camera.shutter")
                                 HStack {
                                     Spacer()
@@ -102,7 +110,7 @@
                                         }
                                         .accessibilityLabel(
                                             model.guide.viewState.button == .cancel
-                                                ? "Scan abbrechen" : "Szene scannen"
+                                                ? GuideTexts.text(for: .cancelAction) : GuideTexts.text(for: .scanAction)
                                         )
                                         .accessibilityIdentifier("camera.scan")
                                         .disabled(model.photo.isCapturing)
@@ -126,7 +134,7 @@
 
         private var hint: String {
             if model.status == .running {
-                return model.isDemo ? model.guide.viewState.germanHint : "Dein Motiv im Sucher."
+                return model.isDemo ? model.guide.viewState.germanHint : GuideTexts.text(for: .liveHint)
             }
             return ""
         }
@@ -147,11 +155,11 @@
                         .allowsHitTesting(false)
                 }
                 switch model.status {
-                case .starting: ProgressView("Kamera wird gestartet…").tint(.white)
+                case .starting: ProgressView(GuideTexts.text(for: .starting)).tint(.white)
                 case .denied:
                     VStack(spacing: 14) {
-                        Text("Erlaube den Kamerazugriff, um dein Motiv im Sucher zu sehen.")
-                        Button("Einstellungen öffnen") {
+                        Text(GuideTexts.text(for: .permissionExplanation))
+                        Button(GuideTexts.text(for: .openSettings)) {
                             if let url = URL(string: UIApplication.openSettingsURLString) {
                                 UIApplication.shared.open(url)
                             }
@@ -159,8 +167,8 @@
                     }.padding().multilineTextAlignment(.center)
                 case .failed:
                     VStack(spacing: 14) {
-                        Text("Die Kamera konnte nicht gestartet werden.")
-                        Button("Erneut versuchen") { retry += 1 }.tint(CameraTokens.accent)
+                        Text(GuideTexts.text(for: .failed))
+                        Button(GuideTexts.text(for: .retry)) { retry += 1 }.tint(CameraTokens.accent)
                     }.padding().multilineTextAlignment(.center)
                 case .running: EmptyView()
                 }
