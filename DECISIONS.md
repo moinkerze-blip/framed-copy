@@ -18,7 +18,8 @@ Für jede Entscheidung Datum, Begründung und Folgen festhalten.
 - **Folgen:** Original, Sommer, Frisch, Matt, Kühl, Analog, Grafit, in dieser Reihenfolge (`LookCatalog.all`). Zuordnung Licht → empfohlener Look (F19), ebenfalls freigegeben: golden → Sommer, bright und neutral → Frisch, soft → Matt, low → Kühl, backlit → Analog. Grafit wird nie automatisch empfohlen.
 
 ## 2026-12-18 · Zweiter Scan-Hinweis nach 2 Sekunden (E3)
-Entscheidung des Teams: Während des Scans zeigt die App zuerst „Suche dein Motiv…“. Dauert der Scan 2 Sekunden, wechselt der Text zu „Halte still für das beste Ergebnis“. Wert: `GuideConfiguration.scanHoldHintDelay = 2`. Jeder neue Scan beginnt wieder mit dem ersten Text.
+- **Begründung:** SCREENS.md nannte zwei Scan-Texte, aber keinen Zeitpunkt für den Wechsel. Der Nutzer hat 2 Sekunden festgelegt.
+- **Folgen:** Zuerst „Suche dein Motiv…“, nach 2 Sekunden Scan „Halte still für das beste Ergebnis“ (`GuideConfiguration.scanHoldHintDelay = 2`). Jeder neue Scan beginnt wieder mit dem ersten Text.
 
 ## Offen (Vorschläge, warten auf Team)
 - Plattform iOS 17 nativ (Swift/SwiftUI) – siehe ARCHITECTURE.md §1
