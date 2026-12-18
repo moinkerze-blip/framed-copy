@@ -7,24 +7,37 @@
 
     /// Verfolgt den Zielrahmen über den Videostrom mit `VNTrackObjectRequest` (C3).
     ///
-    /// - Ergebnisse sind im Bildraum des Suchers (aufrecht, oben links), geglättet und nicht
-    ///   begrenzt (siehe `TrackingSmoother`).
+    /// - Vertrag zum Bildraum: Der Aufrufer liefert **ganze, nicht zugeschnittene** Kamerabilder
+    ///   mit ihrer `orientation`. Start- und Ergebnisrahmen liegen im **Sucherraum**, also im
+    ///   mittigen Ausschnitt mit `viewfinderAspect` (aufrecht, oben links). Die Umrechnung
+    ///   macht `ViewfinderCrop`. Liefert der Aufrufer schon zugeschnittene 3:4-Bilder, ist die
+    ///   Umrechnung die Identität.
+    /// - Ergebnisse sind geglättet und nicht begrenzt (siehe `TrackingSmoother`).
     /// - Fällt die Sicherheit unter `minimumConfidence`, wird einmal mit dem letzten guten
     ///   Rahmen neu gestartet. Den Zustand „verloren“ und die Frist von 1 s regelt die Führung (A2).
     /// - Läuft als Actor, also nie auf dem Main-Thread. Bilder werden nur gelesen.
     public actor VisionSceneTracker: SceneTracking {
         public let minimumConfidence: Double
+        /// Breite / Höhe des Suchers (DECISIONS.md: 3:4).
+        public let viewfinderAspect: Double
         private let trackingLevel: VNRequestTrackingLevel
 
         private var generation: Int?
         private var handler = VNSequenceRequestHandler()
         private var request: VNTrackObjectRequest?
+        /// Startrahmen im Sucherraum. Die Anfrage entsteht erst mit dem ersten Bild, weil das
+        /// Seitenverhältnis des Bildes vorher nicht bekannt ist.
+        private var pendingStart: NormRect?
+        private var crop = ViewfinderCrop.identity
         private var smoother = TrackingSmoother()
         private var lastGood: NormRect?
         private var restartedSinceLastGood = false
 
-        public init(minimumConfidence: Double = 0.3, accurate: Bool = true) {
+        public init(
+            minimumConfidence: Double = 0.3, accurate: Bool = true, viewfinderAspect: Double = 0.75
+        ) {
             self.minimumConfidence = minimumConfidence
+            self.viewfinderAspect = viewfinderAspect
             trackingLevel = accurate ? .accurate : .fast
         }
 
@@ -34,21 +47,31 @@
             smoother.reset(to: rect)
             lastGood = rect
             restartedSinceLastGood = false
-            // Ein Rahmen ganz außerhalb des Bildes lässt sich nicht verfolgen.
-            request = rect.clampedToUnit().isEmpty ? nil : makeRequest(for: rect)
+            request = nil
+            // Ein Rahmen ganz außerhalb des Suchers lässt sich nicht verfolgen.
+            pendingStart = rect.clampedToUnit().isEmpty ? nil : rect
         }
 
         public func stop() async {
             generation = nil
             request = nil
+            pendingStart = nil
             smoother.reset(to: nil)
             lastGood = nil
         }
 
         public func track(_ frame: CameraFrame) async -> TrackingSample? {
-            guard let generation, let request,
+            guard let generation,
                 let orientation = CGImagePropertyOrientation(rawValue: frame.orientation.rawValue)
             else { return nil }
+            crop = ViewfinderCrop(
+                imageAspect: Self.uprightAspect(frame.pixelBuffer.buffer, orientation),
+                viewfinderAspect: viewfinderAspect)
+            if request == nil, let start = pendingStart {
+                request = makeRequest(for: start)
+                pendingStart = nil
+            }
+            guard let request else { return nil }
 
             do {
                 try handler.perform(
@@ -67,9 +90,10 @@
                 return lost(generation: generation, at: frame.timestamp)
             }
             let box = observation.boundingBox
-            let measured = CoordinateMapper.fromVision(
-                x: Double(box.origin.x), y: Double(box.origin.y),
-                width: Double(box.width), height: Double(box.height))
+            let measured = crop.toViewfinder(
+                CoordinateMapper.fromVision(
+                    x: Double(box.origin.x), y: Double(box.origin.y),
+                    width: Double(box.width), height: Double(box.height)))
             let rect = smoother.add(measured)
             lastGood = rect
             restartedSinceLastGood = false
@@ -89,13 +113,24 @@
                 generation: generation, rect: nil, confidence: 0, timestamp: timestamp)
         }
 
+        /// `rect` im Sucherraum.
         private func makeRequest(for rect: NormRect) -> VNTrackObjectRequest {
-            let v = CoordinateMapper.toVision(rect.clampedToUnit())
+            let v = CoordinateMapper.toVision(crop.toImage(rect.clampedToUnit()))
             let observation = VNDetectedObjectObservation(
                 boundingBox: CGRect(x: v.x, y: v.y, width: v.width, height: v.height))
             let request = VNTrackObjectRequest(detectedObjectObservation: observation)
             request.trackingLevel = trackingLevel
             return request
+        }
+
+        /// Breite / Höhe des Bildes nach dem Aufrichten (EXIF 5…8 sind um 90° gedreht).
+        private static func uprightAspect(
+            _ buffer: CVPixelBuffer, _ orientation: CGImagePropertyOrientation
+        ) -> Double {
+            let width = Double(CVPixelBufferGetWidth(buffer))
+            let height = Double(CVPixelBufferGetHeight(buffer))
+            guard width > 0, height > 0 else { return 0 }
+            return (5...8).contains(orientation.rawValue) ? height / width : width / height
         }
     }
 #endif

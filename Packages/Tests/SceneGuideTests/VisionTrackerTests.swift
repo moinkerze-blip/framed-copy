@@ -12,9 +12,11 @@
         static let height = 640
 
         /// Motiv: Quadrat mit Schachbrettmuster (gut verfolgbar), Mitte bei (cx, cy).
-        static func frame(cx: Double, cy: Double, size: Double = 0.18, time: Double) throws
-            -> CameraFrame
-        {
+        /// `cx`, `cy` und `size` sind im Bildraum des ganzen Puffers.
+        static func frame(
+            cx: Double, cy: Double, size: Double = 0.18, time: Double,
+            width: Int = VisionTrackerTests.width, height: Int = VisionTrackerTests.height
+        ) throws -> CameraFrame {
             var created: CVPixelBuffer?
             CVPixelBufferCreate(nil, width, height, kCVPixelFormatType_32BGRA, nil, &created)
             let buffer = try XCTUnwrap(created)
@@ -94,6 +96,35 @@
                 }
             }
             XCTAssertTrue(lost)
+        }
+
+        /// Ganzes 9:16-Bild, 3:4-Sucher in der Mitte (y 0,125…0,875). Das Motiv liegt nahe der
+        /// Sucher-Oberkante; Start und Ergebnis sind im Sucherraum.
+        func testFullNineBySixteenFrameReportsViewfinderSpace() async throws {
+            let (w, h) = (360, 640)
+            let size = 0.3
+            let boxHeightInImage = size * Double(w) / Double(h)
+            // Bildraum → Sucherraum von Hand, unabhängig von `ViewfinderCrop`.
+            func viewfinderBox(cy: Double) -> NormRect {
+                NormRect(
+                    center: NormPoint(x: 0.5, y: (cy - 0.125) / 0.75), width: size,
+                    height: boxHeightInImage / 0.75)
+            }
+            let tracker = VisionSceneTracker()
+            let startY = 0.23
+            await tracker.start(generation: 5, rect: viewfinderBox(cy: startY))
+            var maxDeviation = 0.0
+            for step in 0..<30 {
+                let cy = startY + 0.004 * Double(step)
+                let frame = try Self.frame(
+                    cx: 0.5, cy: cy, size: size, time: Double(step) / 30, width: w, height: h)
+                let result = try XCTUnwrap(await tracker.track(frame))
+                let rect = try XCTUnwrap(result.rect, "Bild \(step)")
+                maxDeviation = max(
+                    maxDeviation, rect.center.distance(to: viewfinderBox(cy: cy).center))
+            }
+            print("9:16, größte Abweichung im Sucherraum: \(maxDeviation)")
+            XCTAssertLessThan(maxDeviation, 0.05)
         }
 
         func testStopEndsResults() async throws {

@@ -146,3 +146,11 @@ xcodebuild -project App/Camera.xcodeproj -scheme Camera -destination "platform=i
 - `VisionTrackerTests` (nur macOS) mit gezeichnetem Video: Die Abweichung der Rahmenmitte bleibt unter 5 %, ein Motiv, das das Bild verlässt, wird als verloren gemeldet, und `stop` beendet die Ergebnisse.
 
 **Nächste Frage:** keine.
+
+**Nachtrag C3, Bildraum (Befund von Codex in #9):** Der Aufrufer liefert **ganze, nicht zugeschnittene** Kamerabilder mit ihrer `orientation`. Start- und Ergebnisrahmen von `VisionSceneTracker` liegen im Sucherraum, also im mittigen 3:4-Ausschnitt. `ViewfinderCrop` rechnet in beide Richtungen um. Bei bereits zugeschnittenen 3:4-Bildern ist die Umrechnung die Identität.
+
+Tests:
+- 9:16-Bild: Die Sucher-Oberkante entspricht y = 0,125, die Unterkante 0,875.
+- Ein Motiv nahe der Oberkante, Hin- und Rückweg.
+- Seitlicher Zuschnitt bei breiteren Bildern.
+- Vision-Test mit einem 360×640-Puffer und einem Motiv nahe der Sucher-Oberkante: Die Abweichung muss im Sucherraum unter 5 % bleiben.
