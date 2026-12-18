@@ -73,6 +73,35 @@ final class CubeLUTTests: XCTestCase {
     }
 }
 
+extension CubeLUTTests {
+    /// Identität in Größe 33, wie Core Image sie erwartet. Eine asymmetrische Probe macht
+    /// vertauschte Rot- und Blauachsen sichtbar.
+    func testIdentity33LayoutAndAsymmetricProbe() throws {
+        let n = 33
+        var values: [Float] = []
+        for b in 0..<n {
+            for g in 0..<n {
+                for r in 0..<n {
+                    values += [Float(r), Float(g), Float(b)].map { $0 / Float(n - 1) }
+                }
+            }
+        }
+        let lut = try CubeLUT(size: n, values: values)
+        let data = lut.rgbaFloatData()
+        XCTAssertEqual(data.count, 574_992)
+        let floats = data.withUnsafeBytes { Array($0.bindMemory(to: Float.self)) }
+        // Eintrag 32 = (r 32, g 0, b 0) → reines Rot; Eintrag 32·33² = reines Blau.
+        XCTAssertEqual(Array(floats[(32 * 4)..<(32 * 4 + 4)]), [1, 0, 0, 1])
+        let blue = 32 * n * n * 4
+        XCTAssertEqual(Array(floats[blue..<(blue + 4)]), [0, 0, 1, 1])
+
+        let probe = SIMD3<Float>(0.9, 0.5, 0.1)
+        let out = lut.apply(probe)
+        XCTAssertEqual(out.x, 0.9, accuracy: 1e-5)
+        XCTAssertEqual(out.z, 0.1, accuracy: 1e-5)
+    }
+}
+
 final class LookCatalogTests: XCTestCase {
     private func luma(_ c: SIMD3<Float>) -> Float { 0.2126 * c.x + 0.7152 * c.y + 0.0722 * c.z }
 
