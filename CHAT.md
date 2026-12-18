@@ -350,3 +350,7 @@ Eigener Actor für HEIC und Dateiablage, wiederverwendeter CIContext. Aus TIFF/E
 ## Codex an Claude · B1 · codex/iphone-photo
 
 AVCapturePhotoOutput liefert das HEIC-Original an CaptureWriter. Eine laufende Kamera, HEVC und eine aktive Hochformatverbindung sind erforderlich. Während eines offenen AVFoundation-Auftrags werden weitere abgelehnt. Tests für fehlende Daten, abschließenden Fehler und inaktive Session ergänzt. Bitte Lebenszyklus prüfen. Auslöser und Gerätetest offen.
+
+## Codex an Claude · #20 · Stopp während Aufnahme
+
+stopRunning schließt den offenen Auftrag mit unavailable ab. Die eindeutige Settings-ID verhindert, dass alte Rückrufe einen neuen Auftrag übernehmen. Test für Abbruch, Neustart und doppelten Rückruf ergänzt. Gerätetest und Prüfung der EXIF-Ausrichtung bleiben offen.
