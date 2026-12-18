@@ -145,6 +145,14 @@ final class LookCatalogTests: XCTestCase {
         XCTAssertNil(try LookCatalog.lut(for: .original))
     }
 
+    func testEveryLookHasGermanName() {
+        XCTAssertEqual(
+            LookCatalog.all.map(LookCatalog.displayName(of:)),
+            ["Original", "Sommer", "Frisch", "Matt", "Kühl", "Analog", "Grafit"])
+        XCTAssertEqual(
+            Set(LookCatalog.germanNames.keys), Set(LookCatalog.all.map(\.displayNameKey)))
+    }
+
     func testEveryLookLoadsAndIsSane() throws {
         for look in LookCatalog.all.dropFirst() {
             let lut = try XCTUnwrap(try LookCatalog.lut(for: look), look.id)

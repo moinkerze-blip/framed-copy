@@ -16,6 +16,22 @@ public enum LookCatalog {
 
     public static let all: [Look] = [.original, sommer, frisch, matt, kuehl, analog, grafit]
 
+    /// Deutsche Anzeigenamen (E3, freigegeben in DECISIONS.md). Großschreibung macht die
+    /// Oberfläche (DESIGN.md `lookName`). Später in einen String Catalog, Schlüssel bleiben.
+    public static let germanNames: [String: String] = [
+        "look.original": "Original",
+        "look.sommer": "Sommer",
+        "look.frisch": "Frisch",
+        "look.matt": "Matt",
+        "look.kuehl": "Kühl",
+        "look.analog": "Analog",
+        "look.grafit": "Grafit",
+    ]
+
+    public static func displayName(of look: Look) -> String {
+        germanNames[look.displayNameKey] ?? look.id
+    }
+
     public static func look(id: String) -> Look? {
         all.first { $0.id == id }
     }

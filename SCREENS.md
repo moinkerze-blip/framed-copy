@@ -34,7 +34,7 @@ Die Kamera ist der Start-Screen [V]. Der Editor ist ein Vollbild-Screen ohne eig
 | Zustand | Hinweistext (DE, Vorschlag) | ✦-Knopf | Overlay |
 |---|---|---|---|
 | `idle` | „Tippe ✦, um eine Szene zu scannen“ (grau) | ✦ | Raster, Wasserwaage |
-| `scanning` | „Suche dein Motiv…“ (gelb), danach „Halte still für das beste Ergebnis“ (gelb) | × | Raster |
+| `scanning` | „Suche dein Motiv…“ (gelb), nach 2 s „Halte still für das beste Ergebnis“ (gelb) | × | Raster |
 | `guiding` | Richtungstext, z. B. „Schwenke nach rechts & unten“ (gelb); nach Zentrierung „Zentriert – rahme ein…“ (gelb) | × | Zielrahmen, Linie, Label mit Pfeil |
 | `ready` | Lichttext, z. B. „Schönes Licht, bleib so.“ (grün) | ↻ | grünes Fadenkreuz, Pille „Motiv · Bereit“ |
 | `manualSizing` | „Rahmen aufziehen. Er rastet beim Loslassen ein.“ (gelb) | × | Rahmen mit Griff |
@@ -43,12 +43,16 @@ Die Kamera ist der Start-Screen [V]. Der Editor ist ein Vollbild-Screen ohne eig
 | `noPermission` | Erklärung + Knopf „Einstellungen öffnen“ | ausgeblendet | kein Sucher |
 | `scanFailed` | „Kein Motiv gefunden. Versuch es noch mal.“ (grau) | ✦ | – |
 
-**Texte der Führung (Schlüssel aus `SceneGuide`, Vorschlag DE, endgültig in E3)**
+**Texte der Führung (Schlüssel aus `SceneGuide`, festgelegt in E3, im Code `GuideTexts.german`)**
 
 Den Schlüssel liefert `GuideViewState.textKey`. Die Richtung zeigt vom Sucher zum Zielrahmen, also dahin, wohin die Kamera geschwenkt werden soll.
 
 | Schlüssel | Text |
 |---|---|
+| `guide.idle` | „Tippe ✦, um eine Szene zu scannen“ |
+| `guide.scanning` | „Suche dein Motiv…“ |
+| `guide.scanning.hold` | „Halte still für das beste Ergebnis“ (nach 2 s Scan) |
+| `guide.move` | „Schwenke zum Rahmen“ (nur falls keine Richtung bekannt ist) |
 | `guide.move.up` | „Schwenke nach oben“ |
 | `guide.move.down` | „Schwenke nach unten“ |
 | `guide.move.left` | „Schwenke nach links“ |
@@ -58,8 +62,10 @@ Den Schlüssel liefert `GuideViewState.textKey`. Die Richtung zeigt vom Sucher z
 | `guide.move.downLeft` | „Schwenke nach links & unten“ |
 | `guide.move.downRight` | „Schwenke nach rechts & unten“ |
 | `guide.framing` | „Zentriert – rahme ein…“ |
-| `guide.lost` | „Motiv verloren – schwenk zurück“ |
+| `guide.lost` | „Motiv verloren – schwenke zurück“ |
+| `guide.failed.analysis` | „Kein Motiv gefunden. Versuch es noch mal.“ |
 | `guide.failed.lost` | „Motiv aus dem Blick. Scanne neu.“ |
+| `guide.ready` | „Bereit“ (Pille neben dem Motiv; ersetzt den Lichttext, falls keiner da ist) |
 | `guide.light.golden` | „Warmes Licht – genau so halten.“ |
 | `guide.light.backlit` | „Gegenlicht – schön für Silhouetten.“ |
 | `guide.light.soft` | „Weiches Licht, bleib so.“ |
