@@ -1,8 +1,6 @@
 #if canImport(AVFoundation)
 import AVFoundation
 import Foundation
-import CoreImage
-import ImageIO
 
 /// Realtime, looping playback of an upright 3:4 fixture. Decoding stays on this actor.
 /// This deliberately exposes only 1×; simulated zoom/flash/lenses are not presented as hardware.
@@ -13,6 +11,7 @@ public actor VideoFileCameraService: CameraServicing {
     private var playback: Task<Void, Never>?
     private var reader: AVAssetReader?
     private var lastTimestamp: Double = -1
+    private let writer = CaptureWriter()
     private var latestFrame: CameraFrame?
     private var starting = false
     private var lifecycle = 0
@@ -120,29 +119,7 @@ public actor VideoFileCameraService: CameraServicing {
     public func capturePhoto() async throws -> Capture {
         try Task.checkCancellation()
         guard let frame = latestFrame else { throw CameraError.unavailable }
-        let date = Date()
-        let id = UUID()
-        let image = CIImage(cvPixelBuffer: frame.pixelBuffer.buffer)
-            .oriented(forExifOrientation: Int32(frame.orientation.rawValue))
-        guard let space = CGColorSpace(name: CGColorSpace.sRGB),
-              let data = CIContext().heifRepresentation(of: image, format: .RGBA8,
-                                                        colorSpace: space, options: [:])
-        else { throw CameraError.captureFailed("HEIC") }
-        try Task.checkCancellation()
-        let files = FileManager.default
-        let root = try files.url(for: .cachesDirectory, in: .userDomainMask,
-                                 appropriateFor: nil, create: true)
-        let folder = root.appendingPathComponent("Captures").appendingPathComponent(id.uuidString)
-        let original = folder.appendingPathComponent("original.heic")
-        try files.createDirectory(at: folder, withIntermediateDirectories: true)
-        do {
-            try data.write(to: original, options: .atomic)
-            try Task.checkCancellation()
-            return Capture(id: id, createdAt: date, originalURL: original, metadata: CaptureMetadata())
-        } catch {
-            try? files.removeItem(at: folder)
-            throw error
-        }
+        return try await writer.encode(frame, at: Date())
     }
 }
 #endif
