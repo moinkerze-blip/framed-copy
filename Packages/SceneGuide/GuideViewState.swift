@@ -2,7 +2,7 @@ import CameraKit
 import Foundation
 
 /// Schlüssel der Hinweistexte. Die Texte selbst werden in E3 festgelegt (String Catalog).
-public enum GuideHintKey: String, Sendable, Equatable {
+public enum GuideHintKey: String, Sendable, Equatable, CaseIterable {
     case idle = "guide.idle"
     case scanning = "guide.scanning"
     case move = "guide.move"
