@@ -106,6 +106,33 @@ final class CameraUITests: XCTestCase {
         XCTAssertTrue(shutter.waitForExistence(timeout: 10))
     }
 
+    @MainActor
+    func testRapidLookSwitchKeepsLastSelection() {
+        let app = XCUIApplication()
+        app.launchArguments = ["--demo-camera"]
+        app.launch()
+        let shutter = app.buttons["camera.shutter"]
+        XCTAssertTrue(shutter.waitForExistence(timeout: 10))
+        shutter.tap()
+        let preview = app.descendants(matching: .any)["photo.preview"]
+        XCTAssertTrue(preview.waitForExistence(timeout: 10))
+        let summer = app.buttons["look.sommer"]
+        let fresh = app.buttons["look.frisch"]
+        XCTAssertTrue(summer.waitForExistence(timeout: 10))
+        summer.tap()
+        fresh.tap()
+        expectation(for: NSPredicate(format: "value == %@", "Frisch"), evaluatedWith: preview)
+        waitForExpectations(timeout: 15)
+        XCTAssertTrue(fresh.isSelected)
+        XCTAssertFalse(summer.isSelected)
+        summer.tap()
+        expectation(for: NSPredicate(format: "value == %@", "Sommer"), evaluatedWith: preview)
+        waitForExpectations(timeout: 15)
+        XCTAssertTrue(summer.isSelected)
+        app.buttons["photo.discard"].tap()
+        XCTAssertTrue(shutter.waitForExistence(timeout: 10))
+    }
+
     /// The video loops independently of UI-test launch timing. Only retry a scan
     /// after a real analysis failure, never cancel a guide that is in progress.
     @MainActor

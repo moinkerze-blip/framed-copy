@@ -3,6 +3,7 @@
     import DesignSystem
     import ImageIO
     import SwiftUI
+    import Foundation
     import CoreImage
     import PhotoEditing
 
@@ -11,20 +12,35 @@
         private let context = CIContext(options: [.cacheIntermediates: false])
         private var originals: [Int: CGImage] = [:]
         private var currentURL: URL?
+        // Keep only recently displayed previews. Tiles are already held by the view.
+        private let previews: NSCache<NSString, CGImage> = {
+            let cache = NSCache<NSString, CGImage>()
+            cache.countLimit = 2
+            cache.totalCostLimit = 32 * 1024 * 1024
+            return cache
+        }()
 
         func render(_ url: URL, lookID: String, size: Int) -> CGImage? {
             guard !Task.isCancelled else { return nil }
             if url != currentURL {
                 originals.removeAll()
+                previews.removeAllObjects()
                 currentURL = url
             }
+            let key = "\(size):\(lookID)" as NSString
+            if let cached = previews.object(forKey: key) { return cached }
             guard let source = originals[size] ?? load(url, size: size) else { return nil }
             originals[size] = source
             if lookID == Look.original.id { return source }
             guard let output = try? renderer.applyingLook(
                 to: CIImage(cgImage: source), state: EditState(lookID: lookID)
             ), !Task.isCancelled else { return nil }
-            return context.createCGImage(output, from: output.extent)
+            guard let result = context.createCGImage(output, from: output.extent),
+                  !Task.isCancelled else { return nil }
+            if size > 300 {
+                previews.setObject(result, forKey: key, cost: result.bytesPerRow * result.height)
+            }
+            return result
         }
 
         private func load(_ url: URL, size: Int) -> CGImage? {
@@ -79,6 +95,7 @@
         @State private var retry = 0
         @State private var loader = PhotoPreviewLoader()
         @State private var selection = Look.original.id
+        @State private var thumbnailCaptureID: UUID?
         @State private var thumbnails: [String: CGImage] = [:]
         @State private var renderedID: String?
         @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -126,7 +143,12 @@
                 }
             }
             .task(id: capture.id) {
+                if thumbnailCaptureID != capture.id {
+                    thumbnails.removeAll()
+                    thumbnailCaptureID = capture.id
+                }
                 for look in LookCatalog.all {
+                    if thumbnails[look.id] != nil { continue }
                     let tile = await loader.render(capture.originalURL, lookID: look.id, size: 300)
                     guard !Task.isCancelled else { return }
                     thumbnails[look.id] = tile
@@ -186,8 +208,9 @@
             .task(id: "\(capture.id)-\(selection)-\(retry)") {
                 failed = false
                 let requested = selection
-                let decoded = await loader.render(capture.originalURL, lookID: requested, size: 2048)
-                guard !Task.isCancelled else { return }
+                let requestURL = capture.originalURL
+                let decoded = await loader.render(requestURL, lookID: requested, size: 2048)
+                guard !Task.isCancelled, selection == requested, capture.originalURL == requestURL else { return }
                 withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.2)) {
                     image = decoded
                     renderedID = requested
