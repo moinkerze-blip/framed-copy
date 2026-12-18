@@ -1,0 +1,246 @@
+#!/usr/bin/env python3
+"""Erzeugt die eigenen Looks (D2) als 3D-LUTs im .cube-Format und eine Vorschau-Tafel.
+
+Alle Looks sind hier als Formeln beschrieben und damit eigenes Werk (keine fremden LUTs).
+Aufruf aus dem Repo-Wurzelordner:  python3 tools/looks/make_looks.py
+Benötigt numpy und Pillow (nur zum Erzeugen, nicht in der App).
+"""
+from pathlib import Path
+
+import numpy as np
+from PIL import Image, ImageDraw, ImageFilter
+
+ROOT = Path(__file__).resolve().parents[2]
+LUT_DIR = ROOT / "Packages/PhotoEditing/Resources/Looks"
+BOARD = ROOT / "docs/looks/vorschau.png"
+SIZE = 33
+
+# --- Bausteine (Werte im sRGB-Gammaraum, 0…1) -----------------------------------------
+
+
+def luma(c):
+    return 0.2126 * c[..., 0:1] + 0.7152 * c[..., 1:2] + 0.0722 * c[..., 2:3]
+
+
+def saturate(c, amount):
+    y = luma(c)
+    return y + (c - y) * amount
+
+
+def contrast(c, k):
+    """S-Kurve um 0,5; für |k| < 1 streng monoton."""
+    return c + k * c * (1 - c) * (2 * c - 1)
+
+
+def fade(c, black, white=0.0):
+    return black + c * (1 - black - white)
+
+
+def tone(c, shadow_tint, highlight_tint):
+    y = np.clip(luma(c), 0, 1)
+    shadows = (1 - y) ** 2
+    highlights = y**2
+    return c + shadows * np.array(shadow_tint) + highlights * np.array(highlight_tint)
+
+
+def channel_gain(c, gains):
+    return c * np.array(gains)
+
+
+# --- Die sechs Looks --------------------------------------------------------------------
+
+
+def sommer(c):  # warm, goldenes Licht
+    c = channel_gain(c, (1.04, 1.0, 0.95))
+    c = tone(c, (0.025, 0.010, -0.015), (0.010, 0.0, -0.015))
+    c = contrast(c, 0.25)
+    c = saturate(c, 1.10)
+    return fade(c, 0.02)
+
+
+def frisch(c):  # klar und knackig, neutral
+    c = contrast(c, 0.32)
+    c = saturate(c, 1.15)
+    return fade(c, 0.0, 0.01)
+
+
+def matt(c):  # weich, angehobene Schwärzen, leicht kühl
+    c = contrast(c, -0.15)
+    c = saturate(c, 0.82)
+    c = tone(c, (0.0, 0.005, 0.015), (0.0, 0.0, 0.010))
+    return fade(c, 0.08, 0.04)
+
+
+def kuehl(c):  # türkise Schatten, kühle Lichter
+    c = tone(c, (-0.030, 0.015, 0.040), (-0.010, 0.0, 0.020))
+    c = contrast(c, 0.20)
+    c = saturate(c, 0.95)
+    return fade(c, 0.015)
+
+
+def analog(c):  # Film: grünliche Schatten, warme Lichter, weiche Spitzen
+    c = tone(c, (-0.010, 0.020, 0.005), (0.025, 0.010, -0.020))
+    c = contrast(c, 0.35)
+    c = saturate(c, 0.90)
+    return fade(c, 0.04, 0.03)
+
+
+def grafit(c):  # Schwarzweiß mit Kontrast
+    y = 0.25 * c[..., 0:1] + 0.65 * c[..., 1:2] + 0.10 * c[..., 2:3]
+    y = contrast(y, 0.40)
+    y = fade(y, 0.03, 0.01)
+    return np.repeat(y, 3, axis=-1)
+
+
+LOOKS = [
+    ("sommer", sommer),
+    ("frisch", frisch),
+    ("matt", matt),
+    ("kuehl", kuehl),
+    ("analog", analog),
+    ("grafit", grafit),
+]
+
+# --- LUT schreiben ----------------------------------------------------------------------
+
+
+def grid(size):
+    axis = np.linspace(0, 1, size)
+    b, g, r = np.meshgrid(axis, axis, axis, indexing="ij")  # Rot läuft am schnellsten
+    return np.stack([r, g, b], axis=-1).reshape(-1, 3)
+
+
+def write_cube(name, fn):
+    values = np.clip(fn(grid(SIZE)), 0, 1)
+    lines = [
+        f'TITLE "{name}"',
+        "# Eigener Look, erzeugt mit tools/looks/make_looks.py",
+        f"LUT_3D_SIZE {SIZE}",
+        "DOMAIN_MIN 0.0 0.0 0.0",
+        "DOMAIN_MAX 1.0 1.0 1.0",
+    ]
+    lines += [f"{r:.5f} {g:.5f} {b:.5f}" for r, g, b in values]
+    (LUT_DIR / f"{name}.cube").write_text("\n".join(lines) + "\n")
+    return values.reshape(SIZE, SIZE, SIZE, 3)  # [b][g][r]
+
+
+def apply_lut(img, table):
+    """Trilineare Abtastung wie Core Image."""
+    x = img * (SIZE - 1)
+    i0 = np.clip(np.floor(x).astype(int), 0, SIZE - 2)
+    f = x - i0
+    out = np.zeros_like(img)
+    for dr in (0, 1):
+        for dg in (0, 1):
+            for db in (0, 1):
+                w = (
+                    (f[..., 0] if dr else 1 - f[..., 0])
+                    * (f[..., 1] if dg else 1 - f[..., 1])
+                    * (f[..., 2] if db else 1 - f[..., 2])
+                )
+                out += w[..., None] * table[i0[..., 2] + db, i0[..., 1] + dg, i0[..., 0] + dr]
+    return out
+
+
+# --- Testbilder (selbst gezeichnet, damit keine fremden Fotos nötig sind) --------------
+
+W, H = 150, 200
+
+
+def vertical(top, bottom, h=H):
+    t = np.linspace(0, 1, h)[:, None, None]
+    return np.array(top) * (1 - t) + np.array(bottom) * t
+
+
+def scene_sunset():
+    img = np.broadcast_to(vertical((0.20, 0.18, 0.45), (0.98, 0.62, 0.30), int(H * 0.62)), (int(H * 0.62), W, 3))
+    sea = np.broadcast_to(vertical((0.55, 0.35, 0.30), (0.08, 0.10, 0.18), H - img.shape[0]), (H - img.shape[0], W, 3))
+    pil = Image.fromarray((np.concatenate([img, sea]) * 255).astype(np.uint8))
+    d = ImageDraw.Draw(pil)
+    d.ellipse((60, 95, 90, 125), fill=(255, 214, 140))
+    d.line((30, 200, 40, 60), fill=(20, 16, 22), width=5)
+    for a in range(-60, 61, 30):
+        d.line((40, 60, 40 + a, 60 + abs(a) // 2 + 10), fill=(20, 16, 22), width=4)
+    return pil
+
+
+def scene_portrait():
+    pil = Image.new("RGB", (W, H), (70, 90, 110))
+    d = ImageDraw.Draw(pil)
+    d.ellipse((25, 120, 125, 260), fill=(40, 50, 70))
+    d.ellipse((45, 35, 105, 115), fill=(224, 172, 140))
+    d.ellipse((50, 30, 100, 60), fill=(60, 40, 30))
+    for x, col in enumerate([(255, 219, 172), (241, 194, 125), (224, 172, 105), (198, 134, 66), (141, 85, 36)]):
+        d.rectangle((5 + x * 28, 175, 30 + x * 28, 195), fill=col)
+    return pil.filter(ImageFilter.GaussianBlur(1.5))
+
+
+def scene_foliage():
+    rng = np.random.default_rng(7)
+    pil = Image.new("RGB", (W, H), (30, 60, 25))
+    d = ImageDraw.Draw(pil)
+    for _ in range(260):
+        x, y, r = rng.integers(0, W), rng.integers(0, H), rng.integers(4, 14)
+        g = rng.integers(70, 200)
+        d.ellipse((x - r, y - r, x + r, y + r), fill=(int(g * 0.45), int(g), int(g * 0.3)))
+    d.ellipse((90, 20, 140, 70), fill=(250, 245, 230))
+    return pil.filter(ImageFilter.GaussianBlur(1.0))
+
+
+def scene_city():
+    sky = np.broadcast_to(vertical((0.05, 0.08, 0.22), (0.35, 0.40, 0.65)), (H, W, 3))
+    pil = Image.fromarray((sky * 255).astype(np.uint8))
+    d = ImageDraw.Draw(pil)
+    rng = np.random.default_rng(3)
+    x = 0
+    while x < W:
+        w, h = int(rng.integers(18, 34)), int(rng.integers(60, 150))
+        d.rectangle((x, H - h, x + w, H), fill=(28, 30, 40))
+        for wy in range(H - h + 6, H - 6, 12):
+            for wx in range(x + 4, x + w - 4, 8):
+                if rng.random() < 0.4:
+                    d.rectangle((wx, wy, wx + 3, wy + 5), fill=(255, 200, 110))
+        x += w + 2
+    return pil
+
+
+def scene_chart():
+    pil = Image.new("RGB", (W, H), (0, 0, 0))
+    d = ImageDraw.Draw(pil)
+    colors = [
+        (115, 82, 68), (194, 150, 130), (98, 122, 157), (87, 108, 67),
+        (133, 128, 177), (103, 189, 170), (214, 126, 44), (80, 91, 166),
+        (193, 90, 99), (94, 60, 108), (157, 188, 64), (224, 163, 46),
+        (56, 61, 150), (70, 148, 73), (175, 54, 60), (231, 199, 31),
+    ]
+    for i, col in enumerate(colors):
+        cx, cy = i % 4, i // 4
+        d.rectangle((6 + cx * 35, 6 + cy * 35, 36 + cx * 35, 36 + cy * 35), fill=col)
+    for i in range(6):
+        v = int(255 * i / 5)
+        d.rectangle((6 + i * 23, 150, 27 + i * 23, 194), fill=(v, v, v))
+    return pil
+
+
+def board():
+    scenes = [scene_sunset(), scene_portrait(), scene_foliage(), scene_city(), scene_chart()]
+    arrays = [np.asarray(s, dtype=np.float64) / 255 for s in scenes]
+    tables = [("original", None)] + [(n, t) for n, t in TABLES]
+    pad, label = 6, 18
+    out = Image.new("RGB", (pad + len(tables) * (W + pad), label + len(scenes) * (H + pad) + pad), (20, 20, 22))
+    d = ImageDraw.Draw(out)
+    for col, (name, table) in enumerate(tables):
+        x = pad + col * (W + pad)
+        d.text((x, 4), name.upper(), fill=(230, 230, 230))
+        for row, arr in enumerate(arrays):
+            res = arr if table is None else apply_lut(arr, table)
+            out.paste(Image.fromarray((np.clip(res, 0, 1) * 255 + 0.5).astype(np.uint8)), (x, label + row * (H + pad)))
+    BOARD.parent.mkdir(parents=True, exist_ok=True)
+    out.save(BOARD, optimize=True)
+
+
+if __name__ == "__main__":
+    LUT_DIR.mkdir(parents=True, exist_ok=True)
+    TABLES = [(name, write_cube(name, fn)) for name, fn in LOOKS]
+    board()
+    print("geschrieben:", ", ".join(n for n, _ in LOOKS), "und", BOARD.relative_to(ROOT))

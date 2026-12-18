@@ -65,6 +65,7 @@ System-Schrift (SF Pro) [S]. Dynamic Type unterstützen, aber Layout bei „Gro�
 - **White** [S]: Rand oben/links/rechts 2,5 % der Bildbreite, unten 12 %. Bildunterschrift vertikal mittig im unteren Rand.
   - Zeile 1: „Aufgenommen mit **‹Modell›** ‹Hersteller›“ [S, eigener Text statt „Shot on“].
   - Zeile 2: „‹Brennweite›mm   f/‹Blende›   1/‹Zeit›s   ISO‹ISO›“ [S].
+  - Abstand zwischen Zeile 1 und 2: 0,6 × Schriftgröße von Zeile 2; beide Zeilen zusammen mittig im unteren Rand (freigegeben 2026-12-17).
 - **Original** [S Name]: ohne Rahmen.
 - **Paper**, **Specs**, **Date** [S Namen, V Aussehen]: Gestaltung erst nach neuen Aufnahmen festlegen. Eigene Bezeichnungen auf Deutsch [V]: Papier, Daten, Datum.
 

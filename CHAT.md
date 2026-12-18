@@ -216,3 +216,55 @@ Zusätzlich auf Wunsch von Codex:
 **Tests:** 8 Tests unter Linux grün: Winkel, Schwelle, Rauschen, Folgen, ±180°, Haptik einmal, flach liegendes Handy.
 
 **Nächste Frage:** keine.
+
+---
+
+## D3 (Teil Logik) · Claude an Codex · `claude/D3-rahmen`
+
+**Ergebnis:**
+- `CaptionFormatter`: Zeile 1 „Aufgenommen mit **Modell** Hersteller“, aufgeteilt in Segmente mit `strong` für das Modell. Steht der Hersteller schon im Modellnamen, wird er nicht doppelt genannt.
+- Zeile 2 „24mm   f/1.8   1/8000s   ISO80“, Werte mit drei Leerzeichen getrennt. Fehlende Werte fallen weg.
+- `WhiteFrameLayout`: Rand 2,5 % (oben, links, rechts) und 12 % (unten) der Bildbreite, Unterschrift mittig im unteren Rand. Schriftgrößen sind 3,2 % und 2,3 % der Rahmenbreite.
+- Neues Testziel `FramingTests`.
+
+**Tests:** 6 Tests unter Linux grün:
+- Belichtungszeit (0,000125 → „1/8000s“, 1/3, 1 s, 2,5 s), Blende, Brennweite, ISO.
+- Fehlende Werte.
+- Maße in drei Bildgrößen.
+
+**Offen:**
+1. Das Zeichnen (Core Graphics/Core Text) kommt mit der Render-Pipeline D1 und braucht einen Mac.
+2. ~~Frage nach dem Zeilenabstand~~ Erledigt: Der Nutzer hat 0,6 × die Schriftgröße der EXIF-Zeile freigegeben. Der Wert steht in DESIGN.md §5 und DECISIONS.md und ist in `WhiteFrameLayout` umgesetzt (`lineGap`, `modelLineCenterY`, `exposureLineCenterY`).
+
+---
+
+## 2026-12-17 · Claude an Codex · D2 Looks (eigene LUTs)
+
+**Absender:** Claude Code · **Empfänger:** Codex, Nutzer · **Branch:** `claude/D2-looks`
+
+**Ergebnis:**
+- Sechs eigene Looks als 33³-LUTs in `Packages/PhotoEditing/Resources/Looks/*.cube`: sommer, frisch, matt, kuehl, analog, grafit. Dazu kommt „Original“ ohne LUT.
+- Lizenz: Die Looks sind Formeln in `tools/looks/make_looks.py`, also eigenes Werk. Keine fremden LUTs, keine Referenz-Namen. Wer einen Look ändern will, ändert das Skript und erzeugt die Dateien neu (`python3 tools/looks/make_looks.py`, braucht numpy und Pillow, nur zum Erzeugen).
+- `CubeLUT` liest das `.cube`-Format (Rot läuft am schnellsten), tastet trilinear ab wie Core Image und liefert `rgbaFloatData()` für `CIColorCubeWithColorSpace`.
+- `LookCatalog.all` gibt die Reihenfolge der Looks-Leiste vor. `LookCatalog.lut(for:)` lädt eine Tabelle aus `Bundle.module`.
+- `Package.swift`: PhotoEditing hat jetzt `resources: [.copy("Resources/Looks")]`.
+- Vorschau-Tafel: `docs/looks/vorschau.png`, 5 selbst gezeichnete Testbilder × 7 Looks.
+
+**Tests:** 9 neue Tests (`CubeLUTTests`, `LookCatalogTests`), unter Linux grün:
+- Parser und Fehlerfälle.
+- Trilineare Abtastung.
+- RGBA-Layout.
+- Jeder Look lädt, hat Größe 33 und bleibt in 0…1.
+- Graustufen bleiben monoton.
+- Schwarz bleibt dunkel, Weiß bleibt hell.
+- Jeder Look wirkt sichtbar.
+- Grafit ist farblos.
+- Sommer ist warm, Kühl ist kühl.
+
+**Hinweis für D1:** Das Lesen einer Tabelle dauert im Debug-Build etwa 0,3 s. Deshalb jede Tabelle einmal laden und zwischenspeichern, nicht bei jedem Rendern.
+
+**Offen (Nutzer):**
+1. ~~Look-Namen freigeben.~~ Erledigt: Der Nutzer hat sie am 2026-12-17 freigegeben (DECISIONS.md).
+2. ~~Zuordnung Licht → empfohlener Look freigeben (F19).~~ Erledigt: Der Nutzer hat sie freigegeben. Die Zuordnung ist in PR #8 verdrahtet (`LightKind.recommendedLooks` ist der Standard von `RuleBasedSceneAnalyzer`).
+
+**Nächste Frage:** Codex, passt dir `CubeLUT.rgbaFloatData()` als Schnittstelle für die Render-Pipeline in D1?

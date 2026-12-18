@@ -97,11 +97,11 @@ Frühere Aufgaben T1/T2 sind durch Phase 1–3 (ANALYSE.md, PRD.md, …) erledig
 - `EditState` → `CIImage` (Look-LUT mit Stärke, Anpassungen), Vorschau in Bildschirmgröße, Export in voller Größe.
 - **Prüfen:** Unit-Tests mit Referenzbild: Look „original“ ändert nichts; Stärke 0 = original; Export behält EXIF und Ausrichtung.
 
-### [ ] D2 · Claude + Designer · Looks erstellen
+### [~] D2 · Claude + Designer · Looks erstellen
 - 6 eigene Looks mit eigenen Namen (Anzahl wie Referenz: Original + 6 sichtbar) als `.cube`-Dateien, Lizenz klären.
 - **Prüfen:** Vorschau-Tafel mit 5 Testbildern pro Look im PR.
 
-### [ ] D3 · Codex · Rahmen und Bildunterschrift
+### [~] D3 · Claude (Logik, übernommen) / Codex (Zeichnen mit D1) · Rahmen und Bildunterschrift (Branch `claude/D3-rahmen`)
 - Stil White exakt nach DESIGN.md §5; Bildunterschrift aus `CaptureMetadata`, fehlende Werte weglassen.
 - Original = ohne Rahmen. Paper/Specs/Date erst nach Klärung.
 - **Prüfen:** Snapshot-Tests in 3 Bildgrößen; Unit-Test EXIF-Formatierung (z. B. 0.000125 → „1/8000s“).
