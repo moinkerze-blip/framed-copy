@@ -74,7 +74,7 @@ Frühere Aufgaben T1/T2 sind durch Phase 1–3 (ANALYSE.md, PRD.md, …) erledig
 - Auto-Zoom: Zielzoom schrittweise anfahren, sobald der Rahmen zentriert ist.
 - **Prüfen:** Unit-Tests für jeden Übergang und jede Richtung; Test „kein Flackern“ mit verrauschten Eingaben.
 
-### [ ] C3 · Codex · Tracking des Zielrahmens
+### [x] C3 · Claude (übernommen, solange Codex pausiert) · Tracking des Zielrahmens (Branch `claude/C3-tracking`)
 - `VNTrackObjectRequest` auf dem Videostrom, Ergebnis in Sucherkoordinaten, Glättung.
 - Neustart des Trackings bei Verlust; nach 1 s Verlust → Zustand `scanFailed`.
 - **Prüfen:** Test mit aufgezeichneter Videodatei als Attrappe (Rahmen bleibt auf Motiv, Abweichung < 5 %).

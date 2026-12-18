@@ -202,6 +202,30 @@
             }
         }
 
+        /// Ganzes 9:16-Bild, 3:4-Sucher in der Mitte (y 0,125…0,875). Das Motiv liegt nahe der
+        /// Sucher-Oberkante; der Ausschnitt muss es im **Sucherraum** enthalten, auch bei `.right`.
+        func testFullNineBySixteenFrameGivesViewfinderSpace() async throws {
+            let analyzer = RuleBasedSceneAnalyzer.onDevice()
+            let imageY = 0.25
+            let scene = Scene(
+                name: "9:16 oben", horizon: 0.7,
+                discs: [Disc(x: 0.5, y: imageY, radius: 0.06, color: Self.red)])
+            // Bildraum → Sucherraum von Hand, unabhängig von `ViewfinderCrop`.
+            let viewfinderY = (imageY - 0.125) / 0.75
+            for orientation in [ImageOrientation.up, .right] {
+                let buffer = try Self.render(
+                    scene, orientation: orientation, width: 576, height: 1024)
+                let r = try await analyzer.analyze(
+                    Self.frame(buffer, orientation: orientation), context: context
+                ).rect
+                XCTAssertTrue(
+                    r.minX <= 0.5 && 0.5 <= r.maxX && r.minY <= viewfinderY
+                        && viewfinderY <= r.maxY,
+                    "\(orientation): \(r)")
+                XCTAssertEqual(r.clampedToUnit(), r, "\(orientation)")
+            }
+        }
+
         /// Gleiche Szene, einmal aufrecht und einmal quer wie vom Sensor (`.right`).
         func testSensorOrientationGivesSameCrop() async throws {
             let analyzer = RuleBasedSceneAnalyzer.onDevice()

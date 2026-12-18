@@ -17,9 +17,13 @@
         private let context: CIContext
         /// Wie viele Klassifikations-Etiketten weitergegeben werden.
         public let maximumLabels: Int
+        /// Breite / Höhe des Suchers (DECISIONS.md: 3:4). Analysiert wird nur der mittige
+        /// Sucherausschnitt, alle Ergebnisse liegen im Sucherraum (wie bei `VisionSceneTracker`).
+        public let viewfinderAspect: Double
 
-        public init(maximumLabels: Int = 10) {
+        public init(maximumLabels: Int = 10, viewfinderAspect: Double = 0.75) {
             self.maximumLabels = maximumLabels
+            self.viewfinderAspect = viewfinderAspect
             context = CIContext(options: [.cacheIntermediates: false])
         }
 
@@ -34,7 +38,10 @@
 
             // Analyse auf verkleinertem, bereits aufgerichtetem Bild (ARCHITECTURE.md §5:
             // höchstens 512 px). Normierte Ergebnisse hängen nicht von der Größe ab.
-            let upright = CIImage(cvPixelBuffer: buffer).oriented(orientation)
+            // Der Aufrufer liefert das ganze Kamerabild mit Ausrichtung. Analysiert wird nur,
+            // was der Sucher zeigt: der mittige Ausschnitt nach `ViewfinderCrop`.
+            let full = CIImage(cvPixelBuffer: buffer).oriented(orientation)
+            let upright = Self.viewfinderImage(full, viewfinderAspect: viewfinderAspect)
             let scale = min(1, 512 / max(upright.extent.width, upright.extent.height, 1))
             let scaled = upright.transformed(by: CGAffineTransform(scaleX: scale, y: scale))
             // Einmal rendern: Mit einem `CIImage` würde Vision die Verkleinerung je Anfrage
@@ -98,6 +105,25 @@
         }
 
         // MARK: - Umrechnung
+
+        /// Schneidet den Sucherausschnitt aus und legt ihn auf den Ursprung.
+        static func viewfinderImage(_ image: CIImage, viewfinderAspect: Double) -> CIImage {
+            let extent = image.extent
+            guard extent.width > 0, extent.height > 0 else { return image }
+            let crop = ViewfinderCrop(
+                imageAspect: Double(extent.width / extent.height),
+                viewfinderAspect: viewfinderAspect)
+            guard crop != .identity else { return image }
+            let r = crop.rect
+            // `ViewfinderCrop` misst von oben, Core Image von unten.
+            let rect = CGRect(
+                x: extent.minX + r.x * extent.width,
+                y: extent.minY + (1 - r.y - r.height) * extent.height,
+                width: r.width * extent.width, height: r.height * extent.height
+            ).integral
+            return image.cropped(to: rect)
+                .transformed(by: CGAffineTransform(translationX: -rect.minX, y: -rect.minY))
+        }
 
         /// Vision-Rechteck (Ursprung unten links) → Bildraum der App (oben links).
         private static func rect(_ box: CGRect) -> NormRect {
