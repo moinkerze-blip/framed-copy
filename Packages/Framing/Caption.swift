@@ -83,7 +83,7 @@ public enum CaptionFormatter {
         return "f/" + text
     }
 
-    /// 0.000125 → „1/8000s“, 0.5 → „1/2s“, 1 → „1s“, 2.5 → „2.5s“.
+    /// 0.000125 → „1/8000s“, 0.5 → „1/2s“, 0.8 → „0.8s“, 1 → „1s“, 2.5 → „2.5s“.
     public static func exposureTime(_ seconds: Double) -> String? {
         guard seconds.isFinite, seconds > 0 else { return nil }
         if seconds >= 1 {
@@ -94,8 +94,16 @@ public enum CaptionFormatter {
                 : String(format: "%.1f", locale: Locale(identifier: "en_US_POSIX"), rounded)
             return text + "s"
         }
-        let denominator = Int((1 / seconds).rounded())
-        return "1/\(denominator)s"
+        // Bruch nur, wenn er die Zeit gut trifft; sonst z. B. 0,8 s → „0.8s“ statt „1/1s“.
+        let denominator = max(1, Int((1 / seconds).rounded()))
+        let fraction = 1 / Double(denominator)
+        if denominator > 1, abs(fraction - seconds) / seconds <= 0.05 {
+            return "1/\(denominator)s"
+        }
+        var text = String(format: "%.2f", locale: Locale(identifier: "en_US_POSIX"), seconds)
+        while text.hasSuffix("0") { text.removeLast() }
+        if text.hasSuffix(".") { text.removeLast() }
+        return text + "s"
     }
 
     /// 80 → „ISO80“.
