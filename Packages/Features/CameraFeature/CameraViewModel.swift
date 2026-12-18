@@ -29,6 +29,9 @@ final class CameraViewModel {
     private(set) var image: CGImage?
     let guide = GuideController(clock: SystemGuideClock())
     let isDemo: Bool
+    let photo: CaptureController
+    private(set) var shutterDimmed = false
+    @ObservationIgnored private var captureToken = UUID()
     @ObservationIgnored private let camera: any CameraServicing
     @ObservationIgnored private let renderer = PreviewRenderer()
     @ObservationIgnored private var timestamp: Double = 0
@@ -49,6 +52,7 @@ final class CameraViewModel {
         } else {
             camera = AVCameraService()
         }
+        photo = CaptureController(camera: camera)
         guide.onEffect = { effect in
             if effect == .hapticSuccess { UINotificationFeedbackGenerator().notificationOccurred(.success) }
         }
@@ -93,13 +97,32 @@ final class CameraViewModel {
         } catch {
             if !Task.isCancelled { status = .failed }
         }
+        captureToken = UUID()
+        shutterDimmed = false
+        photo.cancelPending()
         await camera.stop()
+        guide.send(.captureFinished)
         guide.send(.cancelTapped)
         scanStart = nil
         image = nil
     }
 
+    func takePhoto() async {
+        guard status == .running, !photo.isCapturing, photo.capture == nil else { return }
+        let token = UUID()
+        captureToken = token
+        guide.send(.shutterTapped)
+        UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+        shutterDimmed = true
+        await photo.takePhoto()
+        guard captureToken == token else { return }
+        shutterDimmed = false
+        guide.send(.captureFinished)
+        scanStart = nil
+    }
+
     func scan() {
+        guard !photo.isCapturing, photo.capture == nil else { return }
         switch guide.viewState.button {
         case .cancel:
             guide.send(.cancelTapped)

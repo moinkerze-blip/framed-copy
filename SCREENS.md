@@ -156,3 +156,11 @@ Editor → Delete → (Bestätigung [V]) → Kamera.
 
 **UF5 Erster Start** [V]
 App → Onboarding → Kamera-Berechtigung → Kamera.
+
+### Zwischenstand Fotoaufnahme (B1/B2/D4)
+
+- Auslöser: Bedienungshilfe „Foto aufnehmen“; während der Aufnahme gesperrt.
+- Aufnahmefehler: „Die Aufnahme ist fehlgeschlagen. Bitte versuche es erneut.“
+- Vorschau: „Deine Aufnahme“, Bild mit Bedienungshilfe „Aufgenommenes Foto“, „Foto wird geladen…“, „Die Vorschau konnte nicht geladen werden.“ und „Erneut versuchen“.
+- Verwerfen: „Verwerfen“, „Wird verworfen…“, Fehler „Die Aufnahme konnte nicht verworfen werden. Bitte versuche es erneut.“
+- Die Vorschau zeigt zunächst das Original und führt nach Verwerfen zurück zur Kamera. Die übrigen Editor-Funktionen folgen in D1–D5.

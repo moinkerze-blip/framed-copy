@@ -19,9 +19,8 @@ final class CameraUITests: XCTestCase {
         app.launch()
         let scan = app.buttons["camera.scan"]
         XCTAssertTrue(scan.waitForExistence(timeout: 10))
-        scan.tap()
         let ready = app.staticTexts["guide.ready"]
-        XCTAssertTrue(ready.waitForExistence(timeout: 15))
+        XCTAssertTrue(scanUntilReady(scan: scan, ready: ready))
         snapshot(app, name: "Sucher – Bereit")
         let failed = NSPredicate(format: "label == %@", "Motiv aus dem Blick. Scanne neu.")
         let hint = app.staticTexts["guide.hint"]
@@ -29,10 +28,7 @@ final class CameraUITests: XCTestCase {
         waitForExpectations(timeout: 12)
         XCTAssertFalse(ready.exists)
         snapshot(app, name: "Sucher – Motiv verloren")
-        scan.tap()
-        // A scan during occlusion is allowed to fail; rescan after the fixture returns.
-        if !ready.waitForExistence(timeout: 4) { scan.tap() }
-        XCTAssertTrue(ready.waitForExistence(timeout: 15))
+        XCTAssertTrue(scanUntilReady(scan: scan, ready: ready))
     }
 
     @MainActor
@@ -49,6 +45,43 @@ final class CameraUITests: XCTestCase {
         XCTAssertTrue(scan.waitForExistence(timeout: 10))
         XCTAssertEqual(app.staticTexts["guide.hint"].label, "Tippe ✦, um eine Szene zu scannen")
         snapshot(app, name: "Sucher – Wiederaufnahme")
+    }
+
+    @MainActor
+    func testCapturePreviewBackgroundDiscardAndCaptureAgain() {
+        let app = XCUIApplication()
+        app.launchArguments = ["--demo-camera"]
+        app.launch()
+        let shutter = app.buttons["camera.shutter"]
+        XCTAssertTrue(shutter.waitForExistence(timeout: 10))
+        shutter.tap()
+        let preview = app.descendants(matching: .any)["photo.preview"]
+        XCTAssertTrue(preview.waitForExistence(timeout: 10))
+        XCTAssertFalse(shutter.exists)
+        snapshot(app, name: "Aufnahme – Vorschau")
+        XCUIDevice.shared.press(.home)
+        app.activate()
+        XCTAssertTrue(preview.waitForExistence(timeout: 10))
+        app.buttons["photo.discard"].tap()
+        XCTAssertTrue(shutter.waitForExistence(timeout: 10))
+        shutter.tap()
+        XCTAssertTrue(preview.waitForExistence(timeout: 10))
+        app.buttons["photo.discard"].tap()
+        XCTAssertTrue(shutter.waitForExistence(timeout: 10))
+        snapshot(app, name: "Aufnahme – Zurück im Sucher")
+    }
+
+    /// The video loops independently of UI-test launch timing. Only retry a scan
+    /// after a real analysis failure, never cancel a guide that is in progress.
+    @MainActor
+    private func scanUntilReady(scan: XCUIElement, ready: XCUIElement) -> Bool {
+        let deadline = Date().addingTimeInterval(24)
+        while Date() < deadline {
+            if ready.exists { return true }
+            if scan.exists, scan.label == "Szene scannen" { scan.tap() }
+            if ready.waitForExistence(timeout: 1) { return true }
+        }
+        return false
     }
 
     @MainActor
