@@ -161,29 +161,45 @@
                 context: context)
 
             var table = [
-                "| Szene | Motiv | Licht | Ausschnitt (x, y, b, h) | Zoom | ms |",
-                "|---|---|---|---|---|---|",
+                "| Szene | Motiv | Licht | Ausschnitt (x, y, b, h) | Zoom | ms 1. | ms 2. |",
+                "|---|---|---|---|---|---|---|",
             ]
+            let clock = ContinuousClock()
             for scene in Self.scenes {
                 let frame = Self.frame(try Self.render(scene, orientation: .up), orientation: .up)
-                let start = Date()
-                let suggestion = try await analyzer.analyze(frame, context: context)
-                let ms = Date().timeIntervalSince(start) * 1000
+                // Zwei Messungen, die schnellere zählt (DECISIONS.md 2026-12-18): Der geteilte
+                // CI-Runner verursacht einzelne Ausreißer, langsamer Code bleibt in beiden langsam.
+                // Das ist ein CI-Vergleichswert, keine Gerätelatenz. Beide Ergebnisse werden geprüft.
+                var runs: [(suggestion: SceneSuggestion, ms: Double)] = []
+                for _ in 0..<2 {
+                    let start = clock.now
+                    let suggestion = try await analyzer.analyze(frame, context: context)
+                    let duration = clock.now - start
+                    let ms =
+                        Double(duration.components.seconds) * 1000
+                        + Double(duration.components.attoseconds) / 1e15
+                    runs.append((suggestion, ms))
+                }
+                for (index, run) in runs.enumerated() {
+                    let label = "\(scene.name), Lauf \(index + 1)"
+                    let r = run.suggestion.rect
+                    XCTAssertGreaterThanOrEqual(r.minX, -1e-9, label)
+                    XCTAssertGreaterThanOrEqual(r.minY, -1e-9, label)
+                    XCTAssertLessThanOrEqual(r.maxX, 1 + 1e-9, label)
+                    XCTAssertLessThanOrEqual(r.maxY, 1 + 1e-9, label)
+                    XCTAssertEqual(r.width, r.height, accuracy: 1e-9, "3:4 im 3:4-Bild: \(label)")
+                    XCTAssertTrue(
+                        (2...4).contains(run.suggestion.subject.split(separator: " ").count), label)
+                }
+                XCTAssertLessThan(min(runs[0].ms, runs[1].ms), 300, scene.name)
+
+                let suggestion = runs[1].suggestion
                 let r = suggestion.rect
-
-                XCTAssertGreaterThanOrEqual(r.minX, -1e-9, scene.name)
-                XCTAssertGreaterThanOrEqual(r.minY, -1e-9, scene.name)
-                XCTAssertLessThanOrEqual(r.maxX, 1 + 1e-9, scene.name)
-                XCTAssertLessThanOrEqual(r.maxY, 1 + 1e-9, scene.name)
-                XCTAssertEqual(r.width, r.height, accuracy: 1e-9, "3:4 im 3:4-Bild: \(scene.name)")
-                XCTAssertLessThan(ms, 300, scene.name)
-                XCTAssertTrue((2...4).contains(suggestion.subject.split(separator: " ").count))
-
                 table.append(
                     String(
-                        format: "| %@ | %@ | %@ | %.2f, %.2f, %.2f, %.2f | %.2f× | %.0f |",
+                        format: "| %@ | %@ | %@ | %.2f, %.2f, %.2f, %.2f | %.2f× | %.0f | %.0f |",
                         scene.name, suggestion.subject, suggestion.lightHintKey, r.x, r.y, r.width,
-                        r.height, suggestion.desiredZoom, ms))
+                        r.height, suggestion.desiredZoom, runs[0].ms, runs[1].ms))
             }
             print(table.joined(separator: "\n"))
         }
