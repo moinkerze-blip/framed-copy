@@ -49,5 +49,6 @@ let package = Package(
         .testTarget(name: "CameraKitTests", dependencies: ["CameraKit"], path: "Tests/CameraKitTests"),
         .testTarget(name: "SceneGuideTests", dependencies: ["SceneGuide", "CameraKit"], path: "Tests/SceneGuideTests"),
         .testTarget(name: "PhotoEditingTests", dependencies: ["PhotoEditing"], path: "Tests/PhotoEditingTests"),
+        .testTarget(name: "MotionTests", dependencies: ["Motion"], path: "Tests/MotionTests"),
     ]
 )

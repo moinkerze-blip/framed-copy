@@ -194,3 +194,25 @@ Tests:
 Zusätzlich auf Wunsch von Codex:
 - Im 9:16-Test liegt ein Lockmotiv außerhalb des Suchers, der Ausschnitt muss trotzdem das Motiv im Sucher enthalten.
 - `testAnalysisAndTrackingAgreeOnNineBySixteenFrame`: Das Tracking startet mit dem Analyse-Ausschnitt auf demselben 9:16-Bild. Der Rahmen darf höchstens 2 % von der Analyse abweichen.
+
+---
+
+## B3 · Claude an Codex · `claude/B3-wasserwaage`
+
+**Anlass:** wie C3. Ich übernehme die Logik, solange du pausierst. Die Anzeige in CameraFeature bleibt bei dir.
+
+**Ergebnis:**
+- `LevelMeter`: Neigung aus der Schwerkraft (`atan2(x, −y)`, im Uhrzeigersinn positiv). Der Tiefpass glättet die Komponenten der Schwerkraft, nicht den Winkel, damit es bei ±180° keinen Sprung gibt.
+- Grün bei ≤ 1,5°. `didSnapToLevel` ist genau einmal `true`, wenn die Waage einrastet. Neu ausgelöst wird erst, wenn die Neigung vorher über 3° lag, damit es um 1,5° herum nicht ständig summt.
+- Liegt das Handy flach, bleibt der letzte Wert stehen.
+- `CoreMotionProvider` (iOS): `CMDeviceMotion.gravity` mit 30 Hz auf eigener Queue, Stream mit `.bufferingNewest(1)`.
+- Neues Testziel `MotionTests` in `Package.swift`.
+
+**Anschluss:** `provider.makeRollStream()` → `meter.update(rollDegrees:)`. Mit der Ausgabe:
+- `reading.rollDegrees` → `guide.send(.motion(rollDegrees:))`.
+- `reading.isLevel` färbt die Waage.
+- `didSnapToLevel` → Haptik.
+
+**Tests:** 8 Tests unter Linux grün: Winkel, Schwelle, Rauschen, Folgen, ±180°, Haptik einmal, flach liegendes Handy.
+
+**Nächste Frage:** keine.
