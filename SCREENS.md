@@ -34,7 +34,7 @@ Die Kamera ist der Start-Screen [V]. Der Editor ist ein Vollbild-Screen ohne eig
 | Zustand | Hinweistext (DE, Vorschlag) | ✦-Knopf | Overlay |
 |---|---|---|---|
 | `idle` | „Tippe ✦, um eine Szene zu scannen“ (grau) | ✦ | Raster, Wasserwaage |
-| `scanning` | „Suche dein Motiv…“ (gelb), danach „Halte still für das beste Ergebnis“ (gelb) | × | Raster |
+| `scanning` | „Suche dein Motiv…“ (gelb), nach 2 s „Halte still für das beste Ergebnis“ (gelb) | × | Raster |
 | `guiding` | Richtungstext, z. B. „Schwenke nach rechts & unten“ (gelb); nach Zentrierung „Zentriert – rahme ein…“ (gelb) | × | Zielrahmen, Linie, Label mit Pfeil |
 | `ready` | Lichttext, z. B. „Schönes Licht, bleib so.“ (grün) | ↻ | grünes Fadenkreuz, Pille „Motiv · Bereit“ |
 | `manualSizing` | „Rahmen aufziehen. Er rastet beim Loslassen ein.“ (gelb) | × | Rahmen mit Griff |
@@ -42,6 +42,40 @@ Die Kamera ist der Start-Screen [V]. Der Editor ist ein Vollbild-Screen ohne eig
 | `capturing` | – | gesperrt | Abdunkeln |
 | `noPermission` | Erklärung + Knopf „Einstellungen öffnen“ | ausgeblendet | kein Sucher |
 | `scanFailed` | „Kein Motiv gefunden. Versuch es noch mal.“ (grau) | ✦ | – |
+
+**Texte der Führung (Schlüssel aus `SceneGuide`, festgelegt in E3, im Code `GuideTexts.german`)**
+
+Den Schlüssel liefert `GuideViewState.textKey`. Die Richtung zeigt vom Sucher zum Zielrahmen, also dahin, wohin die Kamera geschwenkt werden soll.
+
+| Schlüssel | Text |
+|---|---|
+| `guide.idle` | „Tippe ✦, um eine Szene zu scannen“ |
+| `guide.scanning` | „Suche dein Motiv…“ |
+| `guide.scanning.hold` | „Halte still für das beste Ergebnis“ (nach 2 s Scan) |
+| `guide.move` | „Schwenke zum Rahmen“ (nur falls keine Richtung bekannt ist) |
+| `guide.move.up` | „Schwenke nach oben“ |
+| `guide.move.down` | „Schwenke nach unten“ |
+| `guide.move.left` | „Schwenke nach links“ |
+| `guide.move.right` | „Schwenke nach rechts“ |
+| `guide.move.upLeft` | „Schwenke nach links & oben“ |
+| `guide.move.upRight` | „Schwenke nach rechts & oben“ |
+| `guide.move.downLeft` | „Schwenke nach links & unten“ |
+| `guide.move.downRight` | „Schwenke nach rechts & unten“ |
+| `guide.framing` | „Zentriert – rahme ein…“ |
+| `guide.lost` | „Motiv verloren – schwenke zurück“ |
+| `guide.failed.analysis` | „Kein Motiv gefunden. Versuch es noch mal.“ |
+| `guide.failed.lost` | „Motiv aus dem Blick. Scanne neu.“ |
+| `guide.ready` | „Bereit“ (Pille neben dem Motiv; ersetzt den Lichttext, falls keiner da ist) |
+| `guide.light.golden` | „Warmes Licht – genau so halten.“ |
+| `guide.light.backlit` | „Gegenlicht – schön für Silhouetten.“ |
+| `guide.light.soft` | „Weiches Licht, bleib so.“ |
+| `guide.light.bright` | „Viel Licht – kurz still halten.“ |
+| `guide.light.low` | „Wenig Licht – ganz ruhig halten.“ |
+| `guide.light.neutral` | „Schönes Licht, bleib so.“ |
+
+**Motivname:** Hauptwort plus Lichtzusatz, 2–4 Wörter, klein geschrieben, z. B. „palmen im goldenen licht“, „hund im gegenlicht“, „motiv im fokus“. Die Wortliste steht in `SubjectNamer`.
+
+**Auto-Zoom:** Der Zoom fährt erst los, wenn der Rahmen zentriert ist (Abstand < 0,04). Verlässt der Rahmen die Mitte (> 0,07), hält der Zoom an und fährt nach erneutem Zentrieren weiter. × stellt den Zoom von vor dem Scan wieder her.
 
 **Gesten**
 - Tippen auf Sucher: Fokus und Belichtung an diesem Punkt [V, üblich].
@@ -58,6 +92,20 @@ Die Kamera ist der Start-Screen [V]. Der Editor ist ein Vollbild-Screen ohne eig
 4. Untere Leiste: Delete · ↶ ↷ · ✓ Save. [S]
 
 **Tab Looks** [S]: siehe DESIGN.md `LookTile`. Erstes Tippen wählt, zweites Tippen auf die gewählte Kachel zeigt einen Stärke-Regler 0–100 % [V].
+
+**Look-Namen** (D2, vom Nutzer freigegeben am 2026-12-17, siehe DECISIONS.md; eigene Namen, keine Übersetzung der Referenz-Namen). Anzeige in Großbuchstaben nach DESIGN.md `lookName`.
+
+| Schlüssel | DE | Wirkung | empfohlen bei Licht |
+|---|---|---|---|
+| `look.original` | Original | unverändert | – |
+| `look.sommer` | Sommer | warm, goldene Lichter | `golden` |
+| `look.frisch` | Frisch | klar, mehr Kontrast und Farbe | `bright`, `neutral` |
+| `look.matt` | Matt | weich, angehobene Schwärzen | `soft` |
+| `look.kuehl` | Kühl | türkise Schatten, kühle Lichter | `low` |
+| `look.analog` | Analog | Filmkurve, grünliche Schatten, warme Lichter | `backlit` |
+| `look.grafit` | Grafit | Schwarzweiß mit Kontrast | – |
+
+Die Spalte „empfohlen bei Licht“ (PRD F19) ist freigegeben (DECISIONS.md) und steht in `LightKind.recommendedLookID` (SceneGuide).
 
 **Tab Adjust** [V]: Inhalt nicht gesehen. Vorschlag zur Bestätigung: Belichtung, Kontrast, Lichter, Schatten, Sättigung, Wärme, Schärfe – je ein Regler, Werte −100…+100.
 

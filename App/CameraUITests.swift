@@ -23,7 +23,7 @@ final class CameraUITests: XCTestCase {
         let ready = app.staticTexts["guide.ready"]
         XCTAssertTrue(ready.waitForExistence(timeout: 15))
         snapshot(app, name: "Sucher – Bereit")
-        let failed = NSPredicate(format: "label == %@", "Kein Motiv gefunden. Versuch es noch mal.")
+        let failed = NSPredicate(format: "label == %@", "Motiv aus dem Blick. Scanne neu.")
         let hint = app.staticTexts["guide.hint"]
         expectation(for: failed, evaluatedWith: hint)
         waitForExpectations(timeout: 12)
@@ -47,7 +47,7 @@ final class CameraUITests: XCTestCase {
         XCUIDevice.shared.press(.home)
         app.activate()
         XCTAssertTrue(scan.waitForExistence(timeout: 10))
-        XCTAssertEqual(app.staticTexts["guide.hint"].label, "Starte die Bildführung mit dem Scan-Knopf.")
+        XCTAssertEqual(app.staticTexts["guide.hint"].label, "Tippe ✦, um eine Szene zu scannen")
         snapshot(app, name: "Sucher – Wiederaufnahme")
     }
 

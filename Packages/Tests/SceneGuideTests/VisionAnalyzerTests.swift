@@ -1,0 +1,288 @@
+#if canImport(Vision) && canImport(CoreVideo)
+    import CameraKit
+    import CoreVideo
+    import Foundation
+    import SceneGuide
+    import XCTest
+
+    /// Prüft die Vision-Analyse auf 20 erzeugten Szenen (C1).
+    ///
+    /// Die Bilder werden im Test gezeichnet (Himmel, Boden, Horizont, farbige Motive). So gibt es
+    /// keine Lizenzfragen und keine großen Dateien. Echte Fotos ergänzen wir, sobald das Team
+    /// eigene Aufnahmen liefert. Läuft nur auf Apple-Plattformen (`swift test` auf dem Mac).
+    final class VisionAnalyzerTests: XCTestCase {
+        struct Disc {
+            var x: Double
+            var y: Double
+            var radius: Double
+            var color: (r: Double, g: Double, b: Double)
+        }
+
+        struct Scene {
+            var name: String
+            var horizon: Double = 0.55
+            var sky: (r: Double, g: Double, b: Double) = (0.55, 0.7, 0.9)
+            var ground: (r: Double, g: Double, b: Double) = (0.35, 0.45, 0.3)
+            var discs: [Disc]
+        }
+
+        static let red = (r: 0.9, g: 0.15, b: 0.1)
+        static let yellow = (r: 0.95, g: 0.85, b: 0.1)
+        static let dark = (r: 0.08, g: 0.08, b: 0.1)
+        static let white = (r: 0.97, g: 0.97, b: 0.97)
+
+        static let scenes: [Scene] = {
+            var list: [Scene] = []
+            let spots: [(Double, Double)] = [
+                (0.5, 0.5), (0.3, 0.35), (0.7, 0.35), (0.3, 0.7), (0.7, 0.7), (0.2, 0.5),
+                (0.8, 0.5), (0.5, 0.25), (0.5, 0.8), (0.25, 0.2),
+            ]
+            for (index, spot) in spots.enumerated() {
+                list.append(
+                    Scene(
+                        name: "Motiv \(spot.0)/\(spot.1)",
+                        discs: [
+                            Disc(
+                                x: spot.0, y: spot.1, radius: [0.06, 0.09, 0.12][index % 3],
+                                color: index.isMultiple(of: 2) ? red : yellow)
+                        ]))
+            }
+            // Abendlicht, Gegenlicht, dunkel, hell.
+            list.append(
+                Scene(
+                    name: "Abendlicht", horizon: 0.6, sky: (0.95, 0.6, 0.3),
+                    ground: (0.4, 0.25, 0.15),
+                    discs: [Disc(x: 0.65, y: 0.45, radius: 0.08, color: yellow)]))
+            list.append(
+                Scene(
+                    name: "Gegenlicht", horizon: 0.7, sky: (0.95, 0.95, 0.95),
+                    ground: (0.85, 0.85, 0.85),
+                    discs: [Disc(x: 0.5, y: 0.5, radius: 0.22, color: dark)]))
+            list.append(
+                Scene(
+                    name: "Dunkel", horizon: 0.5, sky: (0.06, 0.06, 0.1),
+                    ground: (0.03, 0.03, 0.03),
+                    discs: [Disc(x: 0.4, y: 0.4, radius: 0.05, color: white)]))
+            list.append(
+                Scene(
+                    name: "Hell", horizon: 0.5, sky: (0.92, 0.94, 0.97), ground: (0.85, 0.85, 0.8),
+                    discs: [Disc(x: 0.6, y: 0.6, radius: 0.07, color: red)]))
+            // Zwei Motive, Horizont tief und hoch, Motiv am Rand, kleines Motiv, großes Motiv.
+            list.append(
+                Scene(
+                    name: "Zwei Motive",
+                    discs: [
+                        Disc(x: 0.3, y: 0.4, radius: 0.07, color: red),
+                        Disc(x: 0.7, y: 0.6, radius: 0.05, color: yellow),
+                    ]))
+            list.append(
+                Scene(
+                    name: "Horizont tief", horizon: 0.8,
+                    discs: [Disc(x: 0.6, y: 0.4, radius: 0.08, color: red)]))
+            list.append(
+                Scene(
+                    name: "Horizont hoch", horizon: 0.3,
+                    discs: [Disc(x: 0.4, y: 0.6, radius: 0.08, color: yellow)]))
+            list.append(
+                Scene(name: "Rand", discs: [Disc(x: 0.9, y: 0.85, radius: 0.07, color: red)]))
+            list.append(
+                Scene(name: "Klein", discs: [Disc(x: 0.62, y: 0.42, radius: 0.03, color: red)]))
+            list.append(
+                Scene(name: "Groß", discs: [Disc(x: 0.5, y: 0.55, radius: 0.3, color: yellow)]))
+            return list
+        }()
+
+        /// Farbe des aufrechten Bildes an (u, v), beide 0…1, Ursprung oben links.
+        static func color(of scene: Scene, u: Double, v: Double, aspect: Double) -> (
+            r: Double, g: Double, b: Double
+        ) {
+            for disc in scene.discs {
+                let dx = (u - disc.x) * aspect
+                let dy = v - disc.y
+                if dx * dx + dy * dy <= disc.radius * disc.radius { return disc.color }
+            }
+            if v < scene.horizon {
+                let t = v / scene.horizon
+                return (scene.sky.r * (0.85 + 0.15 * t), scene.sky.g, scene.sky.b * (1 - 0.1 * t))
+            }
+            return scene.ground
+        }
+
+        /// Zeichnet die Szene in einen BGRA-Puffer. Bei `.right` wird der Puffer quer angelegt
+        /// und das Bild um 90° gegen den Uhrzeigersinn gedreht gespeichert, wie beim Sensor.
+        static func render(
+            _ scene: Scene, orientation: ImageOrientation, width: Int = 768, height: Int = 1024
+        ) throws -> CVPixelBuffer {
+            let rotated = orientation == .right
+            let bufferWidth = rotated ? height : width
+            let bufferHeight = rotated ? width : height
+            var created: CVPixelBuffer?
+            CVPixelBufferCreate(
+                nil, bufferWidth, bufferHeight, kCVPixelFormatType_32BGRA, nil, &created)
+            let buffer = try XCTUnwrap(created)
+            CVPixelBufferLockBaseAddress(buffer, [])
+            defer { CVPixelBufferUnlockBaseAddress(buffer, []) }
+            let base = try XCTUnwrap(CVPixelBufferGetBaseAddress(buffer))
+            let rowBytes = CVPixelBufferGetBytesPerRow(buffer)
+            let aspect = Double(width) / Double(height)
+            for y in 0..<bufferHeight {
+                let row = base.advanced(by: y * rowBytes).assumingMemoryBound(to: UInt8.self)
+                for x in 0..<bufferWidth {
+                    // Pufferpunkt → aufrechter Punkt. `.right`: gespeichert x = v, y = Breite − 1 − u.
+                    let u = rotated ? width - 1 - y : x
+                    let v = rotated ? x : y
+                    let c = color(
+                        of: scene, u: (Double(u) + 0.5) / Double(width),
+                        v: (Double(v) + 0.5) / Double(height), aspect: aspect)
+                    row[4 * x] = UInt8(c.b * 255)
+                    row[4 * x + 1] = UInt8(c.g * 255)
+                    row[4 * x + 2] = UInt8(c.r * 255)
+                    row[4 * x + 3] = 255
+                }
+            }
+            return buffer
+        }
+
+        static func frame(_ buffer: CVPixelBuffer, orientation: ImageOrientation) -> CameraFrame {
+            CameraFrame(
+                pixelBuffer: PixelBufferRef(buffer), timestamp: 0, orientation: orientation,
+                zoomFactor: 1)
+        }
+
+        let context = AnalysisContext(aspectRatio: 0.75, zoomRange: 1...10)
+
+        func testTwentyScenes() async throws {
+            XCTAssertEqual(Self.scenes.count, 20)
+            let analyzer = RuleBasedSceneAnalyzer.onDevice()
+
+            // Erster Lauf lädt die Modelle; er zählt nicht zur Laufzeit.
+            _ = try? await analyzer.analyze(
+                Self.frame(try Self.render(Self.scenes[0], orientation: .up), orientation: .up),
+                context: context)
+
+            var table = [
+                "| Szene | Motiv | Licht | Ausschnitt (x, y, b, h) | Zoom | ms |",
+                "|---|---|---|---|---|---|",
+            ]
+            for scene in Self.scenes {
+                let frame = Self.frame(try Self.render(scene, orientation: .up), orientation: .up)
+                let start = Date()
+                let suggestion = try await analyzer.analyze(frame, context: context)
+                let ms = Date().timeIntervalSince(start) * 1000
+                let r = suggestion.rect
+
+                XCTAssertGreaterThanOrEqual(r.minX, -1e-9, scene.name)
+                XCTAssertGreaterThanOrEqual(r.minY, -1e-9, scene.name)
+                XCTAssertLessThanOrEqual(r.maxX, 1 + 1e-9, scene.name)
+                XCTAssertLessThanOrEqual(r.maxY, 1 + 1e-9, scene.name)
+                XCTAssertEqual(r.width, r.height, accuracy: 1e-9, "3:4 im 3:4-Bild: \(scene.name)")
+                XCTAssertLessThan(ms, 300, scene.name)
+                XCTAssertTrue((2...4).contains(suggestion.subject.split(separator: " ").count))
+
+                table.append(
+                    String(
+                        format: "| %@ | %@ | %@ | %.2f, %.2f, %.2f, %.2f | %.2f× | %.0f |",
+                        scene.name, suggestion.subject, suggestion.lightHintKey, r.x, r.y, r.width,
+                        r.height, suggestion.desiredZoom, ms))
+            }
+            print(table.joined(separator: "\n"))
+        }
+
+        /// Ein einzelnes Motiv muss im Ausschnitt liegen. Prüft zugleich, dass die
+        /// Wichtigkeitskarte richtig herum gelesen wird (Zeile 0 = oben).
+        func testSingleSubjectIsInsideCrop() async throws {
+            let analyzer = RuleBasedSceneAnalyzer.onDevice()
+            for scene in Self.scenes.prefix(10) {
+                let disc = try XCTUnwrap(scene.discs.first)
+                let frame = Self.frame(try Self.render(scene, orientation: .up), orientation: .up)
+                let r = try await analyzer.analyze(frame, context: context).rect
+                XCTAssertTrue(
+                    r.minX <= disc.x && disc.x <= r.maxX && r.minY <= disc.y && disc.y <= r.maxY,
+                    "\(scene.name): \(r)")
+            }
+        }
+
+        /// Ganzes 9:16-Bild, 3:4-Sucher in der Mitte (y 0,125…0,875). Das Motiv liegt nahe der
+        /// Sucher-Oberkante; der Ausschnitt muss es im **Sucherraum** enthalten, auch bei `.right`.
+        func testFullNineBySixteenFrameGivesViewfinderSpace() async throws {
+            let analyzer = RuleBasedSceneAnalyzer.onDevice()
+            let imageY = 0.25
+            // Ein größeres, kräftiges Lockmotiv liegt ganz unten außerhalb des Suchers (y > 0,875).
+            // Es darf die Motivwahl nicht bestimmen.
+            let scene = Scene(
+                name: "9:16 oben", horizon: 0.7,
+                discs: [
+                    Disc(x: 0.5, y: imageY, radius: 0.06, color: Self.red),
+                    Disc(x: 0.75, y: 0.95, radius: 0.045, color: Self.yellow),
+                ])
+            // Bildraum → Sucherraum von Hand, unabhängig von `ViewfinderCrop`.
+            let viewfinderY = (imageY - 0.125) / 0.75
+            for orientation in [ImageOrientation.up, .right] {
+                let buffer = try Self.render(
+                    scene, orientation: orientation, width: 576, height: 1024)
+                let r = try await analyzer.analyze(
+                    Self.frame(buffer, orientation: orientation), context: context
+                ).rect
+                XCTAssertTrue(
+                    r.minX <= 0.5 && 0.5 <= r.maxX && r.minY <= viewfinderY
+                        && viewfinderY <= r.maxY,
+                    "\(orientation): \(r)")
+                XCTAssertGreaterThanOrEqual(r.minY, -1e-9, "\(orientation)")
+                XCTAssertLessThanOrEqual(r.maxY, 1 + 1e-9, "\(orientation)")
+            }
+        }
+
+        /// Analyse und Tracking rechnen im selben Sucherraum: Startet das Tracking mit dem
+        /// Analyse-Ausschnitt auf demselben 9:16-Bild, bleibt der Rahmen an derselben Stelle.
+        func testAnalysisAndTrackingAgreeOnNineBySixteenFrame() async throws {
+            let scene = Scene(
+                name: "9:16 gemeinsam", horizon: 0.7,
+                discs: [Disc(x: 0.4, y: 0.2, radius: 0.07, color: Self.red)])
+            let buffer = try Self.render(scene, orientation: .up, width: 576, height: 1024)
+            let suggestion = try await RuleBasedSceneAnalyzer.onDevice().analyze(
+                Self.frame(buffer, orientation: .up), context: context)
+
+            let tracker = VisionSceneTracker()
+            await tracker.start(generation: 1, rect: suggestion.rect)
+            for step in 0..<5 {
+                let frame = CameraFrame(
+                    pixelBuffer: PixelBufferRef(buffer), timestamp: Double(step) / 30,
+                    orientation: .up, zoomFactor: 1)
+                let sample = await tracker.track(frame)
+                let tracked = try XCTUnwrap(sample?.rect, "Bild \(step)")
+                XCTAssertLessThan(
+                    tracked.center.distance(to: suggestion.rect.center), 0.02, "Bild \(step)")
+            }
+        }
+
+        /// Gleiche Szene, einmal aufrecht und einmal quer wie vom Sensor (`.right`).
+        func testSensorOrientationGivesSameCrop() async throws {
+            let analyzer = RuleBasedSceneAnalyzer.onDevice()
+            for scene in [Self.scenes[1], Self.scenes[4], Self.scenes[9]] {
+                let upright = try await analyzer.analyze(
+                    Self.frame(try Self.render(scene, orientation: .up), orientation: .up),
+                    context: context)
+                let sensor = try await analyzer.analyze(
+                    Self.frame(try Self.render(scene, orientation: .right), orientation: .right),
+                    context: context)
+                XCTAssertEqual(
+                    upright.rect.center.x, sensor.rect.center.x, accuracy: 0.1, scene.name)
+                XCTAssertEqual(
+                    upright.rect.center.y, sensor.rect.center.y, accuracy: 0.1, scene.name)
+            }
+        }
+
+        func testLightKinds() async throws {
+            let analyzer = RuleBasedSceneAnalyzer.onDevice()
+            let expected = [
+                "Abendlicht": "guide.light.golden", "Gegenlicht": "guide.light.backlit",
+                "Dunkel": "guide.light.low", "Hell": "guide.light.bright",
+            ]
+            for scene in Self.scenes where expected[scene.name] != nil {
+                let frame = Self.frame(try Self.render(scene, orientation: .up), orientation: .up)
+                let suggestion = try await analyzer.analyze(frame, context: context)
+                XCTAssertEqual(suggestion.lightHintKey, expected[scene.name], scene.name)
+            }
+        }
+    }
+#endif

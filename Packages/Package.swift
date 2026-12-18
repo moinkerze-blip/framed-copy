@@ -14,7 +14,12 @@ let package = Package(
         // Bildführung: reine Logik, hängt nur von CameraKit ab.
         .target(name: "SceneGuide", dependencies: ["CameraKit"], path: "SceneGuide"),
         .target(name: "Motion", path: "Motion"),
-        .target(name: "PhotoEditing", dependencies: ["CameraKit"], path: "PhotoEditing"),
+        .target(
+            name: "PhotoEditing",
+            dependencies: ["CameraKit"],
+            path: "PhotoEditing",
+            resources: [.copy("Resources/Looks")]
+        ),
         .target(name: "Framing", dependencies: ["CameraKit", "PhotoEditing"], path: "Framing"),
         .target(name: "Storage", path: "Storage"),
         .target(
@@ -51,5 +56,7 @@ let package = Package(
         .testTarget(name: "CameraKitTests", dependencies: ["CameraKit"], path: "Tests/CameraKitTests"),
         .testTarget(name: "SceneGuideTests", dependencies: ["SceneGuide", "CameraKit"], path: "Tests/SceneGuideTests"),
         .testTarget(name: "PhotoEditingTests", dependencies: ["PhotoEditing"], path: "Tests/PhotoEditingTests"),
+        .testTarget(name: "MotionTests", dependencies: ["Motion"], path: "Tests/MotionTests"),
+        .testTarget(name: "FramingTests", dependencies: ["Framing", "CameraKit"], path: "Tests/FramingTests"),
     ]
 )
