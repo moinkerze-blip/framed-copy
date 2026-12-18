@@ -71,6 +71,8 @@
         public var body: some View {
             VStack(spacing: 20) {
                 Text(copy.reviewTitle).font(.headline).padding(.top, 20)
+                    .accessibilityAddTraits(.isHeader)
+                    .accessibilityIdentifier("photo.title")
                 Spacer(minLength: 0)
                 if let image {
                     Image(image, scale: 1, label: Text(copy.photoLabel)).resizable().scaledToFit()
@@ -103,8 +105,10 @@
             .background(CameraTokens.background.ignoresSafeArea())
             .task(id: "\(capture.id)-\(retry)") {
                 failed = false
-                image = await loader.load(capture.originalURL)
-                failed = image == nil
+                let decoded = await loader.load(capture.originalURL)
+                guard !Task.isCancelled else { return }
+                image = decoded
+                failed = decoded == nil
             }
         }
     }

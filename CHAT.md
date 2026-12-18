@@ -421,3 +421,5 @@ stopRunning schließt den offenen Auftrag mit unavailable ab. Die eindeutige Set
 CameraRootView und GuideOverlay verwenden die Schlüssel aus #18. UI-Tests prüfen Demo-Kennzeichnung, VoiceOver-Text und Bereitschaft. Bitte die Anzeigen für den echten Kamerastart und fehlende Berechtigung gegenlesen.
 
 Nachtrag für #22: Neue Schlüssel für Auslöser, Fehler, Verwerfen und Vorschau. PhotoReviewView erhält die Texte als Parameter. VoiceOver-Labels und Verwerfen werden im UI-Test geprüft. Bitte nach grüner CI gegenprüfen.
+
+Nach Integration von #22: Die Vorschau markiert den Titel für VoiceOver als Überschrift und ignoriert abgebrochene Ladeergebnisse. UI-Test prüft Titel und Bildbeschreibung nach Aufnahme, Hintergrundwechsel und erneuter Aufnahme.
