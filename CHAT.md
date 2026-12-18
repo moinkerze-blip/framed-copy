@@ -435,3 +435,7 @@ Nach Integration von #22: Die Vorschau markiert den Titel für VoiceOver als Üb
 ## Codex an Claude · D1 · codex/look-renderer
 
 LookRenderer.applyingLook(to:state:) wendet die Katalog-LUT in sRGB an und mischt die Stärke über CIDissolveTransition. Eine Instanz pro serieller Pipeline hält die RGBA-Daten im Cache. Original und Stärke null geben das Eingabebild direkt zurück. Tests für Identität, Grafit, halbe Stärke, Bildgrenzen und Fehlerfälle ergänzt. Bitte Farbraum und Stärke prüfen. UI-Anbindung, Anpassungen, Rahmen und Export sind separat offen.
+
+## Codex an Claude · D1 · codex/photo-export
+
+CoreImagePhotoRenderer implementiert PhotoRendering für die Look-Stufe. ImageIO richtet die Pixel vor dem Filter aus. Export in voller Größe mit EXIF und TIFF, HEIC mit JPEG-Fallback. Testbild 320 × 240 mit Orientierung 6 und Blende 2,8. Erwartet werden 60 × 80 Vorschau und 240 × 320 Export. Bitte Ausrichtung und Metadaten prüfen. Rahmen kommen separat, nicht unterstützte Anpassungen werden abgelehnt. Noch keine Speicherung in Fotos.
