@@ -40,7 +40,9 @@ Die Kamera ist der Start-Screen [V]. Der Editor ist ein Vollbild-Screen ohne eig
 | `manualSizing` | „Rahmen aufziehen. Er rastet beim Loslassen ein.“ (gelb) | × | Rahmen mit Griff |
 | `countdown` | wie oben | × | Zahl 2, 1 |
 | `capturing` | – | gesperrt | Abdunkeln |
-| `noPermission` | Erklärung + Knopf „Einstellungen öffnen“ | ausgeblendet | kein Sucher |
+| `starting` | „Kamera wird gestartet…“ (Fortschrittsanzeige im Sucher) | ausgeblendet | – |
+| `noPermission` | „Erlaube den Kamerazugriff, um dein Motiv im Sucher zu sehen.“ + Knopf „Einstellungen öffnen“ | ausgeblendet | kein Sucher |
+| `cameraFailed` | „Die Kamera konnte nicht gestartet werden.“ + Knopf „Erneut versuchen“ | ausgeblendet | kein Sucher |
 | `scanFailed` | „Kein Motiv gefunden. Versuch es noch mal.“ (grau) | ✦ | – |
 
 **Texte der Führung (Schlüssel aus `SceneGuide`, festgelegt in E3, im Code `GuideTexts.german`)**
@@ -72,6 +74,23 @@ Den Schlüssel liefert `GuideViewState.textKey`. Die Richtung zeigt vom Sucher z
 | `guide.light.bright` | „Viel Licht – kurz still halten.“ |
 | `guide.light.low` | „Wenig Licht – ganz ruhig halten.“ |
 | `guide.light.neutral` | „Schönes Licht, bleib so.“ |
+
+**Texte der Kamera (außerhalb der Führung, im Code `GuideTexts.camera`, Schlüssel `CameraTextKey`)**
+
+| Schlüssel | Text | Wo |
+|---|---|---|
+| `camera.demoBadge` | „Simulator · Demo“ | obere Leiste, nur mit Demovideo |
+| `camera.liveHint` | „Dein Motiv im Sucher.“ | Hinweis bei echter Kamera, bis die Führung dort angebunden ist |
+| `camera.starting` | „Kamera wird gestartet…“ | Zustand `starting` |
+| `camera.permission.explanation` | „Erlaube den Kamerazugriff, um dein Motiv im Sucher zu sehen.“ | Zustand `noPermission` |
+| `camera.permission.openSettings` | „Einstellungen öffnen“ | Knopf in `noPermission` |
+| `camera.failed` | „Die Kamera konnte nicht gestartet werden.“ | Zustand `cameraFailed` |
+| `camera.retry` | „Erneut versuchen“ | Knopf in `cameraFailed` |
+| `camera.scan.accessibility` | „Szene scannen“ | VoiceOver-Name des ✦-Knopfs |
+| `camera.cancel.accessibility` | „Scan abbrechen“ | VoiceOver-Name des ×-Knopfs |
+| `camera.subjectFallback` | „Motiv“ | Bereit-Pille ohne Motivnamen |
+
+Die Bereit-Pille lautet „‹Motivname› · Bereit“ (`GuideTexts.readyPill(subject:)`, „Bereit“ aus `guide.ready`).
 
 **Motivname:** Hauptwort plus Lichtzusatz, 2–4 Wörter, klein geschrieben, z. B. „palmen im goldenen licht“, „hund im gegenlicht“, „motiv im fokus“. Die Wortliste steht in `SubjectNamer`.
 
