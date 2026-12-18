@@ -70,6 +70,8 @@ public struct CameraFrame: Sendable {
     /// Präsentationszeit in Sekunden auf der monotonen Uhr der Kamera-Session.
     /// Nur für Abstände zwischen Bildern verwenden, nicht als Uhrzeit.
     public let timestamp: TimeInterval
+    /// Position im aktuellen Videodurchlauf. Bei Livebildern nil.
+    public let playbackTime: TimeInterval?
     /// Drehung/Spiegelung bis zum aufrechten Bild. An Vision als Orientierung weitergeben.
     public let orientation: ImageOrientation
     /// Zoomfaktor zum Zeitpunkt des Bildes (1 = Weitwinkel 1x).
@@ -77,10 +79,11 @@ public struct CameraFrame: Sendable {
 
     public init(
         pixelBuffer: PixelBufferRef, timestamp: TimeInterval, orientation: ImageOrientation,
-        zoomFactor: Double
+        zoomFactor: Double, playbackTime: TimeInterval? = nil
     ) {
         self.pixelBuffer = pixelBuffer
         self.timestamp = timestamp
+        self.playbackTime = playbackTime
         self.orientation = orientation
         self.zoomFactor = zoomFactor
     }

@@ -4,7 +4,7 @@ import XCTest
 
 final class DemoSceneTests: XCTestCase {
     @MainActor
-    func testFixtureDrivesReadyLossTimeoutAndRescan() throws {
+    func testFixtureDrivesReadyLossTimeoutAndRescan() async throws {
         let clock = ManualGuideClock()
         let guide = GuideController(clock: clock)
         guide.send(.scanTapped)
@@ -22,6 +22,20 @@ final class DemoSceneTests: XCTestCase {
         XCTAssertTrue(guide.viewState.showsReadyPill)
         guide.send(.tracking(TrackingSample(generation: 1, rect: nil, confidence: 0, timestamp: 10)))
         XCTAssertTrue(guide.viewState.showsReadyPill)
+    }
+
+    @MainActor
+    func testCancelledScanStaysIdleAfterHintAndLateResult() async throws {
+        let clock = ManualGuideClock()
+        let guide = GuideController(clock: clock)
+        guide.send(.scanTapped)
+        guide.send(.cancelTapped)
+        clock.advance(by: 2.1)
+        let stale = try XCTUnwrap(DemoScene.suggestion(at: 0.4))
+        guide.send(.analysisFinished(generation: 1, stale))
+        XCTAssertEqual(guide.viewState.hintKey, .idle)
+        XCTAssertNil(guide.viewState.frameRect)
+        XCTAssertFalse(guide.viewState.showsReadyPill)
     }
 
     func testLoopAndOcclusionMatchFixture() {
