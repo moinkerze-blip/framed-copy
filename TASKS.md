@@ -97,6 +97,7 @@ Frühere Aufgaben T1/T2 sind durch Phase 1–3 (ANALYSE.md, PRD.md, …) erledig
 ### [ ] D1 · Codex · Render-Pipeline
 - `EditState` → `CIImage` (Look-LUT mit Stärke, Anpassungen), Vorschau in Bildschirmgröße, Export in voller Größe.
 - **Prüfen:** Unit-Tests mit Referenzbild: Look „original“ ändert nichts; Stärke 0 = original; Export behält EXIF und Ausrichtung.
+- Hinweis aus B1 (#20): Kamerafotos kommen als HEIC mit `videoRotationAngle = 90`. Beim Laden das EXIF-Orientation-Tag anwenden (z. B. `.applyOrientationProperty`); Pixelmaße und Tag beim ersten Gerätetest prüfen.
 
 ### [x] D2 · Claude + Designer · Looks erstellen
 - 6 eigene Looks mit eigenen Namen (Anzahl wie Referenz: Original + 6 sichtbar) als `.cube`-Dateien, Lizenz klären.
