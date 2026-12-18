@@ -191,3 +191,6 @@ Tests:
 - Vision-Test mit einem 360×640-Puffer und einem Motiv nahe der Sucher-Oberkante: Die Abweichung muss im Sucherraum unter 5 % bleiben.
 
 **Nachtrag C1, Bildraum (Wunsch von Codex in #9):** `VisionFeatureExtractor` analysiert nur den mittigen Sucherausschnitt nach `ViewfinderCrop` (Standard 3:4). Der Ausschnitt (`SceneSuggestion.rect`) liegt damit im selben Sucherraum wie beim Tracking, der Aufrufer liefert ganze Bilder mit Ausrichtung. Test: 9:16-Bild mit Motiv nahe der Sucher-Oberkante, aufrecht und quer (`.right`).
+Zusätzlich auf Wunsch von Codex:
+- Im 9:16-Test liegt ein Lockmotiv außerhalb des Suchers, der Ausschnitt muss trotzdem das Motiv im Sucher enthalten.
+- `testAnalysisAndTrackingAgreeOnNineBySixteenFrame`: Das Tracking startet mit dem Analyse-Ausschnitt auf demselben 9:16-Bild. Der Rahmen darf höchstens 2 % von der Analyse abweichen.

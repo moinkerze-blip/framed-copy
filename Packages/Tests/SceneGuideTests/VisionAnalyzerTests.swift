@@ -207,9 +207,14 @@
         func testFullNineBySixteenFrameGivesViewfinderSpace() async throws {
             let analyzer = RuleBasedSceneAnalyzer.onDevice()
             let imageY = 0.25
+            // Ein größeres, kräftiges Lockmotiv liegt ganz unten außerhalb des Suchers (y > 0,875).
+            // Es darf die Motivwahl nicht bestimmen.
             let scene = Scene(
                 name: "9:16 oben", horizon: 0.7,
-                discs: [Disc(x: 0.5, y: imageY, radius: 0.06, color: Self.red)])
+                discs: [
+                    Disc(x: 0.5, y: imageY, radius: 0.06, color: Self.red),
+                    Disc(x: 0.75, y: 0.95, radius: 0.045, color: Self.yellow),
+                ])
             // Bildraum → Sucherraum von Hand, unabhängig von `ViewfinderCrop`.
             let viewfinderY = (imageY - 0.125) / 0.75
             for orientation in [ImageOrientation.up, .right] {
@@ -223,6 +228,29 @@
                         && viewfinderY <= r.maxY,
                     "\(orientation): \(r)")
                 XCTAssertEqual(r.clampedToUnit(), r, "\(orientation)")
+            }
+        }
+
+        /// Analyse und Tracking rechnen im selben Sucherraum: Startet das Tracking mit dem
+        /// Analyse-Ausschnitt auf demselben 9:16-Bild, bleibt der Rahmen an derselben Stelle.
+        func testAnalysisAndTrackingAgreeOnNineBySixteenFrame() async throws {
+            let scene = Scene(
+                name: "9:16 gemeinsam", horizon: 0.7,
+                discs: [Disc(x: 0.4, y: 0.2, radius: 0.07, color: Self.red)])
+            let buffer = try Self.render(scene, orientation: .up, width: 576, height: 1024)
+            let suggestion = try await RuleBasedSceneAnalyzer.onDevice().analyze(
+                Self.frame(buffer, orientation: .up), context: context)
+
+            let tracker = VisionSceneTracker()
+            await tracker.start(generation: 1, rect: suggestion.rect)
+            for step in 0..<5 {
+                let frame = CameraFrame(
+                    pixelBuffer: PixelBufferRef(buffer), timestamp: Double(step) / 30,
+                    orientation: .up, zoomFactor: 1)
+                let sample = await tracker.track(frame)
+                let tracked = try XCTUnwrap(sample?.rect, "Bild \(step)")
+                XCTAssertLessThan(
+                    tracked.center.distance(to: suggestion.rect.center), 0.02, "Bild \(step)")
             }
         }
 
