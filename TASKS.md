@@ -55,7 +55,7 @@ Frühere Aufgaben T1/T2 sind durch Phase 1–3 (ANALYSE.md, PRD.md, …) erledig
 - Pose-Symbol **nicht anzeigen**, bis F15 geklärt ist.
 - **Prüfen:** UI-Test mit Attrappe: Auslöser → Editor öffnet sich; Snapshot des Layouts auf iPhone SE, 15, 15 Pro Max.
 
-### [ ] B3 · Codex · Wasserwaage
+### [x] B3 · Claude (übernommen, solange Codex pausiert) · Wasserwaage (Branch `claude/B3-wasserwaage`, Logik und Core Motion; Anzeige in CameraFeature bleibt bei Codex)
 - Core Motion, Neigung um die Blickachse, Glättung (Tiefpass), gelb > 1,5°, grün ≤ 1,5°, Haptik beim Einrasten (einmal).
 - **Prüfen:** Unit-Tests für Winkelberechnung und Schwelle mit Testdaten.
 
@@ -74,7 +74,7 @@ Frühere Aufgaben T1/T2 sind durch Phase 1–3 (ANALYSE.md, PRD.md, …) erledig
 - Auto-Zoom: Zielzoom schrittweise anfahren, sobald der Rahmen zentriert ist.
 - **Prüfen:** Unit-Tests für jeden Übergang und jede Richtung; Test „kein Flackern“ mit verrauschten Eingaben.
 
-### [ ] C3 · Codex · Tracking des Zielrahmens
+### [x] C3 · Claude (übernommen, solange Codex pausiert) · Tracking des Zielrahmens (Branch `claude/C3-tracking`)
 - `VNTrackObjectRequest` auf dem Videostrom, Ergebnis in Sucherkoordinaten, Glättung.
 - Neustart des Trackings bei Verlust; nach 1 s Verlust → Zustand `scanFailed`.
 - **Prüfen:** Test mit aufgezeichneter Videodatei als Attrappe (Rahmen bleibt auf Motiv, Abweichung < 5 %).
@@ -101,7 +101,7 @@ Frühere Aufgaben T1/T2 sind durch Phase 1–3 (ANALYSE.md, PRD.md, …) erledig
 - 6 eigene Looks mit eigenen Namen (Anzahl wie Referenz: Original + 6 sichtbar) als `.cube`-Dateien, Lizenz klären.
 - **Prüfen:** Vorschau-Tafel mit 5 Testbildern pro Look im PR.
 
-### [ ] D3 · Codex · Rahmen und Bildunterschrift
+### [~] D3 · Claude (Logik, übernommen) / Codex (Zeichnen mit D1) · Rahmen und Bildunterschrift (Branch `claude/D3-rahmen`)
 - Stil White exakt nach DESIGN.md §5; Bildunterschrift aus `CaptureMetadata`, fehlende Werte weglassen.
 - Original = ohne Rahmen. Paper/Specs/Date erst nach Klärung.
 - **Prüfen:** Snapshot-Tests in 3 Bildgrößen; Unit-Test EXIF-Formatierung (z. B. 0.000125 → „1/8000s“).
