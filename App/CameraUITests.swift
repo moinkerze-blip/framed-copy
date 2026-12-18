@@ -8,6 +8,8 @@ final class CameraUITests: XCTestCase {
         app.launch()
         XCTAssertTrue(app.descendants(matching: .any)["camera.root"].waitForExistence(timeout: 10))
         XCTAssertTrue(app.buttons["camera.scan"].waitForExistence(timeout: 10))
+        XCTAssertEqual(app.buttons["camera.scan"].label, "Szene scannen")
+        XCTAssertTrue(app.staticTexts["Simulator · Demo"].exists)
         XCTAssertEqual(app.state, .runningForeground)
         snapshot(app, name: "Sucher – Leerlauf")
     }
@@ -22,6 +24,7 @@ final class CameraUITests: XCTestCase {
         scan.tap()
         let ready = app.staticTexts["guide.ready"]
         XCTAssertTrue(ready.waitForExistence(timeout: 15))
+        XCTAssertTrue(ready.label.hasSuffix(" · Bereit"))
         snapshot(app, name: "Sucher – Bereit")
         let failed = NSPredicate(format: "label == %@", "Motiv aus dem Blick. Scanne neu.")
         let hint = app.staticTexts["guide.hint"]

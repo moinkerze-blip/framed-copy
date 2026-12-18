@@ -30,7 +30,7 @@ struct GuideOverlay: View {
                                   y: min(rect.maxY * size.height + 16, size.height-24))
                 }
                 if state.showsReadyPill {
-                    Text("\(state.subject ?? "Motiv") · Bereit")
+                    Text(GuideTexts.readyPill(subject: state.subject))
                         .font(.system(size: labelSize, weight: .medium))
                         .foregroundStyle(CameraTokens.success)
                         .padding(.horizontal, 12).padding(.vertical, 8)

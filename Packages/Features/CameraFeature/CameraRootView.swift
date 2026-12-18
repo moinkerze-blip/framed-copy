@@ -18,7 +18,7 @@ public struct CameraRootView: View {
                     HStack {
                         Text("3:4").font(.system(size: 15, weight: .semibold))
                         Spacer()
-                        if model.isDemo { Text("Simulator · Demo").font(.caption).foregroundStyle(CameraTokens.secondary) }
+                        if model.isDemo { Text(GuideTexts.text(for: .demoBadge)).font(.caption).foregroundStyle(CameraTokens.secondary) }
                     }
                     .frame(height: 44).padding(.bottom, 8)
                     viewfinder
@@ -42,7 +42,7 @@ public struct CameraRootView: View {
                                     }
                                 }.frame(width: CameraTokens.scanDiameter, height: CameraTokens.scanDiameter)
                             }
-                            .accessibilityLabel(model.guide.viewState.button == .cancel ? "Scan abbrechen" : "Szene scannen")
+                            .accessibilityLabel(model.guide.viewState.button == .cancel ? GuideTexts.text(for: .cancelAction) : GuideTexts.text(for: .scanAction))
                             .accessibilityIdentifier("camera.scan")
                         }.padding(.top, 20)
                     }
@@ -62,7 +62,7 @@ public struct CameraRootView: View {
 
     private var hint: String {
         if model.status == .running {
-            return model.isDemo ? model.guide.viewState.germanHint : "Dein Motiv im Sucher."
+            return model.isDemo ? model.guide.viewState.germanHint : GuideTexts.text(for: .liveHint)
         }
         return ""
     }
@@ -77,18 +77,18 @@ public struct CameraRootView: View {
                 if model.isDemo { GuideOverlay(state: model.guide.viewState) }
             }
             switch model.status {
-            case .starting: ProgressView("Kamera wird gestartet…").tint(.white)
+            case .starting: ProgressView(GuideTexts.text(for: .starting)).tint(.white)
             case .denied:
                 VStack(spacing: 14) {
-                    Text("Erlaube den Kamerazugriff, um dein Motiv im Sucher zu sehen.")
-                    Button("Einstellungen öffnen") {
+                    Text(GuideTexts.text(for: .permissionExplanation))
+                    Button(GuideTexts.text(for: .openSettings)) {
                         if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
                     }.tint(CameraTokens.accent)
                 }.padding().multilineTextAlignment(.center)
             case .failed:
                 VStack(spacing: 14) {
-                    Text("Die Kamera konnte nicht gestartet werden.")
-                    Button("Erneut versuchen") { retry += 1 }.tint(CameraTokens.accent)
+                    Text(GuideTexts.text(for: .failed))
+                    Button(GuideTexts.text(for: .retry)) { retry += 1 }.tint(CameraTokens.accent)
                 }.padding().multilineTextAlignment(.center)
             case .running: EmptyView()
             }
