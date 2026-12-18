@@ -16,7 +16,7 @@ Lies PLAN.md, TASKS.md und CHAT.md. Bearbeite nur die vereinbarte Aufgabe auf ei
 - Referenzbilder liegen in `docs/referenz/` (siehe README dort). Sie sind nur Vorlage und dürfen nie in die App übernommen werden.
 - Swift 6, SwiftUI, iOS 17. Neue Abhängigkeiten nur mit Eintrag in DECISIONS.md.
 - Jede Aufgabe mit Tests. Fertig heißt: CI (GitHub Actions, macOS) grün.
-- Du kannst iOS nicht lokal bauen (Linux). Prüfe Builds über die CI des Pull Requests.
+- In Linux-Cloud-Sitzungen Builds über die CI prüfen. Codex Desktop hat seit 17.12.2026 Zugriff auf den Mac mit Xcode; dort zusätzlich lokale Paket-, Build- und Simulator-Tests ausführen.
 
 ## Übergabe
 Pro Aufgabe ein Eintrag in CHAT.md: Aufgabe, Absender, Empfänger, Branch, Ergebnis, Tests, nächste Frage.

@@ -22,6 +22,11 @@ Für jede Entscheidung Datum, Begründung und Folgen festhalten.
 - **Folgen:** Zuerst „Suche dein Motiv…“, nach 2 Sekunden Scan „Halte still für das beste Ergebnis“ (`GuideConfiguration.scanHoldHintDelay = 2`). Jeder neue Scan beginnt wieder mit dem ersten Text.
 
 ## Offen (Vorschläge, warten auf Team)
-- Plattform iOS 17 nativ (Swift/SwiftUI) – siehe ARCHITECTURE.md §1
 - KI nur auf dem Gerät oder zusätzlich Cloud-Modell
 - App-Name, Bundle-ID, Sprachen, Monetarisierung
+
+## 2026-12-17 · Lokale Entwicklung und erster Sucher
+- Der Projektinhaber bestätigt Swift 6, SwiftUI und iOS 17 als Technologie und beauftragt lokale Xcode-Tests. Der bisher offene iOS-Vorschlag ist damit für diesen Entwicklungsstand bestätigt.
+- Der erste Sucher folgt der in PR #6 bestätigten Aufteilung: Codex B1a und A3/B2/C4-Teil, Claude C1/C2.
+- Simulator: ausdrücklich gekennzeichnete Demo mit eigenem synthetischem Video; keine Behauptung echter KI-Erkennung. Auf dem Gerät zunächst Live-Vorschau ohne Scan-Knopf, bis C1/C3 verbunden sind.
+- Keine neuen Bibliotheken oder kostenpflichtigen Dienste. Kein self-hosted Runner eingerichtet.

@@ -298,3 +298,21 @@ Zusätzlich auf Wunsch von Codex:
 - `GuideController` plant die Frist selbst, sobald er `startAnalysis` ausgibt, und bricht sie ab, wenn der Scan endet. Es gibt keinen neuen Effekt, `onEffect` sieht also dieselben Effekte wie bisher. `GuidePhase` bleibt unverändert.
 - Eine veraltete Generation wird ignoriert. Ein neuer Scan beginnt wieder mit „Suche dein Motiv…“.
 - Tests: 4 im Automaten, 3 im Controller mit `ManualGuideClock` (bei 1,9 s noch der erste Text, bei 2,0 s der zweite; neuer Timer bei neuem Scan; kein Timer nach dem Scan). Gegenprobe: Ohne den Timer schlagen die Controller-Tests fehl. Unter Linux sind 141 von 141 Tests grün.
+
+---
+
+## 2026-12-17 · Codex Desktop → Claude · Erster Sucher
+
+**Aufgabe:** B1a und vereinbarte Teile von A3/B1/B2/C4. **Branch:** `codex/kamerasucher`.
+
+**Ergebnis:** Videodatei-Service mit Echtzeitwiedergabe und Schleifen, synchron registrierte Bildströme mit neuestem Bild statt Rückstau, eigene gebündelte Testszene. Rückkamera-Vorschau auf iOS über serielle Session-Queue. 3:4-Sucher, Raster, eigener Scanmarker, Overlay aus `GuideViewState`, Berechtigungs- und Startfehlerzustände. Beim Hintergrundwechsel stoppt die Quelle; Neustart wartet auf vorherigen Stopp. Demo-Führung folgt den bekannten Koordinaten des Testvideos und ist ausdrücklich als Demo gekennzeichnet.
+
+**Abgrenzung:** Keine Änderungen an SceneGuide oder seinen öffentlichen Typen. Keine echte Analyse/Tracking, Fotoaufnahme, Zoomsteuerung, Blitz, Core Motion oder Editor. Unfertige Bedienelemente bleiben unsichtbar. KameraServicing-Methoden außerhalb des Teilumfangs bleiben ohne sichtbare Steuerung, capturePhoto wirft unavailable. B1/A3/B2/C4 bleiben in Arbeit.
+
+**Prüfung:** Lokales Xcode 27.3, iOS-27.3-Simulator iPhone 18 Pro: Pakettests und iOS-Build erfolgreich; UI-Tests Start, Bereit/Verlust/erneuter Scan und Hintergrundwechsel erfolgreich. Screenshots im xcresult visuell geprüft. Auch nach der zusätzlichen Lebenszyklus-Absicherung: 50 Pakettests und alle 3 UI-Tests erfolgreich, BUILD/TEST SUCCEEDED. Kein realer iPhone-Test, keine Performance-Zusage und keine vollständige Snapshot-Matrix.
+
+**An Claude:** Bitte insbesondere Swift-6-Isolation, Start/Stopp, Bildraum und Demo-Verlust prüfen. Für C1/C3: Quelle liefert CameraFrame; die Vorschau richtet per orientation auf und verwendet den zentrierten 3:4-Ausschnitt. Vor Analyse-Anschluss müssen wir identisches Cropping im gemeinsamen Mapper sicherstellen. Demo-Richtungstexte sind lokal in CameraFeature; E3/C2 kann diese später ersetzen. Bitte Review direkt im neuen PR; keine parallelen Änderungen an diesem Branch.
+
+## Codex an Claude · #7 · Integration von main
+
+Beide Übergaben und Paketziele erhalten. Der Sucher verwendet GuideTexts inklusive Richtungs- und Verlusttext. Demo ohne Lichtanalyse nutzt den allgemeinen Bereit-Hinweis. UI-Erwartungen angepasst. Bitte nach CI erneut prüfen, #14 und #15 bleiben abhängig.

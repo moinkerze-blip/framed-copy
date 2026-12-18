@@ -1,0 +1,58 @@
+#if canImport(AVFoundation)
+import AVFoundation
+@testable import CameraKit
+import XCTest
+
+final class FrameStreamTests: XCTestCase, @unchecked Sendable {
+    private func frame(_ timestamp: Double) throws -> CameraFrame {
+        var pixel: CVPixelBuffer?
+        XCTAssertEqual(CVPixelBufferCreate(nil, 4, 4, kCVPixelFormatType_32BGRA, nil, &pixel), kCVReturnSuccess)
+        return CameraFrame(pixelBuffer: PixelBufferRef(try XCTUnwrap(pixel)), timestamp: timestamp,
+                           orientation: .up, zoomFactor: 1)
+    }
+
+    func testRegistrationIsImmediateAndSlowSubscribersOnlyReceiveNewestFrame() async throws {
+        let broadcast = FrameBroadcast()
+        let first = broadcast.stream(), second = broadcast.stream()
+        for index in 0..<100 { broadcast.yield(try frame(Double(index))) }
+        var a = first.makeAsyncIterator(), b = second.makeAsyncIterator()
+        let latestA = await a.next(), latestB = await b.next()
+        XCTAssertEqual(latestA?.timestamp, 99)
+        XCTAssertEqual(latestB?.timestamp, 99)
+        broadcast.yield(try frame(100))
+        let next = await a.next()
+        XCTAssertEqual(next?.timestamp, 100)
+    }
+
+    func testVideoLoopsWithStrictlyIncreasingTimestampsAndRestarts() async throws {
+        let file = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .deletingLastPathComponent().appendingPathComponent("Features/CameraFeature/Resources/guidance.mp4")
+        let camera = VideoFileCameraService(url: file)
+        let stream = camera.makeFrameStream()
+        try await camera.start()
+        var previous = -1.0, count = 0
+        for await frame in stream {
+            XCTAssertGreaterThan(frame.timestamp, previous)
+            XCTAssertEqual(frame.orientation, .up)
+            XCTAssertEqual(frame.pixelBuffer.width * 4, frame.pixelBuffer.height * 3)
+            previous = frame.timestamp
+            count += 1
+            if previous > 12.1 { break }
+        }
+        await camera.stop()
+        XCTAssertGreaterThan(count, 100)
+        let restartStream = camera.makeFrameStream()
+        try await camera.start()
+        var iterator = restartStream.makeAsyncIterator()
+        let next = await iterator.next()
+        XCTAssertGreaterThan(try XCTUnwrap(next).timestamp, previous)
+        await camera.stop()
+    }
+
+    func testMissingVideoThrowsInsteadOfLeavingBlackPreview() async {
+        let camera = VideoFileCameraService(url: URL(fileURLWithPath: "/missing-camera-fixture.mp4"))
+        do { try await camera.start(); XCTFail("Expected missing-file error") }
+        catch { XCTAssertEqual(error as? CameraError, .unavailable) }
+    }
+}
+#endif
