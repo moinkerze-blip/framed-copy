@@ -13,6 +13,10 @@ Für jede Entscheidung Datum, Begründung und Folgen festhalten.
 - **Begründung:** DESIGN.md nannte keinen Wert. Der Nutzer hat den Vorschlag freigegeben.
 - **Folgen:** Der Abstand zwischen Zeile 1 und Zeile 2 ist 0,6 × die Schriftgröße der EXIF-Zeile. Beide Zeilen zusammen sitzen mittig im unteren Rand (`WhiteFrameLayout`).
 
+## 2026-12-17 · Look-Namen freigegeben (D2)
+- **Begründung:** Der Nutzer hat die Namen freigegeben. Es sind eigene Namen, keine Übersetzungen der Referenz-Namen.
+- **Folgen:** Original, Sommer, Frisch, Matt, Kühl, Analog, Grafit, in dieser Reihenfolge (`LookCatalog.all`). Zuordnung Licht → empfohlener Look (F19), ebenfalls freigegeben: golden → Sommer, bright und neutral → Frisch, soft → Matt, low → Kühl, backlit → Analog. Grafit wird nie automatisch empfohlen.
+
 ## Offen (Vorschläge, warten auf Team)
 - Plattform iOS 17 nativ (Swift/SwiftUI) – siehe ARCHITECTURE.md §1
 - KI nur auf dem Gerät oder zusätzlich Cloud-Modell
