@@ -80,6 +80,42 @@
                 }
             }
 
+            // Runde 2: wiederverwendete Anfragen und Recheneinheiten.
+            let reused = requests()
+            let cpuReqs = requests()
+            let gpuReqs = requests()
+            var deviceInfo: [String] = []
+            if #available(macOS 14, iOS 17, *) {
+                for (index, request) in cpuReqs.enumerated() {
+                    if let devices = try? request.supportedComputeStageDevices() {
+                        for (stage, list) in devices {
+                            deviceInfo.append("\(index) \(stage.rawValue): \(list.map { "\($0)" })")
+                            if let cpu = list.first(where: { "\($0)".contains("CPU") }) {
+                                cpuReqs[index].setComputeDevice(cpu, for: stage)
+                            }
+                            if let gpu = list.first(where: { "\($0)".contains("GPU") }) {
+                                gpuReqs[index].setComputeDevice(gpu, for: stage)
+                            }
+                        }
+                    }
+                }
+            }
+            print(deviceInfo.map { "PROBE-DEV \($0)" }.joined(separator: "\n"))
+            let warm2 = small(try VisionAnalyzerTests.render(VisionAnalyzerTests.scenes[1], orientation: .up), side: 512)
+            for set in [reused, cpuReqs, gpuReqs] {
+                try? VNImageRequestHandler(cgImage: warm2, options: [:]).perform(set)
+            }
+            for scene in VisionAnalyzerTests.scenes {
+                let img = small(try VisionAnalyzerTests.render(scene, orientation: .up), side: 512)
+                time("r2 fresh") { try? VNImageRequestHandler(cgImage: img, options: [:]).perform(requests()) }
+                time("r2 reused") { try? VNImageRequestHandler(cgImage: img, options: [:]).perform(reused) }
+                time("r2 reusedCPU") { try? VNImageRequestHandler(cgImage: img, options: [:]).perform(cpuReqs) }
+                time("r2 reusedGPU") { try? VNImageRequestHandler(cgImage: img, options: [:]).perform(gpuReqs) }
+                time("r2 noHorizon") {
+                    try? VNImageRequestHandler(cgImage: img, options: [:]).perform(Array(reused.prefix(3)) + [reused[4]])
+                }
+            }
+
             let lines = timings.keys.sorted().map { key -> String in
                 let v = timings[key]!.sorted()
                 return String(
