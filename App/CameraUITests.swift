@@ -84,6 +84,28 @@ final class CameraUITests: XCTestCase {
         snapshot(app, name: "Aufnahme – Zurück im Sucher")
     }
 
+    @MainActor
+    func testLookPreviewReturnsToOriginal() {
+        let app = XCUIApplication()
+        app.launchArguments = ["--demo-camera"]
+        app.launch()
+        let shutter = app.buttons["camera.shutter"]
+        XCTAssertTrue(shutter.waitForExistence(timeout: 10))
+        shutter.tap()
+        let preview = app.descendants(matching: .any)["photo.preview"]
+        XCTAssertTrue(preview.waitForExistence(timeout: 10))
+        for (id, name) in [("sommer", "Sommer"), ("original", "Original")] {
+            let tile = app.buttons["look." + id]
+            XCTAssertTrue(tile.waitForExistence(timeout: 10))
+            tile.tap()
+            expectation(for: NSPredicate(format: "value == %@", name), evaluatedWith: preview)
+            waitForExpectations(timeout: 15)
+            XCTAssertTrue(tile.isSelected)
+        }
+        app.buttons["photo.discard"].tap()
+        XCTAssertTrue(shutter.waitForExistence(timeout: 10))
+    }
+
     /// The video loops independently of UI-test launch timing. Only retry a scan
     /// after a real analysis failure, never cancel a guide that is in progress.
     @MainActor
