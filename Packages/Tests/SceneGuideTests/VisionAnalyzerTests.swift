@@ -166,9 +166,17 @@
             ]
             for scene in Self.scenes {
                 let frame = Self.frame(try Self.render(scene, orientation: .up), orientation: .up)
-                let start = Date()
-                let suggestion = try await analyzer.analyze(frame, context: context)
-                let ms = Date().timeIntervalSince(start) * 1000
+                // Zwei Messungen, die schnellere zählt (DECISIONS.md 2026-12-18): Der geteilte
+                // CI-Runner verursacht einzelne Ausreißer, langsamer Code bleibt in beiden langsam.
+                var ms = Double.infinity
+                var result: SceneSuggestion?
+                for _ in 0..<2 {
+                    let start = Date()
+                    let current = try await analyzer.analyze(frame, context: context)
+                    ms = min(ms, Date().timeIntervalSince(start) * 1000)
+                    result = current
+                }
+                let suggestion = try XCTUnwrap(result)
                 let r = suggestion.rect
 
                 XCTAssertGreaterThanOrEqual(r.minX, -1e-9, scene.name)

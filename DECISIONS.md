@@ -21,6 +21,10 @@ Für jede Entscheidung Datum, Begründung und Folgen festhalten.
 - **Begründung:** SCREENS.md nannte zwei Scan-Texte, aber keinen Zeitpunkt für den Wechsel. Der Nutzer hat 2 Sekunden festgelegt.
 - **Folgen:** Zuerst „Suche dein Motiv…“, nach 2 Sekunden Scan „Halte still für das beste Ergebnis“ (`GuideConfiguration.scanHoldHintDelay = 2`). Jeder neue Scan beginnt wieder mit dem ersten Text.
 
+## 2026-12-18 · Zeittest misst jede Szene zweimal (C1)
+- **Begründung:** Messungen in der CI am 2026-12-18 haben gezeigt, dass die Zeit fast ganz in den Vision-Anfragen steckt. Bildgröße (256–512 px), wiederverwendete Anfragen, CPU oder GPU und parallele Ausführung ändern nichts Messbares. Derselbe Code braucht je Lauf im Median 109 bis 145 ms, mit einzelnen Ausreißern über 300 ms durch den geteilten Runner. Der Nutzer hat entschieden, zweimal zu messen.
+- **Folgen:** `testTwentyScenes` analysiert jede Szene zweimal und wertet die schnellere Messung. Die Grenze bleibt 300 ms je Szene (TASKS.md C1).
+
 ## Offen (Vorschläge, warten auf Team)
 - KI nur auf dem Gerät oder zusätzlich Cloud-Modell
 - App-Name, Bundle-ID, Sprachen, Monetarisierung
