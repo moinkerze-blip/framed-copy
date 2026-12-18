@@ -204,6 +204,26 @@
             print(table.joined(separator: "\n"))
         }
 
+        /// Die Horizonthöhe kommt im Sucherraum an, auch bei gedrehtem Sensorbild. Prüft zugleich,
+        /// dass das Raster nicht kopfüber gelesen wird (hoch und tief würden sonst vertauscht).
+        func testHorizonHeightIsMeasured() async throws {
+            let extractor = VisionFeatureExtractor()
+            for name in ["Horizont hoch", "Horizont tief", "Motiv 0.5/0.5"] {
+                let scene = try XCTUnwrap(Self.scenes.first { $0.name == name })
+                for orientation in [ImageOrientation.up, .right] {
+                    let frame = Self.frame(
+                        try Self.render(scene, orientation: orientation), orientation: orientation)
+                    let features = try await extractor.features(of: frame)
+                    let y = try XCTUnwrap(features.horizon?.y, "\(name) \(orientation)")
+                    XCTAssertEqual(y, scene.horizon, accuracy: 0.03, "\(name) \(orientation)")
+                }
+            }
+            let dark = try XCTUnwrap(Self.scenes.first { $0.name == "Dunkel" })
+            let features = try await extractor.features(
+                of: Self.frame(try Self.render(dark, orientation: .up), orientation: .up))
+            XCTAssertNil(features.horizon?.y, "Dunkel: kein klarer Horizont")
+        }
+
         /// Ein einzelnes Motiv muss im Ausschnitt liegen. Prüft zugleich, dass die
         /// Wichtigkeitskarte richtig herum gelesen wird (Zeile 0 = oben).
         func testSingleSubjectIsInsideCrop() async throws {

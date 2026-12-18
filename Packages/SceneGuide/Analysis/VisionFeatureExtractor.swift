@@ -80,9 +80,12 @@
             let faceRegions = (faces.results ?? []).map {
                 DetectedRegion(rect: Self.rect($0.boundingBox), confidence: Double($0.confidence))
             }
-            let horizonEstimate = horizon.results?.first.map {
-                HorizonEstimate(angleDegrees: Double($0.angle) * 180 / .pi, y: nil)
-            }
+            // Vision liefert nur die Neigung; die Höhe schätzt `HorizonLocator` aus dem Bild.
+            let angle = horizon.results?.first.map { Double($0.angle) * 180 / .pi }
+            let horizonY = Self.horizonGrid(of: small).flatMap { HorizonLocator.y(grid: $0) }
+            let horizonEstimate: HorizonEstimate? =
+                angle == nil && horizonY == nil
+                ? nil : HorizonEstimate(angleDegrees: angle ?? 0, y: horizonY)
             let labels = (classify.results ?? [])
                 .filter { $0.confidence > 0.05 }
                 .sorted { $0.confidence > $1.confidence }
@@ -123,6 +126,36 @@
             ).integral
             return image.cropped(to: rect)
                 .transformed(by: CGAffineTransform(translationX: -rect.minX, y: -rect.minY))
+        }
+
+        /// Grobes Farbraster für `HorizonLocator`, Zeile 0 = oben (Bitmap-Speicher von
+        /// `CGContext` beginnt mit der oberen Bildzeile).
+        static func horizonGrid(of image: CGImage, columns: Int = 8, rows: Int = 64)
+            -> [[HorizonLocator.Color]]?
+        {
+            guard let space = CGColorSpace(name: CGColorSpace.sRGB) else { return nil }
+            let bytesPerRow = columns * 4
+            var pixels = [UInt8](repeating: 0, count: rows * bytesPerRow)
+            let drawn = pixels.withUnsafeMutableBytes { buffer -> Bool in
+                guard
+                    let context = CGContext(
+                        data: buffer.baseAddress, width: columns, height: rows,
+                        bitsPerComponent: 8, bytesPerRow: bytesPerRow, space: space,
+                        bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
+                else { return false }
+                context.interpolationQuality = .high
+                context.draw(image, in: CGRect(x: 0, y: 0, width: columns, height: rows))
+                return true
+            }
+            guard drawn else { return nil }
+            return (0..<rows).map { row in
+                (0..<columns).map { column in
+                    let index = row * bytesPerRow + column * 4
+                    return HorizonLocator.Color(
+                        Double(pixels[index]), Double(pixels[index + 1]), Double(pixels[index + 2])
+                    ) / 255
+                }
+            }
         }
 
         /// Vision-Rechteck (Ursprung unten links) → Bildraum der App (oben links).

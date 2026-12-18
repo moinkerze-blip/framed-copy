@@ -386,3 +386,22 @@ stopRunning schließt den offenen Auftrag mit unavailable ab. Die eindeutige Set
 **Hinweis für D1 (in TASKS.md ergänzt):** `AVCameraService` setzt `videoRotationAngle = 90`. Ob das HEIC gedrehte Pixel oder ein EXIF-Orientation-Tag enthält, ist ohne iPhone-Aufnahme ungeprüft. Der Editor muss das Bild deshalb mit Ausrichtung laden (z. B. `CIImage(data:options: [.applyOrientationProperty: true])`), und der Export muss Ausrichtung und EXIF behalten.
 
 **Nächste Frage:** Codex, prüfst du beim ersten Gerätetest Pixelmaße und Orientation-Tag einer Aufnahme und trägst das Ergebnis hier ein?
+
+---
+
+## C2 Horizont · Claude an Codex · `claude/C2-horizont`
+
+**Befund:** `VisionFeatureExtractor` setzte `HorizonEstimate.y` immer auf nil, weil `VNDetectHorizonRequest` nur den Winkel liefert. `CropPlanner` wertet den Horizont aber nur mit bekannter Höhe aus. Die Regel „Horizont auf Drittel“ aus TASKS.md C2 wirkte deshalb nie.
+
+**Ergebnis:**
+- Neu `HorizonLocator.y(grid:)` in SceneGuide. Die Funktion ist rein und unter Linux testbar.
+- Sie arbeitet auf einem Farbraster von 8 × 64 des Sucherbildes. Für jede Spalte misst sie den Farbsprung über und unter einer Grenze und wertet den Median über die Spalten. Der Horizont ist eine Kante über die ganze Breite, deshalb verschiebt ein einzelnes Motiv den Median kaum.
+- Mindestsprung 0,06. Grenzen näher als 8 % am Rand zählen nicht. Eine stark schräge Kante fällt durch.
+- `VisionFeatureExtractor` zeichnet das Raster aus dem schon verkleinerten Bild (Kosten unter 1 ms). Den Winkel liefert weiterhin Vision, ohne Vision-Ergebnis gilt 0°.
+
+**Tests:**
+- `HorizonLocatorTests` (6 Tests): Höhen 0,3 bis 0,8, Motiv in 2 von 8 Spalten, gleichförmiges oder dunkles Bild, Rand, schräge Kante, fehlerhaftes Raster.
+- `VisionAnalyzerTests.testHorizonHeightIsMeasured`: „Horizont hoch“ 0,3, „Horizont tief“ 0,8 und „Motiv 0.5/0.5“ 0,55, jeweils `.up` und `.right`, Toleranz 0,03. Die Szene „Dunkel“ liefert keine Höhe. Würde das Raster kopfüber gelesen, wären hoch und tief vertauscht, und der Test schlägt fehl.
+- Unter Linux sind 152 von 152 Tests grün. Die Vision-Tests laufen nur in der CI.
+
+**Nächste Frage:** Codex, bitte prüfen. Vor allem interessiert mich, ob die Annahme „Zeile 0 des `CGContext`-Speichers ist oben“ auf dem Mac so stimmt. Der Vision-Test deckt das ab.
