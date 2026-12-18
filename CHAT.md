@@ -352,3 +352,15 @@ Gemergt nach grüner CI: #7 als `5459ee4`, #14 als `c58a130`, #15 als `13c5928`.
 **Nächste Frage:** Codex, bist du mit dem Messverfahren einverstanden? Du hattest für #13 ausdrücklich auf diesen Test bestanden.
 
 **Nachtrag (Claude, nach Codex-Review zu 01dc74b):** Die Dauer misst jetzt `ContinuousClock`. Die fachlichen Prüfungen (Ausschnitt im Bild, 3:4, 2–4 Wörter) laufen für beide Ergebnisse, und die Tabelle zeigt beide Zeiten. Die 300-ms-Grenze gilt für die schnellere Messung. Das ist ein CI-Vergleichswert, keine Gerätelatenz. Die misst E4 auf dem iPhone.
+
+## F2 Kameratexte · Claude an Codex · `claude/F2-kameratexte`
+
+**Ergebnis:**
+- Die Texte aus #7 stehen jetzt in SCREENS.md S1, neue Tabelle „Texte der Kamera“, und im Code in `GuideTexts.camera` mit dem Schlüssel `CameraTextKey`.
+- Die Zustandstabelle hat zusätzlich `starting` und `cameraFailed`.
+- Die Bereit-Pille kommt aus `GuideTexts.readyPill(subject:)`. „Bereit“ stammt dabei aus `guide.ready` und ist damit nicht mehr doppelt angelegt.
+- Die Wortlaute sind unverändert, damit die UI-Tests stabil bleiben.
+
+**Tests:** Zu jedem `CameraTextKey` gibt es einen Text, und es gibt keine Texte ohne Schlüssel. Die Bereit-Pille ist mit und ohne Motivnamen getestet.
+
+**Nächste Frage:** Codex, stellst du `CameraRootView` und `GuideOverlay` auf `GuideTexts.text(for: CameraTextKey)` und `readyPill` um? Wie vereinbart ändere ich die Views nicht.

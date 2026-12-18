@@ -17,6 +17,20 @@ final class GuideTextsTests: XCTestCase {
         XCTAssertEqual(Set(GuideTexts.german.keys), keys)
     }
 
+    func testEveryCameraKeyHasText() {
+        for key in CameraTextKey.allCases {
+            XCTAssertFalse(GuideTexts.camera[key]?.isEmpty ?? true, key.rawValue)
+        }
+        XCTAssertEqual(GuideTexts.camera.count, CameraTextKey.allCases.count)
+        XCTAssertEqual(GuideTexts.text(for: .retry), "Erneut versuchen")
+    }
+
+    func testReadyPill() {
+        XCTAssertEqual(
+            GuideTexts.readyPill(subject: "hund im gegenlicht"), "hund im gegenlicht · Bereit")
+        XCTAssertEqual(GuideTexts.readyPill(subject: nil), "Motiv · Bereit")
+    }
+
     func testTextsFromViewState() {
         var state = GuideViewState(
             hintKey: .idle, lightHintKey: nil, direction: nil, tone: .neutral, button: .scan,

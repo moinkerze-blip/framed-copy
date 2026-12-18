@@ -30,9 +30,51 @@ public enum GuideTexts {
         "guide.light.neutral": "Schönes Licht, bleib so.",
     ]
 
+    /// Texte des Kamera-Screens außerhalb der Führung (SCREENS.md S1, „Texte der Kamera“).
+    public static let camera: [CameraTextKey: String] = [
+        .demoBadge: "Simulator · Demo",
+        .liveHint: "Dein Motiv im Sucher.",
+        .starting: "Kamera wird gestartet…",
+        .permissionExplanation: "Erlaube den Kamerazugriff, um dein Motiv im Sucher zu sehen.",
+        .openSettings: "Einstellungen öffnen",
+        .failed: "Die Kamera konnte nicht gestartet werden.",
+        .retry: "Erneut versuchen",
+        .scanAction: "Szene scannen",
+        .cancelAction: "Scan abbrechen",
+        .subjectFallback: "Motiv",
+    ]
+
+    public static func text(for key: CameraTextKey) -> String {
+        camera[key] ?? key.rawValue
+    }
+
+    /// Pille im Zustand `ready`, z. B. „hund im gegenlicht · Bereit“.
+    public static func readyPill(subject: String?) -> String {
+        "\(subject ?? text(for: .subjectFallback)) · \(text(for: "guide.ready"))"
+    }
+
     /// Text zum Schlüssel aus `GuideViewState.textKey`. Ein unbekannter Schlüssel ist ein
     /// Programmfehler; die Tests prüfen, dass jeder mögliche Schlüssel einen Text hat.
     public static func text(for key: String) -> String {
         german[key] ?? german["guide.idle"]!
     }
+}
+
+/// Schlüssel der Kameratexte außerhalb der Führung (SCREENS.md S1).
+public enum CameraTextKey: String, CaseIterable, Sendable {
+    /// Kennzeichnung in der oberen Leiste, solange das Demovideo statt der Kamera läuft.
+    case demoBadge = "camera.demoBadge"
+    /// Hinweis unter dem Sucher bei echter Kamera, solange die Führung dort noch fehlt.
+    case liveHint = "camera.liveHint"
+    case starting = "camera.starting"
+    case permissionExplanation = "camera.permission.explanation"
+    case openSettings = "camera.permission.openSettings"
+    case failed = "camera.failed"
+    case retry = "camera.retry"
+    /// Bedienungshilfe des ✦-Knopfs.
+    case scanAction = "camera.scan.accessibility"
+    /// Bedienungshilfe des ×-Knopfs.
+    case cancelAction = "camera.cancel.accessibility"
+    /// Platzhalter in der Bereit-Pille, wenn kein Motivname bekannt ist.
+    case subjectFallback = "camera.subjectFallback"
 }
