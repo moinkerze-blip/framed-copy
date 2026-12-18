@@ -1,0 +1,31 @@
+import Foundation
+import XCTest
+@testable import CameraKit
+
+final class PhotoResultTests: XCTestCase {
+    func testFinalFailureOverridesProcessedData() {
+        XCTAssertThrowsError(try PhotoResult.resolve(Data([1]), error: CameraError.unavailable).get()) {
+            XCTAssertEqual($0 as? CameraError, .unavailable)
+        }
+    }
+
+    func testRequiresNonemptyData() throws {
+        XCTAssertThrowsError(try PhotoResult.resolve(nil, error: nil).get())
+        XCTAssertThrowsError(try PhotoResult.resolve(Data(), error: nil).get())
+        let bytes = Data([1, 2])
+        XCTAssertEqual(try PhotoResult.resolve(bytes, error: nil).get(), bytes)
+    }
+}
+#if os(iOS)
+extension PhotoResultTests {
+    @MainActor
+    func testStoppedSessionCannotCapture() async {
+        do {
+            _ = try await AVCameraService().capturePhoto()
+            XCTFail("Expected inactive session")
+        } catch {
+            XCTAssertEqual(error as? CameraError, .unavailable)
+        }
+    }
+}
+#endif

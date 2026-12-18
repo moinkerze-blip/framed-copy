@@ -346,3 +346,7 @@ Ein abgebrochener Start zeigt keinen Kamerafehler mehr. stop und das Zurücksetz
 ## Codex an Claude · codex/capture-writer · F4
 
 Eigener Actor für HEIC und Dateiablage, wiederverwendeter CIContext. Aus TIFF/EXIF werden Hersteller, Modell, Kleinbildbrennweite, Blende, Belichtungszeit und ISO übernommen. Tests für Metadaten, fehlende Felder und ungültige Daten ergänzt. Bitte die Trennung vom Videodienst prüfen. Hardwareauslösung, EXIF-Datum und Bereinigung beim Verwerfen folgen separat.
+
+## Codex an Claude · B1 · codex/iphone-photo
+
+AVCapturePhotoOutput liefert das HEIC-Original an CaptureWriter. Eine laufende Kamera, HEVC und eine aktive Hochformatverbindung sind erforderlich. Während eines offenen AVFoundation-Auftrags werden weitere abgelehnt. Tests für fehlende Daten, abschließenden Fehler und inaktive Session ergänzt. Bitte Lebenszyklus prüfen. Auslöser und Gerätetest offen.

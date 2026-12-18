@@ -2,13 +2,16 @@
 @preconcurrency import AVFoundation
 import Foundation
 
-/// Every capture-session/device operation and delegate callback is confined to `queue`.
+/// Session operations and video callbacks are confined to `queue`. Each photo has its own delegate.
 /// Only the immutable broadcast and Apple's authorization API are accessed outside it.
 public final class AVCameraService: NSObject, CameraServicing, AVCaptureVideoDataOutputSampleBufferDelegate, @unchecked Sendable {
     private let queue = DispatchQueue(label: "camera.session", qos: .userInitiated)
     private let session = AVCaptureSession()
     private let frames = FrameBroadcast()
     private var device: AVCaptureDevice?
+    private let photoOutput = AVCapturePhotoOutput()
+    private let writer = CaptureWriter()
+    private var pending: PhotoRequest?
     private var configured = false
 
     public func authorization() async -> CameraAuthorization {
@@ -64,6 +67,12 @@ public final class AVCameraService: NSObject, CameraServicing, AVCaptureVideoDat
             throw CameraError.unavailable
         }
         session.addOutput(output)
+        guard session.canAddOutput(photoOutput) else {
+            session.removeOutput(output)
+            session.removeInput(input)
+            throw CameraError.unavailable
+        }
+        session.addOutput(photoOutput)
         // Request upright buffers, so preview and future Vision input use identical coordinates.
         if let connection = output.connection(with: .video), connection.isVideoRotationAngleSupported(90) {
             connection.videoRotationAngle = 90
@@ -92,7 +101,7 @@ public final class AVCameraService: NSObject, CameraServicing, AVCaptureVideoDat
                                  zoomFactor: 1))
     }
 
-    // First vertical slice: preview only. Lens/flash/capture controls remain absent until B1 is complete.
+    // Lens and flash controls remain hidden until supported.
     public func availableZoomFactors() async -> [Double] { [1] }
     public func zoomRange() async -> ClosedRange<Double> { 1...1 }
     public func setZoom(_ factor: Double, animated: Bool) async {}
@@ -101,6 +110,55 @@ public final class AVCameraService: NSObject, CameraServicing, AVCaptureVideoDat
         guard position == .back else { throw CameraError.unavailable }
     }
     public func focus(at point: NormPoint) async {}
-    public func capturePhoto() async throws -> Capture { throw CameraError.unavailable }
+    public func capturePhoto() async throws -> Capture {
+        try Task.checkCancellation()
+        let date = Date()
+        let bytes: Data = try await withCheckedThrowingContinuation { continuation in
+            queue.async {
+                guard self.session.isRunning, self.pending == nil,
+                      self.photoOutput.availablePhotoCodecTypes.contains(.hevc),
+                      let connection = self.photoOutput.connection(with: .video),
+                      connection.isActive, connection.isVideoRotationAngleSupported(90)
+                else {
+                    continuation.resume(throwing: CameraError.unavailable)
+                    return
+                }
+                connection.videoRotationAngle = 90
+                let settings = AVCapturePhotoSettings(format: [AVVideoCodecKey: AVVideoCodecType.hevc])
+                let request = PhotoRequest { result in
+                    self.queue.async {
+                        self.pending = nil
+                        continuation.resume(with: result)
+                    }
+                }
+                self.pending = request
+                self.photoOutput.capturePhoto(with: settings, delegate: request)
+            }
+        }
+        try Task.checkCancellation()
+        return try await writer.store(bytes, at: date)
+    }
 }
+
+/// AVFoundation delivers processing and final completion in order for a single request.
+/// Wait for the final callback, which can report failure even after successful processing.
+private final class PhotoRequest: NSObject, AVCapturePhotoCaptureDelegate {
+    private var bytes: Data?
+    private let finish: @Sendable (Result<Data, Error>) -> Void
+
+    init(finish: @escaping @Sendable (Result<Data, Error>) -> Void) {
+        self.finish = finish
+    }
+
+    func photoOutput(_ output: AVCapturePhotoOutput, didFinishProcessingPhoto photo: AVCapturePhoto,
+                     error: Error?) {
+        if error == nil { bytes = photo.fileDataRepresentation() }
+    }
+
+    func photoOutput(_ output: AVCapturePhotoOutput, didFinishCaptureFor resolvedSettings: AVCaptureResolvedPhotoSettings,
+                     error: Error?) {
+        finish(PhotoResult.resolve(bytes, error: error))
+    }
+}
+
 #endif
