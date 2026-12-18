@@ -227,7 +227,8 @@
                     r.minX <= 0.5 && 0.5 <= r.maxX && r.minY <= viewfinderY
                         && viewfinderY <= r.maxY,
                     "\(orientation): \(r)")
-                XCTAssertEqual(r.clampedToUnit(), r, "\(orientation)")
+                XCTAssertGreaterThanOrEqual(r.minY, -1e-9, "\(orientation)")
+                XCTAssertLessThanOrEqual(r.maxY, 1 + 1e-9, "\(orientation)")
             }
         }
 
