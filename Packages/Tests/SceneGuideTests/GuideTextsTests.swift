@@ -1,0 +1,32 @@
+import XCTest
+
+@testable import SceneGuide
+
+final class GuideTextsTests: XCTestCase {
+    /// Jeder Schlüssel, den `GuideViewState.textKey` liefern kann, hat einen Text.
+    func testEveryPossibleKeyHasText() {
+        var keys = Set(GuideHintKey.allCases.map(\.rawValue))
+        keys.formUnion(GuideDirection.allCases.map(\.hintKey))
+        keys.formUnion(LightKind.allCases.map(\.hintKey))
+        for key in keys {
+            let text = GuideTexts.german[key]
+            XCTAssertNotNil(text, key)
+            XCTAssertFalse(text?.isEmpty ?? true, key)
+        }
+        // Keine Texte ohne Schlüssel im Code.
+        XCTAssertEqual(Set(GuideTexts.german.keys), keys)
+    }
+
+    func testTextsFromViewState() {
+        var state = GuideViewState(
+            hintKey: .idle, lightHintKey: nil, direction: nil, tone: .neutral, button: .scan,
+            frameRect: nil, subject: nil, showsReadyPill: false, isLevel: true)
+        XCTAssertEqual(GuideTexts.text(for: state.textKey), "Tippe ✦, um eine Szene zu scannen")
+        state.hintKey = .move
+        state.direction = .downRight
+        XCTAssertEqual(GuideTexts.text(for: state.textKey), "Schwenke nach rechts & unten")
+        state.hintKey = .ready
+        state.lightHintKey = LightKind.golden.hintKey
+        XCTAssertEqual(GuideTexts.text(for: state.textKey), "Warmes Licht – genau so halten.")
+    }
+}
