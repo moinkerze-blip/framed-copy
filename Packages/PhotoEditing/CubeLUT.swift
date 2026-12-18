@@ -7,6 +7,8 @@ public enum CubeLUTError: Error, Sendable, Equatable {
     case invalidLine(Int)
     case unsupportedDomain
     case resourceMissing(String)
+    /// NaN oder unendlich in der Tabelle.
+    case invalidValue
 }
 
 /// 3D-Farbtabelle aus einer `.cube`-Datei. Rot läuft am schnellsten, dann Grün, dann Blau –
@@ -22,6 +24,7 @@ public struct CubeLUT: Sendable, Equatable {
         guard values.count == expected else {
             throw CubeLUTError.wrongEntryCount(expected: expected / 3, found: values.count / 3)
         }
+        guard values.allSatisfy(\.isFinite) else { throw CubeLUTError.invalidValue }
         self.size = size
         self.values = values
     }
@@ -50,7 +53,8 @@ public struct CubeLUT: Sendable, Equatable {
             default:
                 guard parts.count == 3 else { throw CubeLUTError.invalidLine(index + 1) }
                 for part in parts {
-                    guard let number = Float(part) else {
+                    // `Float` liest auch „nan“ und „inf“; die gehören nicht in eine Tabelle.
+                    guard let number = Float(part), number.isFinite else {
                         throw CubeLUTError.invalidLine(index + 1)
                     }
                     values.append(number)
@@ -103,6 +107,8 @@ public struct CubeLUT: Sendable, Equatable {
     }
 }
 
+/// Begrenzt auf 0…1. Ungültige Kanäle (NaN) werden 0, damit die Indexbildung nie abbricht.
 private func clampedToUnit(_ value: SIMD3<Float>) -> SIMD3<Float> {
-    SIMD3(min(max(value.x, 0), 1), min(max(value.y, 0), 1), min(max(value.z, 0), 1))
+    func unit(_ x: Float) -> Float { x.isNaN ? 0 : min(max(x, 0), 1) }
+    return SIMD3(unit(value.x), unit(value.y), unit(value.z))
 }

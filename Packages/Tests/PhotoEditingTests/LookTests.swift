@@ -64,6 +64,34 @@ final class CubeLUTTests: XCTestCase {
         }
     }
 
+    /// Ungültige Eingaben (Befund von Codex): kein Absturz, andere Kanäle unverändert.
+    func testNaNAndInfinityInputDoNotCrash() throws {
+        let lut = try CubeLUT(parsing: identity2)
+        let nanRed = lut.apply(SIMD3(.nan, 0.5, 1))
+        XCTAssertEqual(nanRed.x, 0)
+        XCTAssertEqual(nanRed.y, 0.5, accuracy: 1e-6)
+        XCTAssertEqual(nanRed.z, 1, accuracy: 1e-6)
+        let mixed = lut.apply(SIMD3(0.25, .nan, .infinity))
+        XCTAssertEqual(mixed.x, 0.25, accuracy: 1e-6)
+        XCTAssertEqual(mixed.y, 0)
+        XCTAssertEqual(mixed.z, 1, accuracy: 1e-6)
+        XCTAssertEqual(lut.apply(SIMD3(-.infinity, 0.75, .nan)), SIMD3(0, 0.75, 0))
+    }
+
+    func testRejectsNaNAndInfinityEntries() {
+        for bad in ["nan", "inf", "-inf", "NaN"] {
+            let text = "LUT_3D_SIZE 2\n" + String(repeating: "0 0 0\n", count: 7) + "0 \(bad) 0"
+            XCTAssertThrowsError(try CubeLUT(parsing: text), bad) {
+                XCTAssertEqual($0 as? CubeLUTError, .invalidLine(9), bad)
+            }
+        }
+        var values = [Float](repeating: 0, count: 24)
+        values[5] = .nan
+        XCTAssertThrowsError(try CubeLUT(size: 2, values: values)) {
+            XCTAssertEqual($0 as? CubeLUTError, .invalidValue)
+        }
+    }
+
     func testRGBADataLayout() throws {
         let data = try CubeLUT(parsing: identity2).rgbaFloatData()
         XCTAssertEqual(data.count, 8 * 4 * MemoryLayout<Float>.size)
