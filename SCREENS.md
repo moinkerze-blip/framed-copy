@@ -43,6 +43,34 @@ Die Kamera ist der Start-Screen [V]. Der Editor ist ein Vollbild-Screen ohne eig
 | `noPermission` | Erklärung + Knopf „Einstellungen öffnen“ | ausgeblendet | kein Sucher |
 | `scanFailed` | „Kein Motiv gefunden. Versuch es noch mal.“ (grau) | ✦ | – |
 
+**Texte der Führung (Schlüssel aus `SceneGuide`, Vorschlag DE, endgültig in E3)**
+
+Den Schlüssel liefert `GuideViewState.textKey`. Die Richtung zeigt vom Sucher zum Zielrahmen, also dahin, wohin die Kamera geschwenkt werden soll.
+
+| Schlüssel | Text |
+|---|---|
+| `guide.move.up` | „Schwenke nach oben“ |
+| `guide.move.down` | „Schwenke nach unten“ |
+| `guide.move.left` | „Schwenke nach links“ |
+| `guide.move.right` | „Schwenke nach rechts“ |
+| `guide.move.upLeft` | „Schwenke nach links & oben“ |
+| `guide.move.upRight` | „Schwenke nach rechts & oben“ |
+| `guide.move.downLeft` | „Schwenke nach links & unten“ |
+| `guide.move.downRight` | „Schwenke nach rechts & unten“ |
+| `guide.framing` | „Zentriert – rahme ein…“ |
+| `guide.lost` | „Motiv verloren – schwenk zurück“ |
+| `guide.failed.lost` | „Motiv aus dem Blick. Scanne neu.“ |
+| `guide.light.golden` | „Warmes Licht – genau so halten.“ |
+| `guide.light.backlit` | „Gegenlicht – schön für Silhouetten.“ |
+| `guide.light.soft` | „Weiches Licht, bleib so.“ |
+| `guide.light.bright` | „Viel Licht – kurz still halten.“ |
+| `guide.light.low` | „Wenig Licht – ganz ruhig halten.“ |
+| `guide.light.neutral` | „Schönes Licht, bleib so.“ |
+
+**Motivname:** Hauptwort plus Lichtzusatz, 2–4 Wörter, klein geschrieben, z. B. „palmen im goldenen licht“, „hund im gegenlicht“, „motiv im fokus“. Die Wortliste steht in `SubjectNamer`.
+
+**Auto-Zoom:** Der Zoom fährt erst los, wenn der Rahmen zentriert ist (Abstand < 0,04). Verlässt der Rahmen die Mitte (> 0,07), hält der Zoom an und fährt nach erneutem Zentrieren weiter. × stellt den Zoom von vor dem Scan wieder her.
+
 **Gesten**
 - Tippen auf Sucher: Fokus und Belichtung an diesem Punkt [V, üblich].
 - Ziehen auf Sucher: manueller Rahmen [S].

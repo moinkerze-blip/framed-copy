@@ -99,8 +99,8 @@ final class TrackingSmootherTests: XCTestCase {
     }
 }
 
-/// Reproduzierbarer Zufall für Rauschtests.
-private struct SeededGenerator: RandomNumberGenerator {
+/// Reproduzierbarer Zufall für Rauschtests (auch in AutoZoomTests).
+struct SeededGenerator: RandomNumberGenerator {
     private var state: UInt64
 
     init(seed: UInt64) { state = seed }

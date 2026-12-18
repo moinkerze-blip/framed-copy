@@ -1,0 +1,273 @@
+import CameraKit
+import Foundation
+
+/// Gewichte und Raster der Ausschnittsuche. Startwerte, Feinabstimmung auf echten Bildern in C2.
+public struct CropPlannerConfiguration: Sendable, Equatable {
+    /// Zoomstufen relativ zum Analysezoom, die als Ausschnitt geprüft werden.
+    public var zoomSteps: [Double] = [1.25, 1.5, 1.75, 2, 2.5, 3, 4]
+    /// Positionen je Achse im Grobraster (inklusive Rand).
+    public var positionSteps: Int = 13
+    /// Abzug für die Fläche des Ausschnitts (bevorzugt engere Ausschnitte mit gleichem Inhalt).
+    public var areaWeight: Double = 0.5
+    /// Gewicht der Drittelregel für den Schwerpunkt des Motivs.
+    public var compositionWeight: Double = 0.25
+    /// Gewicht für einen Horizont auf einer Drittellinie.
+    public var horizonWeight: Double = 0.15
+    /// Abzug je angeschnittenem Objekt (mal Sicherheit, am stärksten bei halbem Anschnitt).
+    public var cutPenalty: Double = 0.6
+    /// Abzug je angeschnittenem Gesicht.
+    public var faceCutPenalty: Double = 1.2
+    /// Abzug für Wichtigkeit am Rand des Ausschnitts (über dem Anteil bei gleichmäßiger Verteilung).
+    public var edgePenalty: Double = 0.8
+    /// Breite des Randstreifens relativ zum Ausschnitt.
+    public var edgeBand: Double = 0.08
+    /// Verhältnis Maximum / Mittelwert der Wichtigkeitskarte, unter dem kein Motiv erkannt wird.
+    public var minimumPeakRatio: Double = 2.0
+
+    public init() {}
+}
+
+/// Ergebnis der Ausschnittsuche.
+public struct CropPlan: Sendable, Equatable {
+    /// Ausschnitt im aufrechten Bild, vollständig innerhalb 0…1.
+    public var rect: NormRect
+    /// Vergrößerung relativ zum Analysezoom (Ausschnitt füllt den Sucher bei Zoom × `magnification`).
+    public var magnification: Double
+    public var score: Double
+}
+
+/// Findet den besten Ausschnitt: Inhalt, Drittelregel, Horizont, keine angeschnittenen Motive.
+/// Reine Rechnung auf `SceneFeatures`, ohne Vision.
+public struct CropPlanner: Sendable {
+    public var configuration: CropPlannerConfiguration
+
+    public init(configuration: CropPlannerConfiguration = CropPlannerConfiguration()) {
+        self.configuration = configuration
+    }
+
+    /// - Parameters:
+    ///   - photoAspect: Breite / Höhe des Fotos (3:4 hochkant = 0,75).
+    ///   - maximumMagnification: höchste erlaubte Vergrößerung (Zoomgrenze / Analysezoom).
+    /// - Returns: `nil`, wenn kein eindeutiges Motiv zu finden ist.
+    public func plan(
+        _ features: SceneFeatures, photoAspect: Double, maximumMagnification: Double
+    ) -> CropPlan? {
+        let regions = features.objects + features.faces
+        var map = features.saliency
+        let peakRatio = map.mean > 0 ? map.maximum / map.mean : 0
+        if peakRatio < configuration.minimumPeakRatio {
+            guard !regions.isEmpty else { return nil }
+            map = SaliencyMap.fromRegions(regions)
+        }
+        let table = SummedSaliency(map)
+        guard table.total > 0 else { return nil }
+
+        let base = baseSize(imageAspect: features.imageAspect, photoAspect: photoAspect)
+        var steps = configuration.zoomSteps.filter { $0 <= maximumMagnification + 1e-9 }
+        if steps.isEmpty { steps = [1] }
+
+        var best: CropPlan?
+        for magnification in steps {
+            let width = base.width / magnification
+            let height = base.height / magnification
+            let candidate = bestPosition(
+                width: width, height: height, magnification: magnification,
+                features: features, table: table)
+            if let current = best, current.score >= candidate.score { continue }
+            best = candidate
+        }
+        return best
+    }
+
+    // MARK: - Suche
+
+    /// Größter Ausschnitt mit Seitenverhältnis `photoAspect` im Bild, in normierten Maßen.
+    func baseSize(imageAspect: Double, photoAspect: Double) -> (width: Double, height: Double) {
+        guard imageAspect > 0, photoAspect > 0 else { return (1, 1) }
+        if imageAspect > photoAspect {
+            return (photoAspect / imageAspect, 1)
+        } else {
+            return (1, imageAspect / photoAspect)
+        }
+    }
+
+    private func bestPosition(
+        width: Double, height: Double, magnification: Double,
+        features: SceneFeatures, table: SummedSaliency
+    ) -> CropPlan {
+        let rangeX = max(0, 1 - width)
+        let rangeY = max(0, 1 - height)
+        let steps = max(2, configuration.positionSteps)
+
+        var bestRect = NormRect(x: rangeX / 2, y: rangeY / 2, width: width, height: height)
+        var bestScore = -Double.infinity
+        for i in 0..<steps {
+            for j in 0..<steps {
+                let rect = NormRect(
+                    x: rangeX * Double(i) / Double(steps - 1),
+                    y: rangeY * Double(j) / Double(steps - 1),
+                    width: width, height: height)
+                let value = score(rect, features: features, table: table)
+                if value > bestScore {
+                    bestScore = value
+                    bestRect = rect
+                }
+            }
+        }
+
+        // Feinsuche um den besten Punkt mit halbierter Schrittweite.
+        var stepX = rangeX / Double(steps - 1)
+        var stepY = rangeY / Double(steps - 1)
+        for _ in 0..<3 {
+            stepX /= 2
+            stepY /= 2
+            for dx in [-stepX, 0, stepX] {
+                for dy in [-stepY, 0, stepY] where dx != 0 || dy != 0 {
+                    let rect = NormRect(
+                        x: min(max(bestRect.x + dx, 0), rangeX),
+                        y: min(max(bestRect.y + dy, 0), rangeY),
+                        width: width, height: height)
+                    let value = score(rect, features: features, table: table)
+                    if value > bestScore {
+                        bestScore = value
+                        bestRect = rect
+                    }
+                }
+            }
+        }
+        return CropPlan(rect: bestRect, magnification: magnification, score: bestScore)
+    }
+
+    // MARK: - Bewertung
+
+    func score(_ rect: NormRect, features: SceneFeatures, table: SummedSaliency) -> Double {
+        let inside = table.sum(rect)
+        let coverage = inside / table.total
+        var value = coverage - configuration.areaWeight * rect.area
+
+        if inside > 0 {
+            let centroid = table.centroid(rect, mass: inside)
+            let relative = NormPoint(
+                x: (centroid.x - rect.x) / rect.width, y: (centroid.y - rect.y) / rect.height)
+            value += configuration.compositionWeight * thirdsScore(relative)
+
+            let bandX = rect.width * configuration.edgeBand
+            let bandY = rect.height * configuration.edgeBand
+            let inner = NormRect(
+                x: rect.x + bandX, y: rect.y + bandY,
+                width: rect.width - 2 * bandX, height: rect.height - 2 * bandY)
+            let edgeFraction = 1 - table.sum(inner) / inside
+            let expected = 1 - inner.area / rect.area
+            value -= configuration.edgePenalty * max(0, edgeFraction - expected)
+        }
+
+        if let horizon = features.horizon, let y = horizon.y, abs(horizon.angleDegrees) < 10 {
+            let relative = (y - rect.y) / rect.height
+            if relative > 0, relative < 1 {
+                let distance = min(abs(relative - 1.0 / 3), abs(relative - 2.0 / 3))
+                value += configuration.horizonWeight * (1 - min(distance / 0.15, 1))
+            }
+        }
+
+        for object in features.objects {
+            value -= configuration.cutPenalty * object.confidence * cutAmount(object.rect, by: rect)
+        }
+        for face in features.faces {
+            value -= configuration.faceCutPenalty * face.confidence * cutAmount(face.rect, by: rect)
+        }
+        return value
+    }
+
+    /// 1 bei Schwerpunkt auf einem Drittelpunkt, 0 ab 0,3 Abstand.
+    func thirdsScore(_ point: NormPoint) -> Double {
+        var nearest = Double.infinity
+        for x in [1.0 / 3, 2.0 / 3] {
+            for y in [1.0 / 3, 2.0 / 3] {
+                nearest = min(nearest, point.distance(to: NormPoint(x: x, y: y)))
+            }
+        }
+        return 1 - min(nearest / 0.3, 1)
+    }
+
+    /// 0, wenn das Objekt ganz drin oder ganz draußen liegt; 1 bei halbem Anschnitt.
+    func cutAmount(_ object: NormRect, by crop: NormRect) -> Double {
+        guard object.area > 0 else { return 0 }
+        let visible = object.intersection(crop).area / object.area
+        guard visible > 0.02, visible < 0.98 else { return 0 }
+        return 2 * min(visible, 1 - visible)
+    }
+}
+
+/// Summierte Wichtigkeit für Rechteck-Summen in O(1). Bilineare Auswertung ist für
+/// stückweise konstante Zellen exakt, deshalb auch für Bruchteile von Zellen genau.
+struct SummedSaliency: Sendable {
+    let columns: Int
+    let rows: Int
+    private let mass: [Double]
+    private let massX: [Double]
+    private let massY: [Double]
+
+    init(_ map: SaliencyMap) {
+        columns = map.columns
+        rows = map.rows
+        let stride = columns + 1
+        var mass = [Double](repeating: 0, count: stride * (rows + 1))
+        var massX = mass
+        var massY = mass
+        for row in 0..<rows {
+            var rowSum = 0.0
+            var rowSumX = 0.0
+            var rowSumY = 0.0
+            let centerY = (Double(row) + 0.5) / Double(rows)
+            for column in 0..<columns {
+                let value = map.value(column: column, row: row)
+                let centerX = (Double(column) + 0.5) / Double(columns)
+                rowSum += value
+                rowSumX += value * centerX
+                rowSumY += value * centerY
+                let index = (row + 1) * stride + column + 1
+                mass[index] = mass[index - stride] + rowSum
+                massX[index] = massX[index - stride] + rowSumX
+                massY[index] = massY[index - stride] + rowSumY
+            }
+        }
+        self.mass = mass
+        self.massX = massX
+        self.massY = massY
+    }
+
+    var total: Double { mass[mass.count - 1] }
+
+    func sum(_ rect: NormRect) -> Double {
+        area(rect, in: mass)
+    }
+
+    func centroid(_ rect: NormRect, mass inside: Double) -> NormPoint {
+        NormPoint(x: area(rect, in: massX) / inside, y: area(rect, in: massY) / inside)
+    }
+
+    private func area(_ rect: NormRect, in table: [Double]) -> Double {
+        let r = rect.clampedToUnit()
+        guard !r.isEmpty else { return 0 }
+        let x0 = r.minX * Double(columns)
+        let x1 = r.maxX * Double(columns)
+        let y0 = r.minY * Double(rows)
+        let y1 = r.maxY * Double(rows)
+        return value(x1, y1, table) - value(x0, y1, table) - value(x1, y0, table)
+            + value(x0, y0, table)
+    }
+
+    /// Integral über [0, u] × [0, v] in Zellkoordinaten.
+    private func value(_ u: Double, _ v: Double, _ table: [Double]) -> Double {
+        let stride = columns + 1
+        let c0 = min(Int(u.rounded(.down)), columns - 1)
+        let r0 = min(Int(v.rounded(.down)), rows - 1)
+        let fu = u - Double(c0)
+        let fv = v - Double(r0)
+        let a = table[r0 * stride + c0]
+        let b = table[r0 * stride + c0 + 1]
+        let c = table[(r0 + 1) * stride + c0]
+        let d = table[(r0 + 1) * stride + c0 + 1]
+        return a * (1 - fu) * (1 - fv) + b * fu * (1 - fv) + c * (1 - fu) * fv + d * fu * fv
+    }
+}

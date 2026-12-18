@@ -1,0 +1,214 @@
+#if canImport(Vision) && canImport(CoreImage) && canImport(CoreVideo)
+    import CameraKit
+    import CoreImage
+    import CoreVideo
+    import Foundation
+    import ImageIO
+    import Vision
+
+    /// Liest `SceneFeatures` mit Vision und Core Image (C1).
+    ///
+    /// Rechnet synchron im Aufrufer-Kontext. Weil `features(of:)` `async` und nicht an einen
+    /// Actor gebunden ist, läuft das nie auf dem Main-Thread.
+    ///
+    /// `@unchecked Sendable`: Einziger Zustand ist ein `CIContext`, den Apple als threadsicher
+    /// dokumentiert. Vision-Anfragen werden je Aufruf neu angelegt.
+    public final class VisionFeatureExtractor: SceneFeatureExtracting, @unchecked Sendable {
+        private let context: CIContext
+        /// Wie viele Klassifikations-Etiketten weitergegeben werden.
+        public let maximumLabels: Int
+        /// Breite / Höhe des Suchers (DECISIONS.md: 3:4). Analysiert wird nur der mittige
+        /// Sucherausschnitt, alle Ergebnisse liegen im Sucherraum (wie bei `VisionSceneTracker`).
+        public let viewfinderAspect: Double
+
+        public init(maximumLabels: Int = 10, viewfinderAspect: Double = 0.75) {
+            self.maximumLabels = maximumLabels
+            self.viewfinderAspect = viewfinderAspect
+            context = CIContext(options: [.cacheIntermediates: false])
+        }
+
+        public func features(of frame: CameraFrame) async throws -> SceneFeatures {
+            try extract(frame)
+        }
+
+        func extract(_ frame: CameraFrame) throws -> SceneFeatures {
+            let buffer = frame.pixelBuffer.buffer
+            guard let orientation = CGImagePropertyOrientation(rawValue: frame.orientation.rawValue)
+            else { throw SceneAnalysisError.failed("Unbekannte Ausrichtung") }
+
+            // Analyse auf verkleinertem, bereits aufgerichtetem Bild (ARCHITECTURE.md §5:
+            // höchstens 512 px). Normierte Ergebnisse hängen nicht von der Größe ab.
+            // Der Aufrufer liefert das ganze Kamerabild mit Ausrichtung. Analysiert wird nur,
+            // was der Sucher zeigt: der mittige Ausschnitt nach `ViewfinderCrop`.
+            let full = CIImage(cvPixelBuffer: buffer).oriented(orientation)
+            let upright = Self.viewfinderImage(full, viewfinderAspect: viewfinderAspect)
+            let scale = min(1, 512 / max(upright.extent.width, upright.extent.height, 1))
+            let scaled = upright.transformed(by: CGAffineTransform(scaleX: scale, y: scale))
+            // Einmal rendern: Mit einem `CIImage` würde Vision die Verkleinerung je Anfrage
+            // neu berechnen, und die Lichtmessung noch zweimal.
+            guard
+                let small = context.createCGImage(
+                    scaled, from: scaled.extent.integral, format: .RGBA8,
+                    colorSpace: CGColorSpace(name: CGColorSpace.sRGB))
+            else { throw SceneAnalysisError.failed("Bild nicht lesbar") }
+            let image = CIImage(cgImage: small)
+            let handler = VNImageRequestHandler(cgImage: small, orientation: .up, options: [:])
+
+            // Alle Anfragen in einem Aufruf, damit Vision die Bildaufbereitung teilt.
+            // Die Wichtigkeitskarte ist Pflicht, alle anderen Anfragen sind Zusatz:
+            // Scheitert eine (z. B. im Simulator), läuft die Analyse ohne sie weiter.
+            let attention = VNGenerateAttentionBasedSaliencyImageRequest()
+            let objectness = VNGenerateObjectnessBasedSaliencyImageRequest()
+            let faces = VNDetectFaceRectanglesRequest()
+            let horizon = VNDetectHorizonRequest()
+            let classify = VNClassifyImageRequest()
+            try? handler.perform([attention, objectness, faces, horizon, classify])
+            if attention.results?.first == nil {
+                do {
+                    try handler.perform([attention])
+                } catch {
+                    throw SceneAnalysisError.failed("Saliency: \(error.localizedDescription)")
+                }
+            }
+            guard let heatmap = attention.results?.first?.pixelBuffer,
+                let saliency = Self.saliencyMap(from: heatmap)
+            else { throw SceneAnalysisError.failed("Saliency ohne Ergebnis") }
+
+            let objects = (objectness.results?.first?.salientObjects ?? []).map {
+                DetectedRegion(rect: Self.rect($0.boundingBox), confidence: Double($0.confidence))
+            }
+            let faceRegions = (faces.results ?? []).map {
+                DetectedRegion(rect: Self.rect($0.boundingBox), confidence: Double($0.confidence))
+            }
+            let horizonEstimate = horizon.results?.first.map {
+                HorizonEstimate(angleDegrees: Double($0.angle) * 180 / .pi, y: nil)
+            }
+            let labels = (classify.results ?? [])
+                .filter { $0.confidence > 0.05 }
+                .sorted { $0.confidence > $1.confidence }
+                .prefix(maximumLabels)
+                .map { ClassificationLabel($0.identifier, Double($0.confidence)) }
+
+            let light = measureLight(image)
+
+            let width = Double(image.extent.width)
+            let height = Double(image.extent.height)
+            return SceneFeatures(
+                imageAspect: height > 0 ? width / height : 0.75,
+                saliency: saliency,
+                objects: objects,
+                faces: faceRegions,
+                horizon: horizonEstimate,
+                labels: Array(labels),
+                light: light
+            )
+        }
+
+        // MARK: - Umrechnung
+
+        /// Schneidet den Sucherausschnitt aus und legt ihn auf den Ursprung.
+        static func viewfinderImage(_ image: CIImage, viewfinderAspect: Double) -> CIImage {
+            let extent = image.extent
+            guard extent.width > 0, extent.height > 0 else { return image }
+            let crop = ViewfinderCrop(
+                imageAspect: Double(extent.width / extent.height),
+                viewfinderAspect: viewfinderAspect)
+            guard crop != .identity else { return image }
+            let r = crop.rect
+            // `ViewfinderCrop` misst von oben, Core Image von unten.
+            let rect = CGRect(
+                x: extent.minX + r.x * extent.width,
+                y: extent.minY + (1 - r.y - r.height) * extent.height,
+                width: r.width * extent.width, height: r.height * extent.height
+            ).integral
+            return image.cropped(to: rect)
+                .transformed(by: CGAffineTransform(translationX: -rect.minX, y: -rect.minY))
+        }
+
+        /// Vision-Rechteck (Ursprung unten links) → Bildraum der App (oben links).
+        private static func rect(_ box: CGRect) -> NormRect {
+            CoordinateMapper.fromVision(
+                x: Double(box.origin.x), y: Double(box.origin.y),
+                width: Double(box.width), height: Double(box.height))
+        }
+
+        /// Liest die Float-Karte. Zeile 0 des Puffers ist die **obere** Bildzeile.
+        private static func saliencyMap(from buffer: CVPixelBuffer) -> SaliencyMap? {
+            guard CVPixelBufferGetPixelFormatType(buffer) == kCVPixelFormatType_OneComponent32Float
+            else { return nil }
+            CVPixelBufferLockBaseAddress(buffer, .readOnly)
+            defer { CVPixelBufferUnlockBaseAddress(buffer, .readOnly) }
+            guard let base = CVPixelBufferGetBaseAddress(buffer) else { return nil }
+            let columns = CVPixelBufferGetWidth(buffer)
+            let rows = CVPixelBufferGetHeight(buffer)
+            let rowBytes = CVPixelBufferGetBytesPerRow(buffer)
+            guard columns > 0, rows > 0 else { return nil }
+            var values = [Double]()
+            values.reserveCapacity(columns * rows)
+            for row in 0..<rows {
+                let pointer = base.advanced(by: row * rowBytes).assumingMemoryBound(
+                    to: Float32.self)
+                for column in 0..<columns {
+                    values.append(Double(pointer[column]))
+                }
+            }
+            return SaliencyMap(columns: columns, rows: rows, values: values)
+        }
+
+        // MARK: - Licht
+
+        private func measureLight(_ image: CIImage) -> LightMeasurement {
+            let extent = image.extent
+            // Auf höchstens 256 px verkleinern; für Mittelwerte reicht das.
+            let scale = min(1, 256 / max(extent.width, extent.height, 1))
+            let small = image.transformed(by: CGAffineTransform(scaleX: scale, y: scale))
+            let whole = small.extent
+            let center = whole.insetBy(dx: whole.width / 4, dy: whole.height / 4)
+            let all = average(small, in: whole) ?? (0.5, 0.5, 0.5)
+            let middle = average(small, in: center) ?? all
+            let sum = all.r + all.b
+            return LightMeasurement(
+                meanLuminance: Self.luminance(all),
+                centerLuminance: Self.luminance(middle),
+                warmth: sum > 0 ? (all.r - all.b) / sum : 0)
+        }
+
+        private func average(_ image: CIImage, in rect: CGRect) -> (
+            r: Double, g: Double, b: Double
+        )? {
+            guard
+                let filter = CIFilter(
+                    name: "CIAreaAverage",
+                    parameters: [
+                        kCIInputImageKey: image, kCIInputExtentKey: CIVector(cgRect: rect),
+                    ]),
+                let output = filter.outputImage
+            else { return nil }
+            // Werte in sRGB (gammakodiert), damit die Schwellen der Lichtregeln wie Bildwerte
+            // lesbar sind.
+            let sRGB = CGColorSpace(name: CGColorSpace.sRGB)
+            var pixel = [Float](repeating: 0, count: 4)
+            context.render(
+                output, toBitmap: &pixel, rowBytes: 4 * MemoryLayout<Float>.size,
+                bounds: CGRect(x: output.extent.minX, y: output.extent.minY, width: 1, height: 1),
+                format: .RGBAf, colorSpace: sRGB)
+            return (Double(pixel[0]), Double(pixel[1]), Double(pixel[2]))
+        }
+
+        private static func luminance(_ c: (r: Double, g: Double, b: Double)) -> Double {
+            0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b
+        }
+    }
+
+    extension RuleBasedSceneAnalyzer {
+        /// Analyse mit Vision auf dem Gerät.
+        public static func onDevice(
+            recommendedLooks: [LightKind: String] = LightKind.recommendedLooks
+        )
+            -> RuleBasedSceneAnalyzer
+        {
+            RuleBasedSceneAnalyzer(
+                extractor: VisionFeatureExtractor(), recommendedLooks: recommendedLooks)
+        }
+    }
+#endif

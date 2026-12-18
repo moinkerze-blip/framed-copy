@@ -61,14 +61,14 @@ Frühere Aufgaben T1/T2 sind durch Phase 1–3 (ANALYSE.md, PRD.md, …) erledig
 
 ## Phase C – KI-Scan und Führung (Kern)
 
-### [ ] C1 · Claude · SceneAnalyzer (auf dem Gerät)
+### [~] C1 · Claude · SceneAnalyzer (auf dem Gerät) (Branch `claude/determined-hawking-q7rnn4`)
 - Eingabe: Einzelbild (CVPixelBuffer) + Sucher-Seitenverhältnis + verfügbarer Zoombereich.
 - Ablauf: Saliency + Objektheit + Horizont + Gesichter → Kandidaten-Ausschnitte (Drittelregel, Horizont auf Drittel, Motiv nicht am Rand) → Bewertung → bester Ausschnitt + Zoom.
 - Motivname aus `VNClassifyImageRequest` (Top-Labels → deutsche Wortliste, 2–4 Wörter) und Licht aus Helligkeit/Farbtemperatur → Lichttext aus fester Textliste.
 - Empfohlener Look aus Lichtart (z. B. warm/Abend → Abend-Look).
 - **Prüfen:** Unit-Tests mit 20 Testbildern in `Tests/Fixtures` (eigene oder lizenzfreie Fotos): Ausschnitt liegt innerhalb des Bildes, Seitenverhältnis stimmt, Laufzeit < 300 ms auf Simulator; Ergebnis-Tabelle im PR.
 
-### [ ] C2 · Claude · Führungslogik (Zustandsautomat) – Kern bereits in A2, hier: Richtungstexte, Auto-Zoom, Feinabstimmung auf echten Daten
+### [~] C2 · Claude · Führungslogik (Zustandsautomat) – Kern bereits in A2, hier: Richtungstexte, Auto-Zoom, Feinabstimmung auf echten Daten
 - Zustände und Übergänge aus SCREENS.md S1; Eingaben: Tracking-Position des Zielrahmens, Neigung, aktueller Zoom.
 - Richtungstexte aus Abweichung (8 Richtungen), Treffer bei < 4 % Abweichung und ≤ 1,5° Neigung, Hysterese, damit „Bereit“ nicht flackert.
 - Auto-Zoom: Zielzoom schrittweise anfahren, sobald der Rahmen zentriert ist.
