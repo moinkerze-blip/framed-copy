@@ -42,6 +42,15 @@ public enum GuideTexts {
         .scanAction: "Szene scannen",
         .cancelAction: "Scan abbrechen",
         .subjectFallback: "Motiv",
+        .shutterAction: "Foto aufnehmen",
+        .captureFailed: "Die Aufnahme ist fehlgeschlagen. Bitte versuche es erneut.",
+        .discardFailed: "Die Aufnahme konnte nicht verworfen werden. Bitte versuche es erneut.",
+        .reviewTitle: "Deine Aufnahme",
+        .photoLabel: "Aufgenommenes Foto",
+        .previewFailed: "Die Vorschau konnte nicht geladen werden.",
+        .loadingPhoto: "Foto wird geladen…",
+        .discarding: "Wird verworfen…",
+        .discard: "Verwerfen",
     ]
 
     public static func text(for key: CameraTextKey) -> String {
@@ -77,4 +86,13 @@ public enum CameraTextKey: String, CaseIterable, Sendable {
     case cancelAction = "camera.cancel.accessibility"
     /// Platzhalter in der Bereit-Pille, wenn kein Motivname bekannt ist.
     case subjectFallback = "camera.subjectFallback"
+    case shutterAction = "camera.shutterAction"
+    case captureFailed = "camera.captureFailed"
+    case discardFailed = "camera.discardFailed"
+    case reviewTitle = "camera.reviewTitle"
+    case photoLabel = "camera.photoLabel"
+    case previewFailed = "camera.previewFailed"
+    case loadingPhoto = "camera.loadingPhoto"
+    case discarding = "camera.discarding"
+    case discard = "camera.discard"
 }

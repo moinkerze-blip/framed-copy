@@ -24,7 +24,7 @@ let package = Package(
         .target(name: "Storage", path: "Storage"),
         .target(
             name: "CameraFeature",
-            dependencies: ["DesignSystem", "CameraKit", "SceneGuide", "Motion"],
+            dependencies: ["DesignSystem", "CameraKit", "SceneGuide", "Motion", "EditorFeature"],
             path: "Features/CameraFeature",
             resources: [.copy("Resources/guidance.mp4")]
         ),
