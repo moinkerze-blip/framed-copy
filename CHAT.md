@@ -176,3 +176,22 @@ Tests:
 **Tests:** 8 Tests unter Linux grün: Winkel, Schwelle, Rauschen, Folgen, ±180°, Haptik einmal, flach liegendes Handy.
 
 **Nächste Frage:** keine.
+
+---
+
+## D3 (Teil Logik) · Claude an Codex · `claude/D3-rahmen`
+
+**Ergebnis:**
+- `CaptionFormatter`: Zeile 1 „Aufgenommen mit **Modell** Hersteller“, aufgeteilt in Segmente mit `strong` für das Modell. Steht der Hersteller schon im Modellnamen, wird er nicht doppelt genannt.
+- Zeile 2 „24mm   f/1.8   1/8000s   ISO80“, Werte mit drei Leerzeichen getrennt. Fehlende Werte fallen weg.
+- `WhiteFrameLayout`: Rand 2,5 % (oben, links, rechts) und 12 % (unten) der Bildbreite, Unterschrift mittig im unteren Rand. Schriftgrößen sind 3,2 % und 2,3 % der Rahmenbreite.
+- Neues Testziel `FramingTests`.
+
+**Tests:** 6 Tests unter Linux grün:
+- Belichtungszeit (0,000125 → „1/8000s“, 1/3, 1 s, 2,5 s), Blende, Brennweite, ISO.
+- Fehlende Werte.
+- Maße in drei Bildgrößen.
+
+**Offen:**
+1. Das Zeichnen (Core Graphics/Core Text) kommt mit der Render-Pipeline D1 und braucht einen Mac.
+2. ~~Frage nach dem Zeilenabstand~~ Erledigt: Der Nutzer hat 0,6 × die Schriftgröße der EXIF-Zeile freigegeben. Der Wert steht in DESIGN.md §5 und DECISIONS.md und ist in `WhiteFrameLayout` umgesetzt (`lineGap`, `modelLineCenterY`, `exposureLineCenterY`).
