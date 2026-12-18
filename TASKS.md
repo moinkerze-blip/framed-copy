@@ -55,7 +55,7 @@ Frühere Aufgaben T1/T2 sind durch Phase 1–3 (ANALYSE.md, PRD.md, …) erledig
 - Pose-Symbol **nicht anzeigen**, bis F15 geklärt ist.
 - **Prüfen:** UI-Test mit Attrappe: Auslöser → Editor öffnet sich; Snapshot des Layouts auf iPhone SE, 15, 15 Pro Max.
 
-### [ ] B3 · Codex · Wasserwaage
+### [x] B3 · Claude (übernommen, solange Codex pausiert) · Wasserwaage (Branch `claude/B3-wasserwaage`, Logik und Core Motion; Anzeige in CameraFeature bleibt bei Codex)
 - Core Motion, Neigung um die Blickachse, Glättung (Tiefpass), gelb > 1,5°, grün ≤ 1,5°, Haptik beim Einrasten (einmal).
 - **Prüfen:** Unit-Tests für Winkelberechnung und Schwelle mit Testdaten.
 
@@ -74,7 +74,7 @@ Frühere Aufgaben T1/T2 sind durch Phase 1–3 (ANALYSE.md, PRD.md, …) erledig
 - Auto-Zoom: Zielzoom schrittweise anfahren, sobald der Rahmen zentriert ist.
 - **Prüfen:** Unit-Tests für jeden Übergang und jede Richtung; Test „kein Flackern“ mit verrauschten Eingaben.
 
-### [ ] C3 · Codex · Tracking des Zielrahmens
+### [x] C3 · Claude (übernommen, solange Codex pausiert) · Tracking des Zielrahmens (Branch `claude/C3-tracking`)
 - `VNTrackObjectRequest` auf dem Videostrom, Ergebnis in Sucherkoordinaten, Glättung.
 - Neustart des Trackings bei Verlust; nach 1 s Verlust → Zustand `scanFailed`.
 - **Prüfen:** Test mit aufgezeichneter Videodatei als Attrappe (Rahmen bleibt auf Motiv, Abweichung < 5 %).
