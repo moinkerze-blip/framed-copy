@@ -66,32 +66,10 @@ extension GuideDirection {
         case .downRight: "↘"
         }
     }
-    var german: String {
-        switch self {
-        case .up: "oben"
-        case .down: "unten"
-        case .left: "links"
-        case .right: "rechts"
-        case .upLeft: "links & oben"
-        case .upRight: "rechts & oben"
-        case .downLeft: "links & unten"
-        case .downRight: "rechts & unten"
-        }
-    }
 }
 
 extension GuideViewState {
-    var germanHint: String {
-        switch hintKey {
-        case .idle: "Starte die Bildführung mit dem Scan-Knopf."
-        case .scanning: "Suche dein Motiv…"
-        case .move: "Schwenke nach \(direction?.german ?? "rechts")"
-        case .framing: "Zentriert – rahme ein…"
-        case .lost: "Motiv verloren. Richte die Kamera wieder darauf."
-        case .failedAnalysis, .failedLost: "Kein Motiv gefunden. Versuch es noch mal."
-        case .ready: "Motiv im Ziel. Bleib so."
-        }
-    }
+    var germanHint: String { GuideTexts.text(for: textKey) }
     var hintColor: Color {
         switch tone {
         case .neutral: CameraTokens.secondary

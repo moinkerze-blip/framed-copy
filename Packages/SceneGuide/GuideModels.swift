@@ -23,6 +23,9 @@ public struct GuideConfiguration: Sendable, Equatable {
     public var lossTimeout: TimeInterval = 1.0
     /// Kleinste Abweichung je Achse, ab der eine Richtung angezeigt wird.
     public var directionDeadZone: Double = 0.02
+    /// Nach so vielen Sekunden Scan wechselt der Hinweis zu „Halte still …“
+    /// (SCREENS.md S1, freigegeben am 2026-12-18).
+    public var scanHoldHintDelay: TimeInterval = 2.0
 
     public init() {}
 }

@@ -55,26 +55,27 @@ Frühere Aufgaben T1/T2 sind durch Phase 1–3 (ANALYSE.md, PRD.md, …) erledig
 - Pose-Symbol **nicht anzeigen**, bis F15 geklärt ist.
 - **Prüfen:** UI-Test mit Attrappe: Auslöser → Editor öffnet sich; Snapshot des Layouts auf iPhone SE, 15, 15 Pro Max.
 
-### [ ] B3 · Codex · Wasserwaage
+### [x] B3 · Claude (übernommen, solange Codex pausiert) · Wasserwaage (Branch `claude/B3-wasserwaage`, Logik und Core Motion; Anzeige in CameraFeature bleibt bei Codex)
 - Core Motion, Neigung um die Blickachse, Glättung (Tiefpass), gelb > 1,5°, grün ≤ 1,5°, Haptik beim Einrasten (einmal).
 - **Prüfen:** Unit-Tests für Winkelberechnung und Schwelle mit Testdaten.
 
 ## Phase C – KI-Scan und Führung (Kern)
 
-### [ ] C1 · Claude · SceneAnalyzer (auf dem Gerät)
+### [x] C1 · Claude · SceneAnalyzer (auf dem Gerät) (Branch `claude/determined-hawking-q7rnn4`)
 - Eingabe: Einzelbild (CVPixelBuffer) + Sucher-Seitenverhältnis + verfügbarer Zoombereich.
 - Ablauf: Saliency + Objektheit + Horizont + Gesichter → Kandidaten-Ausschnitte (Drittelregel, Horizont auf Drittel, Motiv nicht am Rand) → Bewertung → bester Ausschnitt + Zoom.
 - Motivname aus `VNClassifyImageRequest` (Top-Labels → deutsche Wortliste, 2–4 Wörter) und Licht aus Helligkeit/Farbtemperatur → Lichttext aus fester Textliste.
 - Empfohlener Look aus Lichtart (z. B. warm/Abend → Abend-Look).
 - **Prüfen:** Unit-Tests mit 20 Testbildern in `Tests/Fixtures` (eigene oder lizenzfreie Fotos): Ausschnitt liegt innerhalb des Bildes, Seitenverhältnis stimmt, Laufzeit < 300 ms auf Simulator; Ergebnis-Tabelle im PR.
 
-### [ ] C2 · Claude · Führungslogik (Zustandsautomat) – Kern bereits in A2, hier: Richtungstexte, Auto-Zoom, Feinabstimmung auf echten Daten
+### [x] C2 · Claude · Führungslogik (Zustandsautomat) – Kern bereits in A2, hier: Richtungstexte, Auto-Zoom, Feinabstimmung auf echten Daten
+- Stand: in main (#8), von Codex geprüft. Offen bleibt die Feinabstimmung auf echten Fotos vom Gerät, zusammen mit E4, sobald die Kamera angeschlossen ist.
 - Zustände und Übergänge aus SCREENS.md S1; Eingaben: Tracking-Position des Zielrahmens, Neigung, aktueller Zoom.
 - Richtungstexte aus Abweichung (8 Richtungen), Treffer bei < 4 % Abweichung und ≤ 1,5° Neigung, Hysterese, damit „Bereit“ nicht flackert.
 - Auto-Zoom: Zielzoom schrittweise anfahren, sobald der Rahmen zentriert ist.
 - **Prüfen:** Unit-Tests für jeden Übergang und jede Richtung; Test „kein Flackern“ mit verrauschten Eingaben.
 
-### [ ] C3 · Codex · Tracking des Zielrahmens
+### [x] C3 · Claude (übernommen, solange Codex pausiert) · Tracking des Zielrahmens (Branch `claude/C3-tracking`)
 - `VNTrackObjectRequest` auf dem Videostrom, Ergebnis in Sucherkoordinaten, Glättung.
 - Neustart des Trackings bei Verlust; nach 1 s Verlust → Zustand `scanFailed`.
 - **Prüfen:** Test mit aufgezeichneter Videodatei als Attrappe (Rahmen bleibt auf Motiv, Abweichung < 5 %).
@@ -97,11 +98,11 @@ Frühere Aufgaben T1/T2 sind durch Phase 1–3 (ANALYSE.md, PRD.md, …) erledig
 - `EditState` → `CIImage` (Look-LUT mit Stärke, Anpassungen), Vorschau in Bildschirmgröße, Export in voller Größe.
 - **Prüfen:** Unit-Tests mit Referenzbild: Look „original“ ändert nichts; Stärke 0 = original; Export behält EXIF und Ausrichtung.
 
-### [ ] D2 · Claude + Designer · Looks erstellen
+### [x] D2 · Claude + Designer · Looks erstellen
 - 6 eigene Looks mit eigenen Namen (Anzahl wie Referenz: Original + 6 sichtbar) als `.cube`-Dateien, Lizenz klären.
 - **Prüfen:** Vorschau-Tafel mit 5 Testbildern pro Look im PR.
 
-### [ ] D3 · Codex · Rahmen und Bildunterschrift
+### [~] D3 · Claude (Logik, übernommen) / Codex (Zeichnen mit D1) · Rahmen und Bildunterschrift (Branch `claude/D3-rahmen`)
 - Stil White exakt nach DESIGN.md §5; Bildunterschrift aus `CaptureMetadata`, fehlende Werte weglassen.
 - Original = ohne Rahmen. Paper/Specs/Date erst nach Klärung.
 - **Prüfen:** Snapshot-Tests in 3 Bildgrößen; Unit-Test EXIF-Formatierung (z. B. 0.000125 → „1/8000s“).
@@ -121,7 +122,7 @@ Frühere Aufgaben T1/T2 sind durch Phase 1–3 (ANALYSE.md, PRD.md, …) erledig
 
 ### [ ] E1 · Codex · Onboarding und Berechtigungen (nach neuen Aufnahmen)
 ### [ ] E2 · Codex · Einstellungen inkl. Impressum/Datenschutz
-### [ ] E3 · Claude · Lokalisierung DE/EN, Texte prüfen
+### [~] E3 · Claude · Lokalisierung DE/EN, Texte prüfen (DE fertig in `GuideTexts` und `LookCatalog.germanNames`; EN wartet auf Entscheidung)
 ### [ ] E4 · Claude · Leistung messen (Instruments), Bericht in CHAT.md
 ### [ ] E5 · Codex · App-Store-Vorbereitung (Icons, Screenshots, Datenschutz-Angaben)
 

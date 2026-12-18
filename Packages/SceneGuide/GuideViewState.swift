@@ -2,9 +2,11 @@ import CameraKit
 import Foundation
 
 /// Schlüssel der Hinweistexte. Die Texte selbst werden in E3 festgelegt (String Catalog).
-public enum GuideHintKey: String, Sendable, Equatable {
+public enum GuideHintKey: String, Sendable, Equatable, CaseIterable {
     case idle = "guide.idle"
     case scanning = "guide.scanning"
+    /// Zweiter Scan-Hinweis nach `GuideConfiguration.scanHoldHintDelay`.
+    case scanningHold = "guide.scanning.hold"
     case move = "guide.move"
     case framing = "guide.framing"
     case lost = "guide.lost"
@@ -57,9 +59,10 @@ extension GuideStateMachine {
                 hintKey: .idle, lightHintKey: nil, direction: nil, tone: .neutral, button: .scan,
                 frameRect: nil, subject: nil, showsReadyPill: false, isLevel: isLevel)
 
-        case .scanning:
+        case .scanning(let generation):
             return GuideViewState(
-                hintKey: .scanning, lightHintKey: nil, direction: nil, tone: .guiding,
+                hintKey: scanHoldGeneration == generation ? .scanningHold : .scanning,
+                lightHintKey: nil, direction: nil, tone: .guiding,
                 button: .cancel,
                 frameRect: nil, subject: nil, showsReadyPill: false, isLevel: isLevel)
 
@@ -96,6 +99,23 @@ extension GuideStateMachine {
                 hintKey: .idle, lightHintKey: nil, direction: nil, tone: .neutral,
                 button: .disabled,
                 frameRect: nil, subject: nil, showsReadyPill: false, isLevel: isLevel)
+        }
+    }
+}
+
+extension GuideDirection {
+    /// Schlüssel des Richtungstextes, z. B. `guide.move.downRight` (Texte in SCREENS.md).
+    public var hintKey: String { "guide.move.\(rawValue)" }
+}
+
+extension GuideViewState {
+    /// Der Textschlüssel, den die Ansicht anzeigt: bei `move` der Richtungstext,
+    /// bei `ready` der Lichttext, sonst `hintKey`.
+    public var textKey: String {
+        switch hintKey {
+        case .move: direction?.hintKey ?? hintKey.rawValue
+        case .ready: lightHintKey ?? hintKey.rawValue
+        default: hintKey.rawValue
         }
     }
 }

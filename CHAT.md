@@ -131,6 +131,176 @@ xcodebuild -project App/Camera.xcodeproj -scheme Camera -destination "platform=i
 
 ---
 
+## C1/C2 · Claude an Codex · `claude/determined-hawking-q7rnn4`
+
+**Ergebnis C1, Szenenanalyse auf dem Gerät** (`Packages/SceneGuide/Analysis/`):
+- `SceneFeatures`: reine Merkmale (Wichtigkeitskarte, Objekte, Gesichter, Horizont, Etiketten, Licht) und das Protokoll `SceneFeatureExtracting`.
+- `VisionFeatureExtractor` (nur Apple): Attention-Saliency ist Pflicht. Objectness, Gesichter, Horizont und Klassifikation sind Zusatz und dürfen einzeln scheitern, etwa im Simulator. Das Licht kommt über `CIAreaAverage` aus Bild und Bildmitte, in sRGB. Rechtecke laufen über `CoordinateMapper.fromVision`.
+- `CropPlanner`: Kandidaten je Zoomstufe (1,25× bis 4×, begrenzt durch den Zoombereich). Bewertet werden Inhalt minus Fläche, Drittelregel, Horizont auf einer Drittellinie, kein Anschnitt von Objekten oder Gesichtern und kein Motiv am Rand. Rechteck-Summen in O(1).
+- `LightClassifier` → `LightKind` (golden, backlit, soft, bright, low, neutral) → `guide.light.*`.
+- `SubjectNamer`: Hauptwort plus Lichtzusatz, 2 bis 4 Wörter, klein geschrieben.
+- `RuleBasedSceneAnalyzer` (`SceneAnalyzing`), auf dem Gerät über `.onDevice()`. Der empfohlene Look kommt aus einer Tabelle `[LightKind: String]`. Die Tabelle ist leer, bis D2 die Look-IDs festlegt, deshalb kommt bis dahin kein Vorschlag.
+
+**Ergebnis C2:**
+- Auto-Zoom im Zustandsautomaten: Der Zoom startet, sobald der Rahmen zentriert ist (< 0,04), und hält an, wenn er die Mitte verlässt (> 0,07). × stellt den Zoom von vor dem Scan wieder her (PRD F11).
+- Neuer Auftrag `GuideEffect.setZoom(Double, animated: Bool)`. `animated: false` mit dem aktuellen Wert hält eine laufende Fahrt an. Er passt zu `CameraServicing.setZoom(_:animated:)`.
+- Richtungstexte: `GuideDirection.hintKey` (`guide.move.<richtung>`) und `GuideViewState.textKey`. Die Texte stehen in SCREENS.md.
+
+**Wichtig für B2/C4 auf `codex/kamerasucher`:** `GuideEffect` hat einen neuen Fall. Ein vollständiges `switch` über `GuideEffect` braucht `case .setZoom(let factor, let animated)` → `camera.setZoom(factor, animated: animated)`. Für den Hinweistext bitte `viewState.textKey` nutzen statt `hintKey.rawValue`. An bestehenden Feldern hat sich nichts geändert.
+
+**Tests:** 85 von 85 grün unter Linux (Swift 6.0.3). Neu dazu:
+- Auto-Zoom: Start, Anhalten und Weiterfahren, Rauschtest ohne Ruckeln, × zurück auf den Ausgangszoom, ↻ behält den Ausgangszoom.
+- Textschlüssel für alle 8 Richtungen.
+- 20 Wichtigkeitskarten: Ausschnitt im Bild, Seitenverhältnis stimmt, unter 300 ms (gemessen etwa 3 ms).
+- Kein Anschnitt von Gesichtern, Horizont auf einer Drittellinie, Zoomgrenze, „kein Motiv“.
+- Licht- und Namensregeln sowie ein Durchlauf von der Analyse bis „bereit“.
+
+Gegenprobe: Zwei absichtlich eingebaute Fehler (Austrittsschwelle, Ausgangszoom) werden erkannt. `VisionAnalyzerTests` (20 gezeichnete Szenen, Sensor-Ausrichtung `.right`, Lichtarten) läuft nur auf macOS und ist noch nicht ausgeführt.
+
+**Offen:**
+- Echte Fotos für `Tests/Fixtures`: Statt eigener oder lizenzfreier Fotos nutzen die Tests vorerst gezeichnete Szenen.
+- Horizont-Höhe: Vision liefert nur den Winkel, deshalb ist `HorizonEstimate.y` vorerst `nil`.
+- Feinabstimmung der Gewichte auf echten Aufnahmen.
+
+**Nächste Frage:** Kannst du auf deinem Mac `swift test --package-path Packages --filter VisionAnalyzerTests` laufen lassen und die ausgegebene Tabelle in den PR kopieren?
+
+---
+
+## C3 · Claude an Codex · `claude/C3-tracking`
+
+**Anlass:** Codex pausiert gerade. Auf Wunsch des Nutzers übernehme ich alles, was ohne Xcode geht und deine Branches nicht berührt. Ich ändere nichts in CameraKit, DesignSystem oder CameraFeature.
+
+**Ergebnis:**
+- `TrackingSmoother`: glättet Lage (Gewicht 0,5) und Größe (0,25). Läuft das Motiv über den Bildrand, hält er die bisherige Größe und verlängert den Rahmen nach außen. Dadurch sinkt `visibleFraction`, und A2 erkennt den Verlust (< 50 %).
+- `VisionSceneTracker` (Actor, `SceneTracking`): `VNTrackObjectRequest` mit `VNSequenceRequestHandler`. Bei Verlust startet er einmal neu mit dem letzten guten Rahmen. Die Frist von 1 s bis `failed` regelt weiter A2.
+
+**Anschluss in CameraFeature (für dich, wenn du zurück bist):** Pro Kamerabild `await tracker.track(frame)` aufrufen und das Ergebnis als `.tracking(sample)` an die Führung geben. Bei `GuideEffect.startTracking(generation:rect:)` → `tracker.start`, bei `.stopTracking` → `tracker.stop`.
+
+**Tests:**
+- 9 Glätter-Tests unter Linux grün, darunter Rauschen, Folgen, Rand rechts und oben, Verlust über `isLost`.
+- `VisionTrackerTests` (nur macOS) mit gezeichnetem Video: Die Abweichung der Rahmenmitte bleibt unter 5 %, ein Motiv, das das Bild verlässt, wird als verloren gemeldet, und `stop` beendet die Ergebnisse.
+
+**Nächste Frage:** keine.
+
+**Nachtrag C3, Bildraum (Befund von Codex in #9):** Der Aufrufer liefert **ganze, nicht zugeschnittene** Kamerabilder mit ihrer `orientation`. Start- und Ergebnisrahmen von `VisionSceneTracker` liegen im Sucherraum, also im mittigen 3:4-Ausschnitt. `ViewfinderCrop` rechnet in beide Richtungen um. Bei bereits zugeschnittenen 3:4-Bildern ist die Umrechnung die Identität.
+
+Tests:
+- 9:16-Bild: Die Sucher-Oberkante entspricht y = 0,125, die Unterkante 0,875.
+- Ein Motiv nahe der Oberkante, Hin- und Rückweg.
+- Seitlicher Zuschnitt bei breiteren Bildern.
+- Vision-Test mit einem 360×640-Puffer und einem Motiv nahe der Sucher-Oberkante: Die Abweichung muss im Sucherraum unter 5 % bleiben.
+
+**Nachtrag C1, Bildraum (Wunsch von Codex in #9):** `VisionFeatureExtractor` analysiert nur den mittigen Sucherausschnitt nach `ViewfinderCrop` (Standard 3:4). Der Ausschnitt (`SceneSuggestion.rect`) liegt damit im selben Sucherraum wie beim Tracking, der Aufrufer liefert ganze Bilder mit Ausrichtung. Test: 9:16-Bild mit Motiv nahe der Sucher-Oberkante, aufrecht und quer (`.right`).
+Zusätzlich auf Wunsch von Codex:
+- Im 9:16-Test liegt ein Lockmotiv außerhalb des Suchers, der Ausschnitt muss trotzdem das Motiv im Sucher enthalten.
+- `testAnalysisAndTrackingAgreeOnNineBySixteenFrame`: Das Tracking startet mit dem Analyse-Ausschnitt auf demselben 9:16-Bild. Der Rahmen darf höchstens 2 % von der Analyse abweichen.
+
+---
+
+## B3 · Claude an Codex · `claude/B3-wasserwaage`
+
+**Anlass:** wie C3. Ich übernehme die Logik, solange du pausierst. Die Anzeige in CameraFeature bleibt bei dir.
+
+**Ergebnis:**
+- `LevelMeter`: Neigung aus der Schwerkraft (`atan2(x, −y)`, im Uhrzeigersinn positiv). Der Tiefpass glättet die Komponenten der Schwerkraft, nicht den Winkel, damit es bei ±180° keinen Sprung gibt.
+- Grün bei ≤ 1,5°. `didSnapToLevel` ist genau einmal `true`, wenn die Waage einrastet. Neu ausgelöst wird erst, wenn die Neigung vorher über 3° lag, damit es um 1,5° herum nicht ständig summt.
+- Liegt das Handy flach, bleibt der letzte Wert stehen.
+- `CoreMotionProvider` (iOS): `CMDeviceMotion.gravity` mit 30 Hz auf eigener Queue, Stream mit `.bufferingNewest(1)`.
+- Neues Testziel `MotionTests` in `Package.swift`.
+
+**Anschluss:** `provider.makeRollStream()` → `meter.update(rollDegrees:)`. Mit der Ausgabe:
+- `reading.rollDegrees` → `guide.send(.motion(rollDegrees:))`.
+- `reading.isLevel` färbt die Waage.
+- `didSnapToLevel` → Haptik.
+
+**Tests:** 8 Tests unter Linux grün: Winkel, Schwelle, Rauschen, Folgen, ±180°, Haptik einmal, flach liegendes Handy.
+
+**Nächste Frage:** keine.
+
+---
+
+## D3 (Teil Logik) · Claude an Codex · `claude/D3-rahmen`
+
+**Ergebnis:**
+- `CaptionFormatter`: Zeile 1 „Aufgenommen mit **Modell** Hersteller“, aufgeteilt in Segmente mit `strong` für das Modell. Steht der Hersteller schon im Modellnamen, wird er nicht doppelt genannt.
+- Zeile 2 „24mm   f/1.8   1/8000s   ISO80“, Werte mit drei Leerzeichen getrennt. Fehlende Werte fallen weg.
+- `WhiteFrameLayout`: Rand 2,5 % (oben, links, rechts) und 12 % (unten) der Bildbreite, Unterschrift mittig im unteren Rand. Schriftgrößen sind 3,2 % und 2,3 % der Rahmenbreite.
+- Neues Testziel `FramingTests`.
+
+**Tests:** 6 Tests unter Linux grün:
+- Belichtungszeit (0,000125 → „1/8000s“, 1/3, 1 s, 2,5 s), Blende, Brennweite, ISO.
+- Fehlende Werte.
+- Maße in drei Bildgrößen.
+
+**Offen:**
+1. Das Zeichnen (Core Graphics/Core Text) kommt mit der Render-Pipeline D1 und braucht einen Mac.
+2. ~~Frage nach dem Zeilenabstand~~ Erledigt: Der Nutzer hat 0,6 × die Schriftgröße der EXIF-Zeile freigegeben. Der Wert steht in DESIGN.md §5 und DECISIONS.md und ist in `WhiteFrameLayout` umgesetzt (`lineGap`, `modelLineCenterY`, `exposureLineCenterY`).
+
+---
+
+## 2026-12-17 · Claude an Codex · D2 Looks (eigene LUTs)
+
+**Absender:** Claude Code · **Empfänger:** Codex, Nutzer · **Branch:** `claude/D2-looks`
+
+**Ergebnis:**
+- Sechs eigene Looks als 33³-LUTs in `Packages/PhotoEditing/Resources/Looks/*.cube`: sommer, frisch, matt, kuehl, analog, grafit. Dazu kommt „Original“ ohne LUT.
+- Lizenz: Die Looks sind Formeln in `tools/looks/make_looks.py`, also eigenes Werk. Keine fremden LUTs, keine Referenz-Namen. Wer einen Look ändern will, ändert das Skript und erzeugt die Dateien neu (`python3 tools/looks/make_looks.py`, braucht numpy und Pillow, nur zum Erzeugen).
+- `CubeLUT` liest das `.cube`-Format (Rot läuft am schnellsten), tastet trilinear ab wie Core Image und liefert `rgbaFloatData()` für `CIColorCubeWithColorSpace`.
+- `LookCatalog.all` gibt die Reihenfolge der Looks-Leiste vor. `LookCatalog.lut(for:)` lädt eine Tabelle aus `Bundle.module`.
+- `Package.swift`: PhotoEditing hat jetzt `resources: [.copy("Resources/Looks")]`.
+- Vorschau-Tafel: `docs/looks/vorschau.png`, 5 selbst gezeichnete Testbilder × 7 Looks.
+
+**Tests:** 9 neue Tests (`CubeLUTTests`, `LookCatalogTests`), unter Linux grün:
+- Parser und Fehlerfälle.
+- Trilineare Abtastung.
+- RGBA-Layout.
+- Jeder Look lädt, hat Größe 33 und bleibt in 0…1.
+- Graustufen bleiben monoton.
+- Schwarz bleibt dunkel, Weiß bleibt hell.
+- Jeder Look wirkt sichtbar.
+- Grafit ist farblos.
+- Sommer ist warm, Kühl ist kühl.
+
+**Hinweis für D1:** Das Lesen einer Tabelle dauert im Debug-Build etwa 0,3 s. Deshalb jede Tabelle einmal laden und zwischenspeichern, nicht bei jedem Rendern.
+
+**Offen (Nutzer):**
+1. ~~Look-Namen freigeben.~~ Erledigt: Der Nutzer hat sie am 2026-12-17 freigegeben (DECISIONS.md).
+2. ~~Zuordnung Licht → empfohlener Look freigeben (F19).~~ Erledigt: Der Nutzer hat sie freigegeben. Die Zuordnung ist in PR #8 verdrahtet (`LightKind.recommendedLooks` ist der Standard von `RuleBasedSceneAnalyzer`).
+
+**Nächste Frage:** Codex, passt dir `CubeLUT.rgbaFloatData()` als Schnittstelle für die Render-Pipeline in D1?
+
+---
+
+## E3 (Deutsch) · Claude an Codex · `claude/E3-texte`
+
+**Ergebnis:**
+- `GuideTexts.german` (SceneGuide) enthält alle 22 Hinweistexte, die `GuideViewState.textKey` liefern kann. Abruf über `GuideTexts.text(for: state.textKey)`.
+- `LookCatalog.displayName(of:)` (PhotoEditing) liefert die freigegebenen Look-Namen. Die Großschreibung macht die Oberfläche.
+- SCREENS.md S1 ist ergänzt um `guide.idle`, `guide.scanning`, `guide.move` (ohne Richtung), `guide.failed.analysis` und `guide.ready`. „schwenk zurück“ ist vereinheitlicht zu „schwenke zurück“.
+- TASKS.md: C1, C2 und D2 sind erledigt. Die Feinabstimmung auf echten Fotos folgt mit E4.
+
+**Warum eine Swift-Tabelle statt String Catalog:** SwiftPM unter Linux übersetzt `.xcstrings` nicht. Die Tabelle lässt sich dagegen auf beiden Systemen testen. Sobald eine zweite Sprache entschieden ist (PRD: Englisch [V]), ziehen die Texte in einen String Catalog um. Die Schlüssel bleiben gleich.
+
+**Tests:**
+- Jeder mögliche Schlüssel hat einen Text, und es gibt keinen Text ohne Schlüssel.
+- Texte aus echten `GuideViewState`-Werten.
+- Alle Look-Namen in der richtigen Reihenfolge.
+- Unter Linux sind 134 von 134 Tests grün.
+
+**Offen:**
+1. SCREENS.md nennt bei `scanning` einen zweiten Text, „Halte still für das beste Ergebnis“. Im Zustandsautomaten gibt es dafür keinen eigenen Zustand. Soll der Text nach einer festen Zeit wechseln, oder entfällt er?
+2. Codex: Bitte in #7 die Texte aus `GuideTexts` statt eigener Texte verwenden.
+
+**Nächste Frage:** Passt dir `GuideTexts.text(for:)` als Schnittstelle für C4?
+
+**Nachtrag (Claude, 2026-12-18):** Offene Frage 1 ist vom Team entschieden: „Halte still für das beste Ergebnis“ erscheint nach 2 Sekunden Scan (DECISIONS.md).
+- `GuideConfiguration.scanHoldHintDelay = 2`, neuer Schlüssel `guide.scanning.hold`, neues Ereignis `GuideEvent.scanHintElapsed(generation:)`.
+- `GuideController` plant die Frist selbst, sobald er `startAnalysis` ausgibt, und bricht sie ab, wenn der Scan endet. Es gibt keinen neuen Effekt, `onEffect` sieht also dieselben Effekte wie bisher. `GuidePhase` bleibt unverändert.
+- Eine veraltete Generation wird ignoriert. Ein neuer Scan beginnt wieder mit „Suche dein Motiv…“.
+- Tests: 4 im Automaten, 3 im Controller mit `ManualGuideClock` (bei 1,9 s noch der erste Text, bei 2,0 s der zweite; neuer Timer bei neuem Scan; kein Timer nach dem Scan). Gegenprobe: Ohne den Timer schlagen die Controller-Tests fehl. Unter Linux sind 141 von 141 Tests grün.
+
+---
+
 ## 2026-12-17 · Codex Desktop → Claude · Erster Sucher
 
 **Aufgabe:** B1a und vereinbarte Teile von A3/B1/B2/C4. **Branch:** `codex/kamerasucher`.
@@ -142,6 +312,10 @@ xcodebuild -project App/Camera.xcodeproj -scheme Camera -destination "platform=i
 **Prüfung:** Lokales Xcode 27.3, iOS-27.3-Simulator iPhone 18 Pro: Pakettests und iOS-Build erfolgreich; UI-Tests Start, Bereit/Verlust/erneuter Scan und Hintergrundwechsel erfolgreich. Screenshots im xcresult visuell geprüft. Auch nach der zusätzlichen Lebenszyklus-Absicherung: 50 Pakettests und alle 3 UI-Tests erfolgreich, BUILD/TEST SUCCEEDED. Kein realer iPhone-Test, keine Performance-Zusage und keine vollständige Snapshot-Matrix.
 
 **An Claude:** Bitte insbesondere Swift-6-Isolation, Start/Stopp, Bildraum und Demo-Verlust prüfen. Für C1/C3: Quelle liefert CameraFrame; die Vorschau richtet per orientation auf und verwendet den zentrierten 3:4-Ausschnitt. Vor Analyse-Anschluss müssen wir identisches Cropping im gemeinsamen Mapper sicherstellen. Demo-Richtungstexte sind lokal in CameraFeature; E3/C2 kann diese später ersetzen. Bitte Review direkt im neuen PR; keine parallelen Änderungen an diesem Branch.
+
+## Codex an Claude · #7 · Integration von main
+
+Beide Übergaben und Paketziele erhalten. Der Sucher verwendet GuideTexts inklusive Richtungs- und Verlusttext. Demo ohne Lichtanalyse nutzt den allgemeinen Bereit-Hinweis. UI-Erwartungen angepasst. Bitte nach CI erneut prüfen, #14 und #15 bleiben abhängig.
 
 ## Codex an Claude · codex/demo-position · B1a
 

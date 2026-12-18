@@ -31,6 +31,8 @@ public enum GuideEvent: Sendable, Equatable {
     case motion(rollDegrees: Double)
     case zoomChanged(Double)
     case lossTimeoutElapsed(token: Int)
+    /// Die Frist für den zweiten Scan-Hinweis ist abgelaufen (plant `GuideController`).
+    case scanHintElapsed(generation: Int)
     case shutterTapped
     case captureFinished
 }
@@ -43,6 +45,9 @@ public enum GuideEffect: Sendable, Equatable {
     case scheduleLossTimeout(token: Int, after: TimeInterval)
     case hapticSuccess
     case capturePhoto
+    /// Zoom einstellen. `animated: true` fährt weich an (DESIGN.md Auto-Zoom, ~1,0 s, easeInOut).
+    /// `animated: false` mit dem aktuellen Wert hält eine laufende Zoomfahrt an.
+    case setZoom(Double, animated: Bool)
 }
 
 /// Der Zustandsautomat der Bildführung. Reine Logik ohne Uhr, Kamera oder UI:
@@ -55,6 +60,12 @@ public struct GuideStateMachine: Sendable, Equatable {
 
     private var lastGeneration = 0
     private var lastTimeoutToken = 0
+    /// Zielzoom der laufenden Auto-Zoom-Fahrt; `nil`, wenn keine läuft.
+    private var autoZoomTarget: Double?
+    /// Zoom vor dem ersten Scan; × kehrt dorthin zurück (PRD F11).
+    private var manualZoom: Double?
+    /// Generation des Scans, für den „Halte still …“ schon gilt.
+    private(set) var scanHoldGeneration: Int?
 
     public init(configuration: GuideConfiguration = GuideConfiguration(), zoom: Double = 1) {
         self.configuration = configuration
@@ -72,7 +83,15 @@ public struct GuideStateMachine: Sendable, Equatable {
             case .scanning, .guiding, .ready, .lost, .failed:
                 let wasTracking = isTracking
                 phase = .idle
-                return wasTracking ? [.stopTracking] : []
+                var effects: [GuideEffect] = wasTracking ? [.stopTracking] : []
+                if let manual = manualZoom, abs(zoom / manual - 1) > 0.01 {
+                    autoZoomTarget = nil
+                    effects.append(.setZoom(manual, animated: true))
+                } else {
+                    effects += stopAutoZoom()
+                }
+                manualZoom = nil
+                return effects
             case .idle, .capturing:
                 return []
             }
@@ -112,15 +131,22 @@ public struct GuideStateMachine: Sendable, Equatable {
             updateTarget { $0.rect = $0.rect.scaledAroundViewfinderCenter(by: factor) }
             return evaluateReadiness()
 
+        case .scanHintElapsed(let generation):
+            guard case .scanning(let current) = phase, current == generation else { return [] }
+            scanHoldGeneration = generation
+            return []
+
         case .lossTimeoutElapsed(let token):
             guard case .lost(let target, let current) = phase, current == token else { return [] }
             phase = .failed(generation: target.generation, reason: .subjectLost)
-            return [.stopTracking]
+            return [.stopTracking] + stopAutoZoom()
 
         case .shutterTapped:
             guard phase != .capturing else { return [] }
             let wasTracking = isTracking
             phase = .capturing
+            autoZoomTarget = nil
+            manualZoom = nil
             return (wasTracking ? [.stopTracking] : []) + [.capturePhoto]
 
         case .captureFinished:
@@ -142,9 +168,12 @@ public struct GuideStateMachine: Sendable, Equatable {
     private mutating func startScan() -> [GuideEffect] {
         guard phase != .capturing else { return [] }
         let wasTracking = isTracking
+        if manualZoom == nil { manualZoom = zoom }
+        let held = stopAutoZoom()
         lastGeneration += 1
         phase = .scanning(generation: lastGeneration)
-        return (wasTracking ? [.stopTracking] : []) + [.startAnalysis(generation: lastGeneration)]
+        return (wasTracking ? [.stopTracking] : []) + held
+            + [.startAnalysis(generation: lastGeneration)]
     }
 
     private mutating func handleTracking(_ sample: TrackingSample) -> [GuideEffect] {
@@ -158,7 +187,7 @@ public struct GuideStateMachine: Sendable, Equatable {
                 phase = .lost(target, timeoutToken: lastTimeoutToken)
                 return [
                     .scheduleLossTimeout(token: lastTimeoutToken, after: configuration.lossTimeout)
-                ]
+                ] + stopAutoZoom()
             default:
                 return []
             }
@@ -196,19 +225,47 @@ public struct GuideStateMachine: Sendable, Equatable {
         }
     }
 
-    /// Wechselt zwischen Führung und „bereit“ mit Hysterese.
+    /// Wechselt zwischen Führung und „bereit“ mit Hysterese, danach Auto-Zoom.
     private mutating func evaluateReadiness() -> [GuideEffect] {
         switch phase {
         case .guiding(let target):
-            guard meetsEntryConditions(target) else { return [] }
+            guard meetsEntryConditions(target) else { return evaluateAutoZoom() }
             phase = .ready(target)
             return [.hapticSuccess]
         case .ready(let target):
             if violatesExitConditions(target) { phase = .guiding(target) }
-            return []
+            return evaluateAutoZoom()
         default:
             return []
         }
+    }
+
+    // MARK: - Auto-Zoom (C2)
+
+    /// Fährt den Zielzoom an, sobald der Rahmen zentriert ist, und hält an, wenn er die Mitte
+    /// wieder verlässt. Ein- und Austritt nutzen dieselbe Hysterese wie „bereit“
+    /// (< `readyCenterTolerance` / > `exitCenterTolerance`), damit der Zoom nicht ruckelt.
+    private mutating func evaluateAutoZoom() -> [GuideEffect] {
+        guard case .guiding(let target) = phase else { return [] }
+        let offset = centerOffset(of: target)
+        if autoZoomTarget == nil {
+            guard offset < configuration.readyCenterTolerance,
+                zoomDeviation(of: target) > configuration.readyZoomTolerance + 1e-9
+            else { return [] }
+            autoZoomTarget = target.desiredZoom
+            return [.setZoom(target.desiredZoom, animated: true)]
+        }
+        return offset > configuration.exitCenterTolerance ? stopAutoZoom() : []
+    }
+
+    /// Beendet die Auto-Zoom-Fahrt. Ist das Ziel noch nicht erreicht, wird angehalten.
+    private mutating func stopAutoZoom() -> [GuideEffect] {
+        guard let target = autoZoomTarget else { return [] }
+        autoZoomTarget = nil
+        guard target > 0, abs(zoom / target - 1) > configuration.readyZoomTolerance + 1e-9 else {
+            return []
+        }
+        return [.setZoom(zoom, animated: false)]
     }
 
     public func centerOffset(of target: SceneTarget) -> Double {
