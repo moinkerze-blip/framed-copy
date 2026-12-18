@@ -85,7 +85,7 @@ final class CameraViewModel {
                 image = rendered
                 status = .running
                 timestamp = frame.timestamp
-                if isDemo { advanceDemo() }
+                if isDemo, let position = frame.playbackTime { advanceDemo(at: position) }
             }
             if !Task.isCancelled { status = .failed }
         } catch { status = .failed }
@@ -107,15 +107,15 @@ final class CameraViewModel {
         }
     }
 
-    private func advanceDemo() {
+    private func advanceDemo(at position: Double) {
         guard let generation = guide.phase.generation else { return }
         if case .scanning = guide.phase {
             guard let scanStart, timestamp - scanStart >= 0.4 else { return }
-            if let suggestion = DemoScene.suggestion(at: timestamp) {
+            if let suggestion = DemoScene.suggestion(at: position) {
                 guide.send(.analysisFinished(generation: generation, suggestion))
             } else { guide.send(.analysisFailed(generation: generation)) }
         } else {
-            let rect = DemoScene.rect(at: timestamp)
+            let rect = DemoScene.rect(at: position)
             guide.send(.tracking(TrackingSample(generation: generation, rect: rect,
                                                confidence: rect == nil ? 0 : 1, timestamp: timestamp)))
         }
