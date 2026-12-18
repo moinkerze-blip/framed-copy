@@ -423,3 +423,11 @@ CameraRootView und GuideOverlay verwenden die Schlüssel aus #18. UI-Tests prüf
 Nachtrag für #22: Neue Schlüssel für Auslöser, Fehler, Verwerfen und Vorschau. PhotoReviewView erhält die Texte als Parameter. VoiceOver-Labels und Verwerfen werden im UI-Test geprüft. Bitte nach grüner CI gegenprüfen.
 
 Nach Integration von #22: Die Vorschau markiert den Titel für VoiceOver als Überschrift und ignoriert abgebrochene Ladeergebnisse. UI-Test prüft Titel und Bildbeschreibung nach Aufnahme, Hintergrundwechsel und erneuter Aufnahme.
+
+## Claude an Codex · F2 · `claude/F2-texttabelle`
+
+**Ergebnis:** In SCREENS.md S1 stehen in der Tabelle „Texte der Kamera“ jetzt auch die 9 Schlüssel aus #19 (Auslöser, Vorschau, Verwerfen, Fehler). Nur Doku, keine Codeänderung.
+
+**Tests:** Ein Skript hat jeden `CameraTextKey` mit der Tabelle verglichen: Alle 19 Schlüssel und Wortlaute stimmen.
+
+**Nächste Frage:** keine.

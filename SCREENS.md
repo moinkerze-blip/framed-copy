@@ -89,6 +89,15 @@ Den Schlüssel liefert `GuideViewState.textKey`. Die Richtung zeigt vom Sucher z
 | `camera.scan.accessibility` | „Szene scannen“ | VoiceOver-Name des ✦-Knopfs |
 | `camera.cancel.accessibility` | „Scan abbrechen“ | VoiceOver-Name des ×-Knopfs |
 | `camera.subjectFallback` | „Motiv“ | Bereit-Pille ohne Motivnamen |
+| `camera.shutterAction` | „Foto aufnehmen“ | VoiceOver-Name des Auslösers |
+| `camera.captureFailed` | „Die Aufnahme ist fehlgeschlagen. Bitte versuche es erneut.“ | Fehler beim Auslösen |
+| `camera.reviewTitle` | „Deine Aufnahme“ | Titel der Fotovorschau |
+| `camera.photoLabel` | „Aufgenommenes Foto“ | VoiceOver-Beschreibung des Fotos in der Vorschau |
+| `camera.loadingPhoto` | „Foto wird geladen…“ | Vorschau lädt |
+| `camera.previewFailed` | „Die Vorschau konnte nicht geladen werden.“ | Vorschau nicht ladbar, mit „Erneut versuchen“ (`camera.retry`) |
+| `camera.discard` | „Verwerfen“ | Knopf in der Vorschau |
+| `camera.discarding` | „Wird verworfen…“ | Knopf während des Verwerfens |
+| `camera.discardFailed` | „Die Aufnahme konnte nicht verworfen werden. Bitte versuche es erneut.“ | Fehler beim Verwerfen |
 
 Die Bereit-Pille lautet „‹Motivname› · Bereit“ (`GuideTexts.readyPill(subject:)`, „Bereit“ aus `guide.ready`).
 
