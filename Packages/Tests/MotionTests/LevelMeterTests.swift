@@ -83,4 +83,40 @@ final class LevelMeterTests: XCTestCase {
         let reading = meter.update(rollDegrees: 8)
         XCTAssertEqual(meter.update(gravityX: 0.05, gravityY: 0.0), reading)
     }
+
+    /// Weg über den Provider: Schwerkraft → `LevelMeter.sample` → Strom → `update(rollDegrees:)`.
+    /// Liegt das Handy danach flach, darf weder ein neuer Wert noch Haptik entstehen.
+    func testProviderPathSkipsFlatPhone() async {
+        let tilt = 8 * Double.pi / 180
+        let gravity: [(x: Double, y: Double)] = [
+            (sin(tilt), -cos(tilt)),  // gültige Schräglage, 8°
+            (0.01, -0.02),  // flach
+            (0.0, 0.0),  // flach
+            (-0.03, 0.01),  // flach
+        ]
+        let samples = gravity.enumerated().compactMap { index, g in
+            LevelMeter.sample(gravityX: g.x, gravityY: g.y, timestamp: Double(index))
+        }
+        XCTAssertEqual(samples.count, 1)
+        XCTAssertEqual(samples.first?.rollDegrees ?? 0, 8, accuracy: 1e-9)
+
+        var meter = LevelMeter(smoothing: 1)
+        var readings: [LevelReading] = []
+        for await sample in FakeMotionProvider(samples: samples).makeRollStream() {
+            if let reading = meter.update(rollDegrees: sample.rollDegrees) {
+                readings.append(reading)
+            }
+        }
+        XCTAssertEqual(readings.count, 1)
+        XCTAssertEqual(meter.last?.rollDegrees ?? 0, 8, accuracy: 1e-9)
+        XCTAssertEqual(meter.last?.isLevel, false)
+        XCTAssertFalse(readings.contains { $0.didSnapToLevel })
+    }
+
+    func testSampleThresholdMatchesMeter() {
+        XCTAssertNil(LevelMeter.sample(gravityX: 0.1, gravityY: -0.1, timestamp: 0))
+        XCTAssertNotNil(LevelMeter.sample(gravityX: 0, gravityY: -0.2, timestamp: 0))
+        XCTAssertEqual(
+            LevelMeter().minimumInPlaneGravity, LevelMeter.defaultMinimumInPlaneGravity)
+    }
 }

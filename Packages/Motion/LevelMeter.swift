@@ -30,9 +30,12 @@ public struct LevelMeter: Sendable, Equatable {
     private var hapticArmed = true
     public private(set) var last: LevelReading?
 
+    /// Unter diesem Anteil der Schwerkraft in der Bildebene liegt das Handy zu flach.
+    public static let defaultMinimumInPlaneGravity = 0.2
+
     public init(
         levelTolerance: Double = 1.5, rearmTolerance: Double = 3, smoothing: Double = 0.2,
-        minimumInPlaneGravity: Double = 0.2
+        minimumInPlaneGravity: Double = LevelMeter.defaultMinimumInPlaneGravity
     ) {
         self.levelTolerance = levelTolerance
         self.rearmTolerance = rearmTolerance
@@ -46,7 +49,20 @@ public struct LevelMeter: Sendable, Equatable {
         atan2(x, -y) * 180 / .pi
     }
 
-    /// Nimmt eine Neigung auf, z. B. aus `MotionProviding.makeRollStream()`.
+    /// Messwert für den Neigungsstrom aus der Schwerkraft. `nil`, wenn das Handy zu flach liegt:
+    /// Nach `atan2` wäre diese Information verloren, deshalb wird hier vorher gefiltert.
+    /// `CoreMotionProvider` gibt für `nil` nichts weiter, die Waage behält ihren letzten Wert.
+    public static func sample(
+        gravityX x: Double, gravityY y: Double, timestamp: TimeInterval,
+        minimumInPlaneGravity: Double = LevelMeter.defaultMinimumInPlaneGravity
+    ) -> MotionSample? {
+        guard hypot(x, y) >= minimumInPlaneGravity else { return nil }
+        return MotionSample(
+            rollDegrees: rollDegrees(gravityX: x, gravityY: y), timestamp: timestamp)
+    }
+
+    /// Nimmt eine Neigung auf, z. B. aus `MotionProviding.makeRollStream()`. Der Strom enthält
+    /// keine Werte bei flach liegendem Handy (siehe `sample(gravityX:gravityY:timestamp:)`).
     public mutating func update(rollDegrees: Double) -> LevelReading? {
         let radians = rollDegrees * .pi / 180
         return update(gravityX: sin(radians), gravityY: -cos(radians))

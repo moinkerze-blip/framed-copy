@@ -34,12 +34,13 @@
             }
             manager.deviceMotionUpdateInterval = 1 / rate
             manager.startDeviceMotionUpdates(to: queue) { motion, _ in
-                guard let motion else { return }
-                continuation.yield(
-                    MotionSample(
-                        rollDegrees: LevelMeter.rollDegrees(
-                            gravityX: motion.gravity.x, gravityY: motion.gravity.y),
-                        timestamp: motion.timestamp))
+                // Liegt das Handy flach, kommt kein Wert: Die Waage behält den letzten.
+                guard let motion,
+                    let sample = LevelMeter.sample(
+                        gravityX: motion.gravity.x, gravityY: motion.gravity.y,
+                        timestamp: motion.timestamp)
+                else { return }
+                continuation.yield(sample)
             }
             continuation.onTermination = { [self] _ in self.manager.stopDeviceMotionUpdates() }
             return stream
