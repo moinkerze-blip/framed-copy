@@ -7,6 +7,7 @@ public enum GuideTexts {
     public static let german: [String: String] = [
         "guide.idle": "Tippe ✦, um eine Szene zu scannen",
         "guide.scanning": "Suche dein Motiv…",
+        "guide.scanning.hold": "Halte still für das beste Ergebnis",
         "guide.move": "Schwenke zum Rahmen",
         "guide.move.up": "Schwenke nach oben",
         "guide.move.down": "Schwenke nach unten",

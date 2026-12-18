@@ -31,6 +31,8 @@ public enum GuideEvent: Sendable, Equatable {
     case motion(rollDegrees: Double)
     case zoomChanged(Double)
     case lossTimeoutElapsed(token: Int)
+    /// Die Frist für den zweiten Scan-Hinweis ist abgelaufen (plant `GuideController`).
+    case scanHintElapsed(generation: Int)
     case shutterTapped
     case captureFinished
 }
@@ -62,6 +64,8 @@ public struct GuideStateMachine: Sendable, Equatable {
     private var autoZoomTarget: Double?
     /// Zoom vor dem ersten Scan; × kehrt dorthin zurück (PRD F11).
     private var manualZoom: Double?
+    /// Generation des Scans, für den „Halte still …“ schon gilt.
+    private(set) var scanHoldGeneration: Int?
 
     public init(configuration: GuideConfiguration = GuideConfiguration(), zoom: Double = 1) {
         self.configuration = configuration
@@ -126,6 +130,11 @@ public struct GuideStateMachine: Sendable, Equatable {
             zoom = newZoom
             updateTarget { $0.rect = $0.rect.scaledAroundViewfinderCenter(by: factor) }
             return evaluateReadiness()
+
+        case .scanHintElapsed(let generation):
+            guard case .scanning(let current) = phase, current == generation else { return [] }
+            scanHoldGeneration = generation
+            return []
 
         case .lossTimeoutElapsed(let token):
             guard case .lost(let target, let current) = phase, current == token else { return [] }

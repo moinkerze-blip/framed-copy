@@ -337,11 +337,87 @@ final class GuideStateMachineTests: XCTestCase {
         XCTAssertEqual(norm.x, 0.5, accuracy: 1e-12)
         XCTAssertEqual(norm.y, 0.25, accuracy: 1e-12)
     }
+
+    // MARK: Zweiter Scan-Hinweis (SCREENS.md S1, Freigabe 2026-12-18)
+
+    func testScanHintSwitchesToHoldStill() {
+        var machine = GuideStateMachine()
+        _ = machine.send(.scanTapped)
+        XCTAssertEqual(machine.viewState.hintKey, .scanning)
+        XCTAssertEqual(machine.send(.scanHintElapsed(generation: 1)), [])
+        XCTAssertEqual(machine.viewState.hintKey, .scanningHold)
+        XCTAssertEqual(machine.viewState.button, .cancel)
+    }
+
+    func testStaleScanHintIsIgnored() {
+        var machine = GuideStateMachine()
+        _ = machine.send(.scanTapped)
+        _ = machine.send(.cancelTapped)
+        _ = machine.send(.scanTapped)  // Generation 2
+        _ = machine.send(.scanHintElapsed(generation: 1))
+        XCTAssertEqual(machine.viewState.hintKey, .scanning)
+    }
+
+    func testRescanStartsWithFirstHintAgain() {
+        var machine = GuideStateMachine()
+        _ = machine.send(.scanTapped)
+        _ = machine.send(.scanHintElapsed(generation: 1))
+        _ = machine.send(.analysisFailed(generation: 1))
+        _ = machine.send(.scanTapped)
+        XCTAssertEqual(machine.viewState.hintKey, .scanning)
+    }
+
+    func testScanHintAfterAnalysisHasNoEffect() {
+        var machine = GuideStateMachine()
+        _ = machine.send(.scanTapped)
+        _ = machine.send(.analysisFinished(generation: 1, suggestion(at: rect(0.5, 0.5))))
+        let before = machine.phase
+        _ = machine.send(.scanHintElapsed(generation: 1))
+        XCTAssertEqual(machine.phase, before)
+        XCTAssertNotEqual(machine.viewState.hintKey, .scanningHold)
+    }
 }
 
 // MARK: - Controller mit Testuhr
 
 final class GuideControllerTests: XCTestCase {
+
+    @MainActor
+    func testScanHintAppearsAfterTwoSeconds() async {
+        let clock = ManualGuideClock()
+        let controller = GuideController(clock: clock)
+        controller.send(.scanTapped)
+        XCTAssertEqual(clock.pendingCount, 1, "Nur die Frist für den zweiten Hinweis")
+        clock.advance(by: 1.9)
+        XCTAssertEqual(controller.viewState.hintKey, .scanning)
+        clock.advance(by: 0.1)
+        XCTAssertEqual(controller.viewState.hintKey, .scanningHold)
+        controller.send(.analysisFinished(generation: 1, suggestion(at: rect(0.5, 0.5))))
+        XCTAssertNotEqual(controller.viewState.hintKey, .scanningHold)
+    }
+
+    @MainActor
+    func testScanHintTimerEndsWithScan() async {
+        let clock = ManualGuideClock()
+        let controller = GuideController(clock: clock)
+        controller.send(.scanTapped)
+        controller.send(.analysisFinished(generation: 1, suggestion(at: rect(0.5, 0.5))))
+        XCTAssertEqual(clock.pendingCount, 0, "Kein Hinweis-Timer nach dem Scan")
+    }
+
+    @MainActor
+    func testScanHintTimerRestartsOnRescan() async {
+        let clock = ManualGuideClock()
+        let controller = GuideController(clock: clock)
+        controller.send(.scanTapped)
+        clock.advance(by: 1.5)
+        controller.send(.cancelTapped)
+        controller.send(.scanTapped)
+        clock.advance(by: 1.0)  // 2,5 s seit dem ersten, 1,0 s seit dem zweiten Scan
+        XCTAssertEqual(controller.viewState.hintKey, .scanning)
+        clock.advance(by: 1.0)
+        XCTAssertEqual(controller.viewState.hintKey, .scanningHold)
+    }
     /// Der abgestimmte Ablauf aus PR #2, Schritt für Schritt.
     @MainActor
     func testAgreedScenario() async {
