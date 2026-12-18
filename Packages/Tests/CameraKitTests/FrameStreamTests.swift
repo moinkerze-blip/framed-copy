@@ -31,21 +31,37 @@ final class FrameStreamTests: XCTestCase, @unchecked Sendable {
         let stream = camera.makeFrameStream()
         try await camera.start()
         var previous = -1.0, count = 0
+        var lastPosition = -1.0
+        var looped = false
         for await frame in stream {
             XCTAssertGreaterThan(frame.timestamp, previous)
             XCTAssertEqual(frame.orientation, .up)
             XCTAssertEqual(frame.pixelBuffer.width * 4, frame.pixelBuffer.height * 3)
+            let position = try XCTUnwrap(frame.playbackTime)
+            if position < lastPosition { looped = true }
+            lastPosition = position
             previous = frame.timestamp
             count += 1
-            if previous > 12.1 { break }
+            if looped || previous > 14 { break }
         }
         await camera.stop()
+        XCTAssertTrue(looped)
         XCTAssertGreaterThan(count, 100)
+        // Restart well inside the clip so session time cannot stand in for playback time.
+        let restartBase = previous
+        let midStream = camera.makeFrameStream()
+        try await camera.start()
+        for await frame in midStream {
+            previous = frame.timestamp
+            if frame.timestamp - restartBase >= 1 { break }
+        }
+        await camera.stop()
         let restartStream = camera.makeFrameStream()
         try await camera.start()
         var iterator = restartStream.makeAsyncIterator()
         let next = await iterator.next()
         XCTAssertGreaterThan(try XCTUnwrap(next).timestamp, previous)
+        XCTAssertLessThan(try XCTUnwrap(next?.playbackTime), 0.5)
         await camera.stop()
     }
 

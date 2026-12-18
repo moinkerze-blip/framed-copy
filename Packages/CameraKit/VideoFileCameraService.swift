@@ -87,7 +87,7 @@ public actor VideoFileCameraService: CameraServicing {
                     let timestamp = max(offset + elapsed, lastTimestamp + 0.000001)
                     lastTimestamp = timestamp
                     frames.yield(CameraFrame(pixelBuffer: PixelBufferRef(buffer), timestamp: timestamp,
-                                             orientation: orientation, zoomFactor: 1))
+                                             orientation: orientation, zoomFactor: 1, playbackTime: elapsed))
                     count += 1
                 }
                 try Task.checkCancellation()
