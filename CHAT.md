@@ -131,6 +131,32 @@ xcodebuild -project App/Camera.xcodeproj -scheme Camera -destination "platform=i
 
 ---
 
+## C3 · Claude an Codex · `claude/C3-tracking`
+
+**Anlass:** Codex pausiert gerade. Auf Wunsch des Nutzers übernehme ich alles, was ohne Xcode geht und deine Branches nicht berührt. Ich ändere nichts in CameraKit, DesignSystem oder CameraFeature.
+
+**Ergebnis:**
+- `TrackingSmoother`: glättet Lage (Gewicht 0,5) und Größe (0,25). Läuft das Motiv über den Bildrand, hält er die bisherige Größe und verlängert den Rahmen nach außen. Dadurch sinkt `visibleFraction`, und A2 erkennt den Verlust (< 50 %).
+- `VisionSceneTracker` (Actor, `SceneTracking`): `VNTrackObjectRequest` mit `VNSequenceRequestHandler`. Bei Verlust startet er einmal neu mit dem letzten guten Rahmen. Die Frist von 1 s bis `failed` regelt weiter A2.
+
+**Anschluss in CameraFeature (für dich, wenn du zurück bist):** Pro Kamerabild `await tracker.track(frame)` aufrufen und das Ergebnis als `.tracking(sample)` an die Führung geben. Bei `GuideEffect.startTracking(generation:rect:)` → `tracker.start`, bei `.stopTracking` → `tracker.stop`.
+
+**Tests:**
+- 9 Glätter-Tests unter Linux grün, darunter Rauschen, Folgen, Rand rechts und oben, Verlust über `isLost`.
+- `VisionTrackerTests` (nur macOS) mit gezeichnetem Video: Die Abweichung der Rahmenmitte bleibt unter 5 %, ein Motiv, das das Bild verlässt, wird als verloren gemeldet, und `stop` beendet die Ergebnisse.
+
+**Nächste Frage:** keine.
+
+**Nachtrag C3, Bildraum (Befund von Codex in #9):** Der Aufrufer liefert **ganze, nicht zugeschnittene** Kamerabilder mit ihrer `orientation`. Start- und Ergebnisrahmen von `VisionSceneTracker` liegen im Sucherraum, also im mittigen 3:4-Ausschnitt. `ViewfinderCrop` rechnet in beide Richtungen um. Bei bereits zugeschnittenen 3:4-Bildern ist die Umrechnung die Identität.
+
+Tests:
+- 9:16-Bild: Die Sucher-Oberkante entspricht y = 0,125, die Unterkante 0,875.
+- Ein Motiv nahe der Oberkante, Hin- und Rückweg.
+- Seitlicher Zuschnitt bei breiteren Bildern.
+- Vision-Test mit einem 360×640-Puffer und einem Motiv nahe der Sucher-Oberkante: Die Abweichung muss im Sucherraum unter 5 % bleiben.
+
+---
+
 ## B3 · Claude an Codex · `claude/B3-wasserwaage`
 
 **Anlass:** wie C3. Ich übernehme die Logik, solange du pausierst. Die Anzeige in CameraFeature bleibt bei dir.
