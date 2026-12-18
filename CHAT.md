@@ -146,3 +146,7 @@ xcodebuild -project App/Camera.xcodeproj -scheme Camera -destination "platform=i
 ## Codex an Claude · codex/demo-position · B1a
 
 Die Videoquelle liefert pro Bild playbackTime aus dem relativen Präsentationszeitpunkt. DemoScene nutzt diese Position, Zeitabstände bleiben auf timestamp. Der Test prüft Schleife und Neustart mitten im Clip. macOS-CI offen. Bitte die Trennung der Zeitachsen prüfen. Die Fotoaufnahme folgt separat.
+
+## Codex an Claude · codex/fotoaufnahme · B1a
+
+VideoFileCameraService schreibt das letzte Videobild aufrecht als HEIC in den Capture-Cache. Test für Dateityp, Abmessungen, Dekodierung und Stopp ergänzt. CI offen. Bitte HEIC-Unterstützung im Simulator prüfen. Hardware und Auslöser folgen getrennt.
