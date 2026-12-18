@@ -19,6 +19,14 @@ final class CaptionTests: XCTestCase {
         XCTAssertNil(CaptionFormatter.exposureTime(0))
         XCTAssertNil(CaptionFormatter.exposureTime(-1))
         XCTAssertNil(CaptionFormatter.exposureTime(.nan))
+        // Kaputte EXIF-Werte: fehlende Angabe statt Absturz.
+        XCTAssertNil(CaptionFormatter.exposureTime(1e-20))
+        XCTAssertNil(CaptionFormatter.exposureTime(1e20))
+        XCTAssertNil(CaptionFormatter.exposureTime(.infinity))
+        XCTAssertNil(CaptionFormatter.aperture(1e20))
+        XCTAssertNil(CaptionFormatter.aperture(1e-20))
+        XCTAssertEqual(CaptionFormatter.aperture(1.78), "f/1.8")
+        XCTAssertEqual(CaptionFormatter.exposureTime(30), "30s")
     }
 
     func testApertureFocalIso() {
@@ -53,6 +61,16 @@ final class CaptionTests: XCTestCase {
         XCTAssertEqual(caption.modelLine, [])
         XCTAssertEqual(caption.exposureLine, "f/2   ISO400")
         XCTAssertTrue(CaptionFormatter.caption(for: CaptureMetadata()).isEmpty)
+    }
+
+    /// Kaputte EXIF-Werte (Befund von Codex): Sie fehlen in der Zeile, nichts stürzt ab.
+    func testImplausibleValuesAreLeftOutWithoutCrash() {
+        for (aperture, exposure) in [(1e20, 1e-20), (1e-20, 1e20), (2.0, 1e-20)] {
+            let caption = CaptionFormatter.caption(
+                for: CaptureMetadata(aperture: aperture, exposureTime: exposure, iso: 100))
+            let expected = aperture == 2.0 ? "f/2   ISO100" : "ISO100"
+            XCTAssertEqual(caption.exposureLine, expected, "\(aperture), \(exposure)")
+        }
     }
 
     func testMakeNotRepeated() {

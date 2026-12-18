@@ -72,30 +72,25 @@ public enum CaptionFormatter {
         millimeters > 0 ? "\(millimeters)mm" : nil
     }
 
+    /// Plausible Werte. Alles außerhalb gilt als fehlende Angabe (kein Absturz bei kaputtem EXIF).
+    public static let apertureRange: ClosedRange<Double> = 0.5...128
+    public static let exposureRange: ClosedRange<Double> = 1e-6...3600
+
     /// 1.8 → „f/1.8“, 2.0 → „f/2“, 1.78 → „f/1.8“.
     public static func aperture(_ value: Double) -> String? {
-        guard value.isFinite, value > 0 else { return nil }
-        let rounded = (value * 10).rounded() / 10
-        let text =
-            rounded == rounded.rounded()
-            ? String(Int(rounded))
-            : String(format: "%.1f", locale: Locale(identifier: "en_US_POSIX"), rounded)
-        return "f/" + text
+        guard value.isFinite, apertureRange.contains(value) else { return nil }
+        return oneDecimal((value * 10).rounded() / 10).map { "f/" + $0 }
     }
 
     /// 0.000125 → „1/8000s“, 0.5 → „1/2s“, 0.8 → „0.8s“, 1 → „1s“, 2.5 → „2.5s“.
     public static func exposureTime(_ seconds: Double) -> String? {
-        guard seconds.isFinite, seconds > 0 else { return nil }
+        guard seconds.isFinite, exposureRange.contains(seconds) else { return nil }
         if seconds >= 1 {
-            let rounded = (seconds * 10).rounded() / 10
-            let text =
-                rounded == rounded.rounded()
-                ? String(Int(rounded))
-                : String(format: "%.1f", locale: Locale(identifier: "en_US_POSIX"), rounded)
-            return text + "s"
+            return oneDecimal((seconds * 10).rounded() / 10).map { $0 + "s" }
         }
         // Bruch nur, wenn er die Zeit gut trifft; sonst z. B. 0,8 s → „0.8s“ statt „1/1s“.
-        let denominator = max(1, Int((1 / seconds).rounded()))
+        guard let rounded = Int(exactly: (1 / seconds).rounded()) else { return nil }
+        let denominator = max(1, rounded)
         let fraction = 1 / Double(denominator)
         if denominator > 1, abs(fraction - seconds) / seconds <= 0.05 {
             return "1/\(denominator)s"
@@ -109,6 +104,15 @@ public enum CaptionFormatter {
     /// 80 → „ISO80“.
     public static func iso(_ value: Int) -> String? {
         value > 0 ? "ISO\(value)" : nil
+    }
+
+    /// Ganze Zahlen ohne Nachkommastelle, sonst eine Stelle. `nil`, wenn nicht darstellbar.
+    private static func oneDecimal(_ value: Double) -> String? {
+        guard value.isFinite else { return nil }
+        if value == value.rounded() {
+            return Int(exactly: value).map(String.init)
+        }
+        return String(format: "%.1f", locale: Locale(identifier: "en_US_POSIX"), value)
     }
 
     private static func cleaned(_ text: String) -> String? {
