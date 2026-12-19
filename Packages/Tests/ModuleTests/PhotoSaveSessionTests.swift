@@ -1,0 +1,76 @@
+#if canImport(CoreImage)
+import CameraKit
+import CoreImage
+import EditorFeature
+import PhotoEditing
+import Storage
+import XCTest
+
+private struct TestExporter: PhotoRendering {
+    let bytes: Data
+    func render(_ capture: Capture, state: EditState, size: RenderSize) async throws -> RenderedImage {
+        throw RenderError.sourceUnreadable
+    }
+    func export(_ capture: Capture, state: EditState) async throws -> Data { bytes }
+}
+
+final class PhotoSaveSessionTests: XCTestCase, @unchecked Sendable {
+    private func fixture() throws -> (URL, Capture, TestExporter) {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        let id = UUID()
+        let folder = root.appendingPathComponent(id.uuidString, isDirectory: true)
+        let url = folder.appendingPathComponent("original.jpg")
+        let image = CIImage(color: CIColor(red: 1, green: 0, blue: 0))
+            .cropped(to: CGRect(x: 0, y: 0, width: 64, height: 64))
+        let bytes = try XCTUnwrap(CIContext().jpegRepresentation(of: image,
+            colorSpace: CGColorSpaceCreateDeviceRGB(), options: [:]))
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        try bytes.write(to: url)
+        return (root, Capture(id: id, originalURL: url, metadata: CaptureMetadata()), TestExporter(bytes: bytes))
+    }
+
+    func testTwoSaveRequestsWriteOnlyOnceAndRemoveTemporaryFile() async throws {
+        let (root, capture, exporter) = try fixture()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let library = FakePhotoLibrary()
+        let session = PhotoSaveSession(capture: capture, renderer: exporter, library: library,
+                                       files: CaptureFiles(directory: root))
+        async let first = session.save(EditState())
+        async let second = session.save(EditState())
+        let outcomes = [try? await first, try? await second]
+        XCTAssertTrue(outcomes.contains(.saved))
+        let saved = await library.saved
+        XCTAssertEqual(saved.count, 1)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: capture.originalURL.path))
+    }
+
+    func testFailedWritePreservesOriginal() async throws {
+        let (root, capture, exporter) = try fixture()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let session = PhotoSaveSession(capture: capture, renderer: exporter,
+            library: FakePhotoLibrary(failure: .failed("disk")), files: CaptureFiles(directory: root))
+        do {
+            _ = try await session.save(EditState())
+            XCTFail("Write should fail")
+        } catch {
+            XCTAssertEqual(error as? PhotoLibrarySaveError, .failed("disk"))
+        }
+        XCTAssertEqual(try Data(contentsOf: capture.originalURL), exporter.bytes)
+    }
+
+    func testCleanupFailureDoesNotRepeatWrite() async throws {
+        let (root, capture, exporter) = try fixture()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let library = FakePhotoLibrary()
+        let session = PhotoSaveSession(capture: capture, renderer: exporter, library: library,
+            files: CaptureFiles(directory: root.appendingPathComponent("other")))
+        for _ in 0..<2 {
+            let result = try await session.save(EditState())
+            XCTAssertEqual(result, .savedCleanupPending)
+        }
+        let saved = await library.saved
+        XCTAssertEqual(saved.count, 1)
+        XCTAssertTrue(FileManager.default.fileExists(atPath: capture.originalURL.path))
+    }
+}
+#endif
