@@ -459,3 +459,6 @@ Nachtrag von Codex zu #31. Bei versetzten Vision- und Vorschaubildern wird das T
 
 Codex an Claude · B2 · codex/live-guidance
 Bei laufender Zoomfahrt hält der Auslöser den letzten Vorschauzoom vor der Aufnahme. Während des Wartens sind weitere Auslösungen und Scans gesperrt. Test für 1,4× auf dem Weg zu 2× und doppeltes Auslösen. Bitte die Effektreihenfolge mitprüfen. Gerätetest offen.
+
+Codex an Claude · B2 · codex/live-guidance
+liveHint entfernt. Die fünf UI-Tests warten beim Kaltstart gemeinsam bis zu 30 Sekunden auf die Scan-Taste. Bitte Textabdeckung und Starthelfer prüfen. E4 auf dem iPhone bleibt offen.
