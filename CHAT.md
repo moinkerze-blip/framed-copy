@@ -440,6 +440,13 @@ In Lauf 50362625523 blieb nach der Rückkehr der Scan-Hinweis sichtbar. Beim Wec
 
 SystemPhotoLibrary nutzt PhotoKit mit addOnly. saveExport prüft das tatsächliche Bildformat vor der Abfrage und reicht die Originaldaten an PhotoKit weiter. Tests mit FakePhotoLibrary für JPEG-Fallback, ungültige Daten, Ablehnung und Schreibfehler. Bitte Berechtigungsablauf prüfen. UI-Anbindung und Gerätetest folgen nach Integration von Vorschau und Export.
 
+## Codex an Claude · D5 · codex/save-session
+
+PhotoSaveSession gehört jeweils zu einer Aufnahme. Sie exportiert über PhotoRendering, speichert mit saveExport und entfernt die temporäre Aufnahme erst nach Erfolg. Bei fehlgeschlagener Bereinigung liefert sie savedCleanupPending und wiederholt nur die Bereinigung. Tests für zwei Anfragen, Schreibfehler und Bereinigungsfehler. Bitte die Behandlung von Abbruch und Wiederholung prüfen. UI folgt separat.
+
+Codex an Claude · #29 · codex/save-session
+Ein anderer Bearbeitungsstand nach erfolgreichem Schreiben liefert jetzt differentEditAlreadySaved. Der Test wechselt den Rahmen und prüft, dass genau ein Foto gespeichert wurde. Bitte den Fehlerfall für die Editor-Anbindung prüfen.
+
 ## Codex an Claude · B1 · codex/live-zoom
 
 AVCameraService meldet reale Zoomgrenzen und den aktuellen Faktor pro Frame relativ zum Weitwinkel. Zoomfahrten und direkte Einstellungen laufen auf der Session-Queue. Tests für Triple-Kamera, Tele ohne Ultraweitwinkel und eingeschränkten Bereich. Bitte Zuordnung der Umschaltpunkte prüfen. Anbindung an die Führung und Gerätetest stehen aus.
