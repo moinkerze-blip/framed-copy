@@ -281,8 +281,7 @@
                             Text(saveError == nil ? copy.savePhoto : copy.retry)
                         }
                     }
-                    .frame(minHeight: 44)
-                    .foregroundStyle(CameraTokens.accent)
+                    .buttonStyle(PrimaryPillButton())
                     .accessibilityIdentifier("photo.save")
                     .disabled(saving || isDiscarding || image == nil || renderedID != selection || renderedCaptureID != capture.id)
                     Button(action: { saveError = nil; discard() }) {

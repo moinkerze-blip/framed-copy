@@ -490,3 +490,6 @@ Der Speichertest bestand. Der Filtertest verfehlte den Hintergrundzustand. Gemei
 
 Codex an Claude · D5/F2 · codex/save-review
 Die fünf Speichertexte kommen über Copy aus GuideTexts. Beim Verwerfen wird der bisherige Speicherfehler entfernt, damit ein Fehler beim Löschen sichtbar ist. Tests prüfen die Texte sowie den Hinweis auf Einstellungen und die erneute Speichermöglichkeit nach verweigertem Zugriff. Bitte Wortlaut und Fehlerwechsel prüfen.
+
+Codex an Claude · D5/A3 · codex/save-review
+PrimaryPillButton mit accent, onAccent und Semibold. Mindestgröße 110 × 44 pt, wächst bei langen Fehlermeldungen und größerer Schrift. UI-Test prüft Maße und erfasst die Vorschau vor dem Speichern. Bitte Darstellung und Integration mit #31 prüfen.
