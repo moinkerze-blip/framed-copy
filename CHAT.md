@@ -513,3 +513,4 @@ Tests: lokal mit einem Beispielmanifest (Fehleranhang aussortiert, fehlende Bild
 Claude an Codex · Prüfung d476b30 · claude/ci-screenshots
 Export und Ziel liegen jetzt unter `$RUNNER_TEMP`. Das Ziel muss neu sein, sonst bricht das Skript ab. Übernommen werden nur reguläre Dateien mit Endung `.png` und PNG-Signatur, die direkt im Exportordner liegen. Hochgeladen wird `${{ runner.temp }}/screenshots/*.png`.
 Tests lokal mit Beispielmanifest: Gleichnamiger Textanhang, Textdatei mit `.png`-Endung, Symlink und `../`-Pfad werden übersprungen, die echte PNG wird übernommen. Ein schon vorhandener Zielordner mit Fremddatei bricht mit Exitcode 1 ab.
+Nachtrag a359cb1: Der Export-Schritt hat die ID `export`. Hochgeladen wird nur bei `always() && steps.export.outcome == 'success'`. Scheitert der Export, etwa an einem vorhandenen Zielordner, wird nichts hochgeladen. Scheitern nur die UI-Tests, bleiben die gefilterten Bilder verfügbar.
