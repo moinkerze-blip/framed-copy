@@ -2,10 +2,17 @@ import XCTest
 
 final class CameraUITests: XCTestCase {
     @MainActor
-    func testLaunchShowsCameraRoot() {
+    private func launchDemo(vision: Bool = false) -> XCUIApplication {
         let app = XCUIApplication()
-        app.launchArguments = ["--demo-camera"]
+        app.launchArguments = vision ? ["--demo-camera", "--vision-demo"] : ["--demo-camera"]
         app.launch()
+        XCTAssertTrue(app.buttons["camera.scan"].waitForExistence(timeout: 30))
+        return app
+    }
+
+    @MainActor
+    func testLaunchShowsCameraRoot() {
+        let app = launchDemo()
         XCTAssertTrue(app.descendants(matching: .any)["camera.root"].waitForExistence(timeout: 10))
         XCTAssertTrue(app.buttons["camera.scan"].waitForExistence(timeout: 10))
         XCTAssertEqual(app.buttons["camera.scan"].label, "Szene scannen")
@@ -15,10 +22,28 @@ final class CameraUITests: XCTestCase {
     }
 
     @MainActor
+    func testVisionScanOnVideoReturnsAResultAndCanRestart() {
+        let app = launchDemo(vision: true)
+        let scan = app.buttons["camera.scan"]
+        XCTAssertTrue(scan.waitForExistence(timeout: 10))
+        scan.tap()
+        let hint = app.staticTexts["guide.hint"]
+        let pending = ["Tippe ✦, um eine Szene zu scannen", "Suche dein Motiv…",
+                       "Halte still für das beste Ergebnis", ""]
+        expectation(for: NSPredicate(format: "exists == true AND NOT (label IN %@)", pending as NSArray),
+                    evaluatedWith: hint)
+        waitForExpectations(timeout: 20)
+        XCTAssertTrue(app.buttons["camera.shutter"].isEnabled)
+        XCUIDevice.shared.press(.home)
+        XCTAssertTrue(app.wait(for: .runningBackground, timeout: 5) || app.state == .runningBackgroundSuspended)
+        app.activate()
+        XCTAssertTrue(scan.waitForExistence(timeout: 10))
+        XCTAssertEqual(hint.label, "Tippe ✦, um eine Szene zu scannen")
+    }
+
+    @MainActor
     func testDemoReadyLossAndRescan() {
-        let app = XCUIApplication()
-        app.launchArguments = ["--demo-camera"]
-        app.launch()
+        let app = launchDemo()
         let scan = app.buttons["camera.scan"]
         XCTAssertTrue(scan.waitForExistence(timeout: 10))
         let ready = app.staticTexts["guide.ready"]
@@ -38,9 +63,7 @@ final class CameraUITests: XCTestCase {
 
     @MainActor
     func testCancelAndReturnFromBackground() {
-        let app = XCUIApplication()
-        app.launchArguments = ["--demo-camera"]
-        app.launch()
+        let app = launchDemo()
         let scan = app.buttons["camera.scan"]
         XCTAssertTrue(scan.waitForExistence(timeout: 10))
         scan.tap()
@@ -55,9 +78,7 @@ final class CameraUITests: XCTestCase {
 
     @MainActor
     func testCapturePreviewBackgroundDiscardAndCaptureAgain() {
-        let app = XCUIApplication()
-        app.launchArguments = ["--demo-camera"]
-        app.launch()
+        let app = launchDemo()
         let shutter = app.buttons["camera.shutter"]
         XCTAssertTrue(shutter.waitForExistence(timeout: 10))
         XCTAssertEqual(shutter.label, "Foto aufnehmen")

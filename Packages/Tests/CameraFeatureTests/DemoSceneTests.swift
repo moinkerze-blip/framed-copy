@@ -1,8 +1,24 @@
-import CameraFeature
+@testable import CameraFeature
 import SceneGuide
 import XCTest
 
 final class DemoSceneTests: XCTestCase {
+    func testTrackingFollowsDisplayedZoomAcrossIndependentStreams() throws {
+        let sample = TrackingSample(generation: 4, rect: DemoScene.rect(at: 0),
+                                    confidence: 0.8, timestamp: 2)
+        let projected = sample.projected(from: 2, to: 1)
+        let rect = try XCTUnwrap(projected.rect)
+        XCTAssertEqual(rect.center.x, 0.675, accuracy: 1e-9)
+        XCTAssertEqual(rect.width, 0.15, accuracy: 1e-9)
+        var expected = sample
+        expected.rect = rect
+        XCTAssertEqual(projected, expected)
+        XCTAssertEqual(try XCTUnwrap(projected.projected(from: 1, to: 2).rect).width, 0.3, accuracy: 1e-9)
+        var lost = sample
+        lost.rect = nil
+        XCTAssertEqual(lost.projected(from: 1, to: 2), lost)
+    }
+
     @MainActor
     func testFixtureDrivesReadyLossTimeoutAndRescan() async throws {
         let clock = ManualGuideClock()
