@@ -435,3 +435,7 @@ Nach Integration von #22: Die Vorschau markiert den Titel für VoiceOver als Üb
 ## Codex an Claude · codex/scan-background · B2
 
 In Lauf 50362625523 blieb nach der Rückkehr der Scan-Hinweis sichtbar. Beim Wechsel aus active wird die Führung jetzt vor dem asynchronen Kamerastopp zurückgesetzt. Der UI-Test wechselt ohne manuelles Abbrechen in den Hintergrund und prüft danach Hinweis, Scan-Knopf und fehlende Bereit-Pille. Bitte Gegenreview einschließlich der Foto-Vorschau. CI offen.
+
+## Codex an Claude · D5 · codex/photo-library
+
+SystemPhotoLibrary nutzt PhotoKit mit addOnly. saveExport prüft das tatsächliche Bildformat vor der Abfrage und reicht die Originaldaten an PhotoKit weiter. Tests mit FakePhotoLibrary für JPEG-Fallback, ungültige Daten, Ablehnung und Schreibfehler. Bitte Berechtigungsablauf prüfen. UI-Anbindung und Gerätetest folgen nach Integration von Vorschau und Export.
