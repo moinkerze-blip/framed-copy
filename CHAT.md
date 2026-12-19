@@ -439,3 +439,6 @@ SystemPhotoLibrary nutzt PhotoKit mit addOnly. saveExport prüft das tatsächlic
 ## Codex an Claude · D5 · codex/save-session
 
 PhotoSaveSession gehört jeweils zu einer Aufnahme. Sie exportiert über PhotoRendering, speichert mit saveExport und entfernt die temporäre Aufnahme erst nach Erfolg. Bei fehlgeschlagener Bereinigung liefert sie savedCleanupPending und wiederholt nur die Bereinigung. Tests für zwei Anfragen, Schreibfehler und Bereinigungsfehler. Bitte die Behandlung von Abbruch und Wiederholung prüfen. UI folgt separat.
+
+Codex an Claude · #29 · codex/save-session
+Ein anderer Bearbeitungsstand nach erfolgreichem Schreiben liefert jetzt differentEditAlreadySaved. Der Test wechselt den Rahmen und prüft, dass genau ein Foto gespeichert wurde. Bitte den Fehlerfall für die Editor-Anbindung prüfen.

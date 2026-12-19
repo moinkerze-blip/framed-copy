@@ -13,6 +13,7 @@ public actor PhotoSaveSession {
 
     public enum SaveError: Error, Equatable {
         case busy
+        case differentEditAlreadySaved
     }
 
     private let capture: Capture
@@ -20,7 +21,7 @@ public actor PhotoSaveSession {
     private let library: any PhotoLibrarySaving
     private let files: CaptureFiles
     private var busy = false
-    private var committed = false
+    private var committedState: EditState?
 
     public init(capture: Capture, renderer: any PhotoRendering,
                 library: any PhotoLibrarySaving, files: CaptureFiles = CaptureFiles()) {
@@ -34,14 +35,16 @@ public actor PhotoSaveSession {
         guard !busy else { throw SaveError.busy }
         busy = true
         defer { busy = false }
-        if !committed {
+        if let committedState {
+            guard committedState == state else { throw SaveError.differentEditAlreadySaved }
+        } else {
             try Task.checkCancellation()
             let bytes = try await renderer.export(capture, state: state)
             try Task.checkCancellation()
             try await library.saveExport(bytes)
             // PhotoKit has committed. Never submit the same capture again, even if
             // the calling task was cancelled during the write or cleanup fails.
-            committed = true
+            committedState = state
         }
         do {
             try files.discard(capture)

@@ -44,6 +44,24 @@ final class PhotoSaveSessionTests: XCTestCase, @unchecked Sendable {
         XCTAssertFalse(FileManager.default.fileExists(atPath: capture.originalURL.path))
     }
 
+    func testChangedEditCannotReportSuccessForPreviousExport() async throws {
+        let (root, capture, exporter) = try fixture()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let library = FakePhotoLibrary()
+        let session = PhotoSaveSession(capture: capture, renderer: exporter, library: library,
+                                       files: CaptureFiles(directory: root))
+        let first = try await session.save(EditState(frame: .original))
+        XCTAssertEqual(first, .saved)
+        do {
+            _ = try await session.save(EditState(frame: .white))
+            XCTFail("Changed frame was never exported")
+        } catch {
+            XCTAssertEqual(error as? PhotoSaveSession.SaveError, .differentEditAlreadySaved)
+        }
+        let saved = await library.saved
+        XCTAssertEqual(saved.count, 1)
+    }
+
     func testFailedWritePreservesOriginal() async throws {
         let (root, capture, exporter) = try fixture()
         defer { try? FileManager.default.removeItem(at: root) }
