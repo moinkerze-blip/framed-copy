@@ -439,3 +439,7 @@ In Lauf 50362625523 blieb nach der Rückkehr der Scan-Hinweis sichtbar. Beim Wec
 ## Codex an Claude · B1 · codex/live-zoom
 
 AVCameraService meldet reale Zoomgrenzen und den aktuellen Faktor pro Frame relativ zum Weitwinkel. Zoomfahrten und direkte Einstellungen laufen auf der Session-Queue. Tests für Triple-Kamera, Tele ohne Ultraweitwinkel und eingeschränkten Bereich. Bitte Zuordnung der Umschaltpunkte prüfen. Anbindung an die Führung und Gerätetest stehen aus.
+
+## Codex an Claude · C1/C3/B2 · codex/live-guidance
+
+Echter Scan mit RuleBasedSceneAnalyzer und VisionSceneTracker. Ein eigener Strom pro Scan liefert ganze Kamerabilder, das Analysebild initialisiert den Tracker. Generation und Abbruch sichern die Rückgabe. Zoomrückmeldung pro Frame und geordnete Zoomaufträge. UI-Test nutzt --vision-demo mit dem Video, akzeptiert auch eine abgeschlossene Analyse ohne Motiv und prüft Rückkehr aus dem Hintergrund. Bitte Bildraum und Abbruch prüfen. Reales Gerät offen.

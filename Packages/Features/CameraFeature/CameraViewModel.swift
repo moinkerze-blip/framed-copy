@@ -29,6 +29,10 @@ final class CameraViewModel {
     private(set) var image: CGImage?
     let guide = GuideController(clock: SystemGuideClock())
     let isDemo: Bool
+    private let usesVision: Bool
+    @ObservationIgnored private var analysis: Task<Void, Never>?
+    @ObservationIgnored private var zoomCommand: Task<Void, Never>?
+    @ObservationIgnored private var currentZoom = 1.0
     let photo: CaptureController
     private(set) var shutterDimmed = false
     @ObservationIgnored private var captureToken = UUID()
@@ -45,6 +49,7 @@ final class CameraViewModel {
         let demo = ProcessInfo.processInfo.arguments.contains("--demo-camera")
         #endif
         isDemo = demo
+        usesVision = !demo || ProcessInfo.processInfo.arguments.contains("--vision-demo")
         if demo {
             let url = Bundle.module.url(forResource: "guidance", withExtension: "mp4")
                 ?? Bundle.module.bundleURL.appendingPathComponent("missing-guidance.mp4")
@@ -53,8 +58,56 @@ final class CameraViewModel {
             camera = AVCameraService()
         }
         photo = CaptureController(camera: camera)
-        guide.onEffect = { effect in
+        guide.onEffect = { [weak self] effect in
             if effect == .hapticSuccess { UINotificationFeedbackGenerator().notificationOccurred(.success) }
+            guard let self, self.usesVision else { return }
+            switch effect {
+            case .startAnalysis(let generation):
+                self.startVision(generation)
+            case .stopTracking:
+                self.analysis?.cancel()
+            case .setZoom(let value, let animated):
+                let previous = self.zoomCommand
+                self.zoomCommand = Task { [camera = self.camera] in
+                    await previous?.value
+                    guard !Task.isCancelled else { return }
+                    await camera.setZoom(value, animated: animated)
+                }
+            default: break
+            }
+        }
+    }
+
+    private func startVision(_ generation: Int) {
+        analysis?.cancel()
+        analysis = Task { [camera, guide] in
+            let tracker = VisionSceneTracker()
+            let analyzer = RuleBasedSceneAnalyzer.onDevice()
+            let range = await camera.zoomRange()
+            let context = AnalysisContext(aspectRatio: 0.75, zoomRange: range)
+            var initialized = false
+            for await frame in camera.makeFrameStream() {
+                guard !Task.isCancelled, guide.phase.generation == generation else { break }
+                if !initialized {
+                    do {
+                        let suggestion = try await analyzer.analyze(frame, context: context)
+                        try Task.checkCancellation()
+                        await tracker.start(generation: generation, rect: suggestion.rect)
+                        // Seed tracking with the same full sensor frame used for analysis.
+                        _ = await tracker.track(frame)
+                        guard !Task.isCancelled, guide.phase.generation == generation else { break }
+                        initialized = true
+                        guide.send(.analysisFinished(generation: generation, suggestion))
+                    } catch {
+                        if !Task.isCancelled { guide.send(.analysisFailed(generation: generation)) }
+                        break
+                    }
+                } else if let sample = await tracker.track(frame) {
+                    guard !Task.isCancelled, guide.phase.generation == generation else { break }
+                    guide.send(.tracking(sample))
+                }
+            }
+            await tracker.stop()
         }
     }
 
@@ -64,6 +117,7 @@ final class CameraViewModel {
     }
 
     private func resetGuidance() {
+        analysis?.cancel()
         captureToken = UUID()
         shutterDimmed = false
         photo.cancelPending()
@@ -105,7 +159,11 @@ final class CameraViewModel {
                 image = rendered
                 status = .running
                 timestamp = frame.timestamp
-                if isDemo, let position = frame.playbackTime { advanceDemo(at: position) }
+                if currentZoom != frame.zoomFactor {
+                    currentZoom = frame.zoomFactor
+                    guide.send(.zoomChanged(currentZoom))
+                }
+                if !usesVision, let position = frame.playbackTime { advanceDemo(at: position) }
             }
             if !Task.isCancelled { status = .failed }
         } catch is CancellationError {
@@ -121,6 +179,7 @@ final class CameraViewModel {
         guard status == .running, !photo.isCapturing, photo.capture == nil else { return }
         let token = UUID()
         captureToken = token
+        analysis?.cancel()
         guide.send(.shutterTapped)
         UIImpactFeedbackGenerator(style: .medium).impactOccurred()
         shutterDimmed = true
@@ -135,6 +194,7 @@ final class CameraViewModel {
         guard status == .running, !photo.isCapturing, photo.capture == nil else { return }
         switch guide.viewState.button {
         case .cancel:
+            analysis?.cancel()
             guide.send(.cancelTapped)
             scanStart = nil
         case .scan, .rescan:

@@ -15,6 +15,28 @@ final class CameraUITests: XCTestCase {
     }
 
     @MainActor
+    func testVisionScanOnVideoReturnsAResultAndCanRestart() {
+        let app = XCUIApplication()
+        app.launchArguments = ["--demo-camera", "--vision-demo"]
+        app.launch()
+        let scan = app.buttons["camera.scan"]
+        XCTAssertTrue(scan.waitForExistence(timeout: 10))
+        scan.tap()
+        let hint = app.staticTexts["guide.hint"]
+        let pending = ["Tippe ✦, um eine Szene zu scannen", "Suche dein Motiv…",
+                       "Halte still für das beste Ergebnis", ""]
+        expectation(for: NSPredicate(format: "exists == true AND NOT (label IN %@)", pending as NSArray),
+                    evaluatedWith: hint)
+        waitForExpectations(timeout: 20)
+        XCTAssertTrue(app.buttons["camera.shutter"].isEnabled)
+        XCUIDevice.shared.press(.home)
+        XCTAssertTrue(app.wait(for: .runningBackground, timeout: 5) || app.state == .runningBackgroundSuspended)
+        app.activate()
+        XCTAssertTrue(scan.waitForExistence(timeout: 10))
+        XCTAssertEqual(hint.label, "Tippe ✦, um eine Szene zu scannen")
+    }
+
+    @MainActor
     func testDemoReadyLossAndRescan() {
         let app = XCUIApplication()
         app.launchArguments = ["--demo-camera"]
