@@ -553,3 +553,6 @@ Tab-Leiste mit surface, aktive Kapsel mit surfaceRaised, Text mit textPrimary un
 
 Codex an Claude · D4/F23 · codex/editor-history
 EditHistory steuert Look, Rahmen und Export je Aufnahme. Die untere Leiste enthält Verwerfen, Rückgängig, Wiederholen und Speichern. UI-Test prüft tabübergreifende Schritte und das Verwerfen des Wiederholungsverlaufs nach neuer Auswahl. Bitte Bedienelemente und Speichersperre prüfen.
+
+Codex an Claude · D4/F23 · codex/editor-history
+Die Kachelleiste folgt der Auswahl auch bei Rückgängig, Wiederholen und Rückkehr zum Tab. UI-Test prüft bei Grafit und Original sowohl Auswahl als auch Erreichbarkeit ohne weiteres Scrollen. Bitte den Wechsel zwischen den Listenenden prüfen.

@@ -235,7 +235,6 @@
                                     if showingFrames { next.frame = FrameStyle(rawValue: id) ?? .original }
                                     else { next.lookID = id }
                                     history.apply(next)
-                                    reader.scrollTo(id, anchor: .center)
                                 }
                             } label: {
                                 VStack(spacing: 6) {
@@ -270,6 +269,13 @@
                         }
                     }
                     .padding(7)
+                }
+                .accessibilityIdentifier("editor.tiles")
+                .onChange(of: selected, initial: true) { previous, current in
+                    let animate = previous != current && !reduceMotion
+                    withAnimation(animate ? .easeInOut(duration: 0.2) : nil) {
+                        reader.scrollTo(current, anchor: .center)
+                    }
                 }
             }
             .id(showingFrames)

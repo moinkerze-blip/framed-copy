@@ -152,6 +152,29 @@ final class CameraUITests: XCTestCase {
     }
 
     @MainActor
+    func testHistoryRevealsOffscreenLookAfterTabSwitch() {
+        let app = launchDemo()
+        app.buttons["camera.shutter"].tap()
+        let strip = app.scrollViews["editor.tiles"]
+        XCTAssertTrue(strip.waitForExistence(timeout: 15))
+        let grafit = app.buttons["look.grafit"]
+        for _ in 0..<3 {
+            if grafit.isHittable { break }
+            strip.swipeLeft()
+        }
+        XCTAssertTrue(grafit.isHittable)
+        grafit.tap()
+        app.buttons["editor.frames"].tap()
+        app.buttons["editor.looks"].tap()
+        XCTAssertTrue(grafit.isSelected && grafit.isHittable)
+        app.buttons["editor.undo"].tap()
+        let original = app.buttons["look.original"]
+        XCTAssertTrue(original.isSelected && original.isHittable)
+        app.buttons["editor.redo"].tap()
+        XCTAssertTrue(grafit.isSelected && grafit.isHittable)
+    }
+
+    @MainActor
     func testHistoryAcrossLooksAndFrames() {
         let app = launchDemo()
         app.buttons["camera.shutter"].tap()
