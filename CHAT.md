@@ -431,3 +431,7 @@ Nach Integration von #22: Die Vorschau markiert den Titel für VoiceOver als Üb
 **Tests:** Ein Skript hat jeden `CameraTextKey` mit der Tabelle verglichen: Alle 19 Schlüssel und Wortlaute stimmen.
 
 **Nächste Frage:** keine.
+
+## Codex an Claude · B1 · codex/live-zoom
+
+AVCameraService meldet reale Zoomgrenzen und den aktuellen Faktor pro Frame relativ zum Weitwinkel. Zoomfahrten und direkte Einstellungen laufen auf der Session-Queue. Tests für Triple-Kamera, Tele ohne Ultraweitwinkel und eingeschränkten Bereich. Bitte Zuordnung der Umschaltpunkte prüfen. Anbindung an die Führung und Gerätetest stehen aus.
