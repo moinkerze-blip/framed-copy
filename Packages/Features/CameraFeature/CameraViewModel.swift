@@ -58,6 +58,22 @@ final class CameraViewModel {
         }
     }
 
+    func suspend() {
+        activeRun?.cancel()
+        resetGuidance()
+    }
+
+    private func resetGuidance() {
+        captureToken = UUID()
+        shutterDimmed = false
+        photo.cancelPending()
+        guide.send(.captureFinished)
+        guide.send(.cancelTapped)
+        scanStart = nil
+        image = nil
+        if status == .running { status = .starting }
+    }
+
     func run() async {
         // SwiftUI can start a new scene task before the cancelled task has stopped its session.
         // Serialize teardown/startup so an old stop never shuts down a new preview.
@@ -97,14 +113,8 @@ final class CameraViewModel {
         } catch {
             if !Task.isCancelled { status = .failed }
         }
-        captureToken = UUID()
-        shutterDimmed = false
-        photo.cancelPending()
+        resetGuidance()
         await camera.stop()
-        guide.send(.captureFinished)
-        guide.send(.cancelTapped)
-        scanStart = nil
-        image = nil
     }
 
     func takePhoto() async {
@@ -122,7 +132,7 @@ final class CameraViewModel {
     }
 
     func scan() {
-        guard !photo.isCapturing, photo.capture == nil else { return }
+        guard status == .running, !photo.isCapturing, photo.capture == nil else { return }
         switch guide.viewState.button {
         case .cancel:
             guide.send(.cancelTapped)
