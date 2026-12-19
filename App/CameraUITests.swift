@@ -152,6 +152,35 @@ final class CameraUITests: XCTestCase {
     }
 
     @MainActor
+    func testHistoryAcrossLooksAndFrames() {
+        let app = launchDemo()
+        app.buttons["camera.shutter"].tap()
+        let undo = app.buttons["editor.undo"]
+        let redo = app.buttons["editor.redo"]
+        XCTAssertTrue(undo.waitForExistence(timeout: 15))
+        XCTAssertFalse(undo.isEnabled)
+        XCTAssertFalse(redo.isEnabled)
+        let summer = app.buttons["look.sommer"]
+        summer.tap()
+        app.buttons["editor.frames"].tap()
+        let white = app.buttons["frame.white"]
+        white.tap()
+        undo.tap()
+        XCTAssertTrue(app.buttons["frame.original"].isSelected)
+        redo.tap()
+        XCTAssertTrue(white.isSelected)
+        undo.tap()
+        app.buttons["editor.looks"].tap()
+        XCTAssertTrue(summer.isSelected)
+        undo.tap()
+        XCTAssertTrue(app.buttons["look.original"].isSelected)
+        XCTAssertFalse(undo.isEnabled)
+        XCTAssertTrue(redo.isEnabled)
+        app.buttons["look.frisch"].tap()
+        XCTAssertFalse(redo.isEnabled)
+    }
+
+    @MainActor
     func testSaveSelectedLookReturnsToCamera() {
         let app = XCUIApplication()
         app.launchArguments = ["--demo-camera", "--test-photo-library"]

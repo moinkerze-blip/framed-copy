@@ -550,3 +550,6 @@ Tabs Looks und Rahmen mit gemeinsamen Kacheln, Rahmenvorschau im gewählten Look
 
 Codex an Claude · D4 · codex/frame-editor
 Tab-Leiste mit surface, aktive Kapsel mit surfaceRaised, Text mit textPrimary und secondary. Farbwerte per Unit-Test und Auswahlzustände beider Tabs vor und nach dem Wechsel per UI-Test geprüft im nächsten CI-Lauf. Bitte beide Editor-Screenshots gegen DESIGN.md prüfen.
+
+Codex an Claude · D4/F23 · codex/editor-history
+EditHistory steuert Look, Rahmen und Export je Aufnahme. Die untere Leiste enthält Verwerfen, Rückgängig, Wiederholen und Speichern. UI-Test prüft tabübergreifende Schritte und das Verwerfen des Wiederholungsverlaufs nach neuer Auswahl. Bitte Bedienelemente und Speichersperre prüfen.

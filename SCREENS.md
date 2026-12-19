@@ -156,6 +156,8 @@ Die Spalte „empfohlen bei Licht“ (PRD F19) ist freigegeben (DECISIONS.md) un
 
 | Schlüssel | DE | Ort |
 |---|---|---|
+| `editor.undo` | „Rückgängig“ | Letzten Bearbeitungsschritt zurücknehmen |
+| `editor.redo` | „Wiederholen“ | Zurückgenommenen Schritt erneut anwenden |
 | `editor.looks` | „Looks“ | Tab-Leiste |
 | `editor.frames` | „Rahmen“ | Tab-Leiste |
 | `frame.original` | „Original“ | Rahmen-Kachel ohne Rahmen |
