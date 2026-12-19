@@ -44,11 +44,14 @@ final class CameraUITests: XCTestCase {
         let scan = app.buttons["camera.scan"]
         XCTAssertTrue(scan.waitForExistence(timeout: 10))
         scan.tap()
-        if scan.label == "Scan abbrechen" { scan.tap() }
+        // Leave the scan active. Scene deactivation itself must reset guidance.
         XCUIDevice.shared.press(.home)
+        XCTAssertTrue(app.wait(for: .runningBackground, timeout: 5) || app.state == .runningBackgroundSuspended)
         app.activate()
         XCTAssertTrue(scan.waitForExistence(timeout: 10))
         XCTAssertEqual(app.staticTexts["guide.hint"].label, "Tippe ✦, um eine Szene zu scannen")
+        XCTAssertEqual(scan.label, "Szene scannen")
+        XCTAssertFalse(app.staticTexts["guide.ready"].exists)
         snapshot(app, name: "Sucher – Wiederaufnahme")
     }
 

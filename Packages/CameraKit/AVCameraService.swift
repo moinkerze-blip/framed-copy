@@ -9,6 +9,15 @@ public final class AVCameraService: NSObject, CameraServicing, AVCaptureVideoDat
     private let session = AVCaptureSession()
     private let frames = FrameBroadcast()
     private var device: AVCaptureDevice?
+    private var wideReference = 1.0
+
+    private func scale(for device: AVCaptureDevice) -> CameraZoomScale {
+        CameraZoomScale(
+            minimum: Double(device.minAvailableVideoZoomFactor),
+            maximum: Double(device.maxAvailableVideoZoomFactor),
+            switches: device.virtualDeviceSwitchOverVideoZoomFactors.map { $0.doubleValue },
+            ultraWide: device.constituentDevices.contains { $0.deviceType == .builtInUltraWideCamera })
+    }
     private let photoOutput = AVCapturePhotoOutput()
     private let writer = CaptureWriter()
     private var pending = PendingPhoto<(delegate: PhotoRequest, reply: CheckedContinuation<Data, Error>)>()
@@ -54,8 +63,9 @@ public final class AVCameraService: NSObject, CameraServicing, AVCaptureVideoDat
         // On a virtual device the native minimum can be the ultra-wide camera.
         // Normalize the initial position to the first switch-over (physical wide = displayed 1×).
         try selected.lockForConfiguration()
-        selected.videoZoomFactor = min(selected.maxAvailableVideoZoomFactor,
-            max(selected.minAvailableVideoZoomFactor, selected.virtualDeviceSwitchOverVideoZoomFactors.first.map { CGFloat(truncating: $0) } ?? 1))
+        let scale = scale(for: selected)
+        wideReference = scale.wide
+        if let initial = scale.target(1) { selected.videoZoomFactor = CGFloat(initial) }
         selected.unlockForConfiguration()
         session.beginConfiguration()
         defer { session.commitConfiguration() }
@@ -84,6 +94,11 @@ public final class AVCameraService: NSObject, CameraServicing, AVCaptureVideoDat
     public func stop() async {
         await withCheckedContinuation { continuation in
             queue.async {
+                if let device = self.device, device.isRampingVideoZoom,
+                   (try? device.lockForConfiguration()) != nil {
+                    device.cancelVideoZoomRamp()
+                    device.unlockForConfiguration()
+                }
                 if self.session.isRunning { self.session.stopRunning() }
                 self.pending.cancel()?.reply.resume(throwing: CameraError.unavailable)
                 continuation.resume()
@@ -99,13 +114,48 @@ public final class AVCameraService: NSObject, CameraServicing, AVCaptureVideoDat
         frames.yield(CameraFrame(pixelBuffer: PixelBufferRef(buffer),
                                  timestamp: CMSampleBufferGetPresentationTimeStamp(sample).seconds,
                                  orientation: connection.videoRotationAngle == 90 ? .up : .right,
-                                 zoomFactor: 1))
+                                 zoomFactor: Double(device?.videoZoomFactor ?? 1) / wideReference))
     }
 
-    // Lens and flash controls remain hidden until supported.
-    public func availableZoomFactors() async -> [Double] { [1] }
-    public func zoomRange() async -> ClosedRange<Double> { 1...1 }
-    public func setZoom(_ factor: Double, animated: Bool) async {}
+    public func availableZoomFactors() async -> [Double] {
+        await withCheckedContinuation { reply in
+            queue.async {
+                guard let device = self.device else { reply.resume(returning: [1]); return }
+                reply.resume(returning: self.scale(for: device).steps)
+            }
+        }
+    }
+
+    public func zoomRange() async -> ClosedRange<Double> {
+        await withCheckedContinuation { reply in
+            queue.async {
+                guard let device = self.device else { reply.resume(returning: 1...1); return }
+                reply.resume(returning: self.scale(for: device).range)
+            }
+        }
+    }
+
+    public func setZoom(_ factor: Double, animated: Bool) async {
+        await withCheckedContinuation { (reply: CheckedContinuation<Void, Never>) in
+            queue.async {
+                defer { reply.resume() }
+                guard self.session.isRunning, let device = self.device else { return }
+                do { try device.lockForConfiguration() } catch { return }
+                defer { device.unlockForConfiguration() }
+                guard let target = self.scale(for: device).target(factor) else { return }
+                if device.isRampingVideoZoom { device.cancelVideoZoomRamp() }
+                let current = Double(device.videoZoomFactor)
+                if animated && abs(current - target) > 0.001 {
+                    // AVFoundation measures ramp speed in powers of two per second.
+                    device.ramp(toVideoZoomFactor: CGFloat(target),
+                                withRate: Float(max(0.01, abs(log2(target / current)))))
+                } else {
+                    device.videoZoomFactor = CGFloat(target)
+                }
+            }
+        }
+    }
+
     public func setFlash(_ mode: FlashMode) async {}
     public func setPosition(_ position: CameraPosition) async throws {
         guard position == .back else { throw CameraError.unavailable }
