@@ -3,9 +3,53 @@
     import DesignSystem
     import ImageIO
     import SwiftUI
+    import Foundation
+    import CoreImage
+    import PhotoEditing
 
     private actor PhotoPreviewLoader {
-        func load(_ url: URL) -> CGImage? {
+        private let renderer = LookRenderer()
+        private let context = CIContext(options: [.cacheIntermediates: false])
+        private var originals: [Int: CGImage] = [:]
+        private var currentURL: URL?
+        // Keep only recently displayed previews. Tiles are already held by the view.
+        private let previews: NSCache<NSString, CGImage> = {
+            let cache = NSCache<NSString, CGImage>()
+            cache.countLimit = 2
+            cache.totalCostLimit = 32 * 1024 * 1024
+            return cache
+        }()
+
+        func releaseCaches() {
+            originals.removeAll()
+            previews.removeAllObjects()
+            context.clearCaches()
+        }
+
+        func render(_ url: URL, lookID: String, size: Int) -> CGImage? {
+            guard !Task.isCancelled else { return nil }
+            if url != currentURL {
+                originals.removeAll()
+                previews.removeAllObjects()
+                currentURL = url
+            }
+            let key = "\(size):\(lookID)" as NSString
+            if let cached = previews.object(forKey: key) { return cached }
+            guard let source = originals[size] ?? load(url, size: size) else { return nil }
+            originals[size] = source
+            if lookID == Look.original.id { return source }
+            guard let output = try? renderer.applyingLook(
+                to: CIImage(cgImage: source), state: EditState(lookID: lookID)
+            ), !Task.isCancelled else { return nil }
+            guard let result = context.createCGImage(output, from: output.extent),
+                  !Task.isCancelled else { return nil }
+            if size > 300 {
+                previews.setObject(result, forKey: key, cost: result.bytesPerRow * result.height)
+            }
+            return result
+        }
+
+        private func load(_ url: URL, size: Int) -> CGImage? {
             guard let source = CGImageSourceCreateWithURL(url as CFURL, nil) else { return nil }
             // Decode a display-sized image and apply EXIF orientation without changing the original.
             return CGImageSourceCreateThumbnailAtIndex(
@@ -13,13 +57,13 @@
                 [
                     kCGImageSourceCreateThumbnailFromImageAlways: true,
                     kCGImageSourceCreateThumbnailWithTransform: true,
-                    kCGImageSourceThumbnailMaxPixelSize: 2048,
+                    kCGImageSourceThumbnailMaxPixelSize: size,
                     kCGImageSourceShouldCacheImmediately: true,
                 ] as CFDictionary)
         }
     }
 
-    /// First editor slice: inspect the original photo and discard it. No nonfunctional editing tabs.
+    /// Non-destructive preview. The original file stays unchanged.
     public struct PhotoReviewView: View {
         public struct Copy {
             let reviewTitle: String
@@ -55,7 +99,77 @@
         @State private var image: CGImage?
         @State private var failed = false
         @State private var retry = 0
-        private let loader = PhotoPreviewLoader()
+        @State private var loader = PhotoPreviewLoader()
+        @State private var selection = Look.original.id
+        @State private var thumbnailCaptureID: UUID?
+        @State private var thumbnails: [String: CGImage] = [:]
+        @State private var renderedCaptureID: UUID?
+        @State private var renderedID: String?
+        @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+        @Environment(\.scenePhase) private var phase
+        private var inBackground: Bool { phase == .background }
+
+        private var looks: some View {
+            ScrollViewReader { reader in
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 16) {
+                        ForEach(LookCatalog.all) { look in
+                            let name = LookCatalog.displayName(of: look)
+                            Button {
+                                withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.2)) {
+                                    selection = look.id
+                                    reader.scrollTo(look.id, anchor: .center)
+                                }
+                            } label: {
+                                VStack(spacing: 6) {
+                                    ZStack {
+                                        if let tile = thumbnails[look.id] {
+                                            Image(decorative: tile, scale: 1).resizable().scaledToFill()
+                                        } else {
+                                            Color.gray.opacity(0.25)
+                                            ProgressView().tint(.white).accessibilityHidden(true)
+                                        }
+                                    }
+                                    .frame(width: 76, height: 100)
+                                    .clipShape(RoundedRectangle(cornerRadius: 10))
+                                    .overlay {
+                                        if selection == look.id {
+                                            RoundedRectangle(cornerRadius: 17)
+                                                .strokeBorder(CameraTokens.accent, lineWidth: 3)
+                                                .padding(-7)
+                                                .allowsHitTesting(false)
+                                        }
+                                    }
+                                    Text(name.uppercased()).font(.system(size: 12, weight: .medium))
+                                        .tracking(0.5)
+                                        .foregroundStyle(selection == look.id ? Color.white : CameraTokens.secondary)
+                                }
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityLabel(name)
+                            .accessibilityIdentifier("look." + look.id)
+                            .accessibilityAddTraits(selection == look.id ? .isSelected : [])
+                            .id(look.id)
+                        }
+                    }
+                    .padding(7)
+                }
+            }
+            .task(id: inBackground ? nil : capture.id) {
+                guard !inBackground else { return }
+                if thumbnailCaptureID != capture.id {
+                    thumbnails.removeAll()
+                    thumbnailCaptureID = capture.id
+                }
+                for look in LookCatalog.all {
+                    if thumbnails[look.id] != nil { continue }
+                    let tile = await loader.render(capture.originalURL, lookID: look.id, size: 300)
+                    guard !Task.isCancelled else { return }
+                    thumbnails[look.id] = tile
+                }
+            }
+        }
 
         public init(
             capture: Capture, isDiscarding: Bool, errorMessage: String?,
@@ -79,6 +193,8 @@
                         .frame(maxWidth: .infinity)
                         .accessibilityLabel(copy.photoLabel)
                         .accessibilityIdentifier("photo.preview")
+                        .accessibilityValue(LookCatalog.look(id: renderedID ?? "").map { LookCatalog.displayName(of: $0) } ?? "")
+                        .contentTransition(.opacity)
                 } else if failed {
                     VStack(spacing: 14) {
                         Text(copy.previewFailed)
@@ -88,6 +204,7 @@
                     ProgressView(copy.loadingPhoto).tint(.white)
                 }
                 Spacer(minLength: 0)
+                looks
                 if let errorMessage {
                     Text(errorMessage).font(.caption).multilineTextAlignment(.center)
                 }
@@ -103,12 +220,23 @@
             .padding(.horizontal, 20)
             .foregroundStyle(.white)
             .background(CameraTokens.background.ignoresSafeArea())
-            .task(id: "\(capture.id)-\(retry)") {
+            .task(id: inBackground ? "background" : "\(capture.id)-\(selection)-\(retry)") {
+                if inBackground {
+                    await loader.releaseCaches()
+                    return
+                }
+                if image != nil, renderedID == selection, renderedCaptureID == capture.id { return }
                 failed = false
-                let decoded = await loader.load(capture.originalURL)
-                guard !Task.isCancelled else { return }
-                image = decoded
-                failed = decoded == nil
+                let requested = selection
+                let requestURL = capture.originalURL
+                let decoded = await loader.render(requestURL, lookID: requested, size: 2048)
+                guard !Task.isCancelled, selection == requested, capture.originalURL == requestURL else { return }
+                withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.2)) {
+                    image = decoded
+                    renderedCaptureID = capture.id
+                    renderedID = requested
+                    failed = decoded == nil
+                }
             }
         }
     }
