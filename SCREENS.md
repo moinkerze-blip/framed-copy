@@ -150,7 +150,17 @@ Die Spalte „empfohlen bei Licht“ (PRD F19) ist freigegeben (DECISIONS.md) un
 
 **Tab Effects** [V]: Inhalt nicht gesehen. Nicht bauen, bevor geklärt.
 
-**Tab Frames** [S Namen aus V2]: Kacheln Original, White, Paper, Specs, Date.
+**Tab Frames** [S Namen aus V2]: Kacheln Original, White, Paper, Specs, Date. Gebaut sind Original und Weiß. Paper, Specs und Date folgen erst nach Klärung (DESIGN.md §5). Die Kacheln zeigen das Foto mit dem aktiven Look und dem jeweiligen Rahmen.
+
+**Texte im Editor** (eigene Texte; „Weiß“ statt des Referenz-Namens „White“)
+
+| Schlüssel | DE | Ort |
+|---|---|---|
+| `editor.looks` | „Looks“ | Tab-Leiste |
+| `editor.frames` | „Rahmen“ | Tab-Leiste |
+| `frame.original` | „Original“ | Rahmen-Kachel ohne Rahmen |
+| `frame.white` | „Weiß“ | Rahmen-Kachel mit weißem Rahmen (DESIGN.md §5 White) |
+| `frame.accessibility` | „Rahmen auswählen“ | VoiceOver-Hinweis des Tabs „Rahmen“ |
 
 **Zustände**: `loading` (Vorschaubilder mit Ladekreis), `editing`, `saving` (Save zeigt Ladekreis), `saved` (kurze Bestätigung „Gespeichert“, dann zurück zur Kamera [V]), `saveFailed` (Meldung + erneut versuchen), `confirmDelete` [V].
 
