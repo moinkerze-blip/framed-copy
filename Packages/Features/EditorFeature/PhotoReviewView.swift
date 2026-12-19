@@ -9,6 +9,12 @@
     import Storage
 
     private actor PhotoPreviewLoader {
+        func preview(_ capture: Capture, look: String, frame: FrameStyle) -> CGImage? {
+            guard let photo = render(capture.originalURL, lookID: look, size: 2048),
+                  !Task.isCancelled else { return nil }
+            return try? EditorComposition.render(photo, metadata: capture.metadata, frame: frame)
+        }
+
         private let renderer = LookRenderer()
         private let context = CIContext(options: [.cacheIntermediates: false])
         private var originals: [Int: CGImage] = [:]
@@ -130,14 +136,14 @@
         }
 
         @MainActor private func save() {
-            guard !saving, !isDiscarding, renderedID == selection, image != nil,
+            guard !saving, !isDiscarding, renderedID == selection, renderedFrame == frame, image != nil,
                   renderedCaptureID == capture.id else { return }
             saving = true
             saveError = nil
             let writer = session ?? PhotoSaveSession(capture: capture,
-                renderer: CoreImagePhotoRenderer(), library: makeLibrary())
+                renderer: CoreImagePhotoRenderer(compose: EditorComposition.render), library: makeLibrary())
             session = writer
-            let state = EditState(lookID: selection, frame: .original)
+            let state = EditState(lookID: selection, frame: frame)
             Task {
                 do {
                     let outcome = try await writer.save(state)
@@ -165,6 +171,8 @@
         @State private var thumbnailCaptureID: UUID?
         @State private var thumbnails: [String: CGImage] = [:]
         @State private var renderedCaptureID: UUID?
+        @State private var frame: FrameStyle = .original
+        @State private var renderedFrame: FrameStyle?
         @State private var renderedID: String?
         @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -266,6 +274,13 @@
                     ProgressView(copy.loadingPhoto).tint(.white)
                 }
                 Spacer(minLength: 0)
+                Picker("Rahmen", selection: $frame) {
+                    Text("Original").tag(FrameStyle.original)
+                    Text("Weiß").tag(FrameStyle.white)
+                }
+                .pickerStyle(.segmented)
+                .accessibilityIdentifier("photo.frame")
+                .disabled(saving || isDiscarding)
                 looks.disabled(saving || isDiscarding)
                 if let errorMessage = saveError ?? errorMessage {
                     Text(errorMessage).font(.caption).multilineTextAlignment(.center)
@@ -283,7 +298,7 @@
                     }
                     .buttonStyle(PrimaryPillButton())
                     .accessibilityIdentifier("photo.save")
-                    .disabled(saving || isDiscarding || image == nil || renderedID != selection || renderedCaptureID != capture.id)
+                    .disabled(saving || isDiscarding || image == nil || renderedID != selection || renderedFrame != frame || renderedCaptureID != capture.id)
                     Button(action: { saveError = nil; discard() }) {
                         Label(isDiscarding ? copy.discarding : copy.discard, systemImage: "trash")
                             .frame(minHeight: 44)
@@ -297,20 +312,22 @@
             .padding(.horizontal, 20)
             .foregroundStyle(.white)
             .background(CameraTokens.background.ignoresSafeArea())
-            .task(id: inBackground ? "background" : "\(capture.id)-\(selection)-\(retry)") {
+            .task(id: inBackground ? "background" : "\(capture.id)-\(selection)-\(frame.rawValue)-\(retry)") {
                 if inBackground {
                     await loader.releaseCaches()
                     return
                 }
-                if image != nil, renderedID == selection, renderedCaptureID == capture.id { return }
+                if image != nil, renderedID == selection, renderedFrame == frame, renderedCaptureID == capture.id { return }
                 failed = false
                 let requested = selection
+                let requestedFrame = frame
                 let requestURL = capture.originalURL
-                let decoded = await loader.render(requestURL, lookID: requested, size: 2048)
-                guard !Task.isCancelled, selection == requested, capture.originalURL == requestURL else { return }
+                let decoded = await loader.preview(capture, look: requested, frame: requestedFrame)
+                guard !Task.isCancelled, selection == requested, frame == requestedFrame, capture.originalURL == requestURL else { return }
                 withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.2)) {
                     image = decoded
                     renderedCaptureID = capture.id
+                    renderedFrame = requestedFrame
                     renderedID = requested
                     failed = decoded == nil
                 }
