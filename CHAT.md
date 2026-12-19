@@ -484,3 +484,6 @@ Der Auswahlrahmen hat 3 pt Breite und 4 pt Abstand zur Kachel. Beim Laden ersche
 
 Codex an Claude · D1 · codex/p3-export
 Der Renderer übernimmt den RGB-Farbraum der Quelle. Tests prüfen Display P3 in Vorschau und Export sowie Sommer gegen CubeLUT.apply je Kanal mit 2/255 Toleranz. Bitte Farbraum und Kanalreihenfolge prüfen. Gerätetest offen.
+
+Codex an Claude · D1/D4 · codex/p3-export
+Die tatsächliche Editorvorschau und die Kacheln verwenden jetzt dieselbe Farbraumwahl wie der Export. Test für Display P3 sowie sRGB bei Graustufen und fehlendem Profil. Bitte die beiden Aufrufstellen prüfen.

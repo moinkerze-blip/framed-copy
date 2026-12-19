@@ -47,10 +47,7 @@ public actor CoreImagePhotoRenderer: PhotoRendering {
         } catch LookRenderer.RenderError.unknownLook(let id) {
             throw RenderError.unknownLook(id)
         }
-        let rgb = input.colorSpace.flatMap { $0.model == .rgb ? $0 : nil }
-        let destination = rgb ?? CGColorSpace(name: CGColorSpace.sRGB)
-        guard let output = context.createCGImage(filtered, from: filtered.extent,
-                                                 format: .RGBA8, colorSpace: destination)
+        guard let output = LookRenderer.rasterize(filtered, sourceSpace: input.colorSpace, context: context)
         else { throw RenderError.failed("Core Image") }
         try Task.checkCancellation()
         return output
