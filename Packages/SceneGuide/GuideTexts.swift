@@ -50,6 +50,7 @@ public enum GuideTexts {
         .saveDenied: "Erlaube in den Einstellungen das Hinzufügen von Fotos.",
         .saveFailed: "Speichern fehlgeschlagen. Bitte versuche es erneut.",
         .retry: "Erneut versuchen",
+        .levelAccessibility: "Wasserwaage",
         .scanAction: "Szene scannen",
         .cancelAction: "Scan abbrechen",
         .subjectFallback: "Motiv",
@@ -103,6 +104,7 @@ public enum CameraTextKey: String, CaseIterable, Sendable {
     case saveFailed = "camera.saveFailed"
     case retry = "camera.retry"
     /// Bedienungshilfe des ✦-Knopfs.
+    case levelAccessibility = "camera.level.accessibility"
     case scanAction = "camera.scan.accessibility"
     /// Bedienungshilfe des ×-Knopfs.
     case cancelAction = "camera.cancel.accessibility"

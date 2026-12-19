@@ -87,6 +87,7 @@ Den Schlüssel liefert `GuideViewState.textKey`. Die Richtung zeigt vom Sucher z
 | `camera.retry` | „Erneut versuchen“ | Knopf in `cameraFailed` |
 | `camera.scan.accessibility` | „Szene scannen“ | VoiceOver-Name des ✦-Knopfs |
 | `camera.cancel.accessibility` | „Scan abbrechen“ | VoiceOver-Name des ×-Knopfs |
+| `camera.level.accessibility` | „Wasserwaage“ | VoiceOver-Name der Wasserwaage im Sucher (`idle`); Wert: Neigung in Grad, z. B. „1,5°“ |
 | `camera.subjectFallback` | „Motiv“ | Bereit-Pille ohne Motivnamen |
 | `camera.shutterAction` | „Foto aufnehmen“ | VoiceOver-Name des Auslösers |
 | `camera.captureFailed` | „Die Aufnahme ist fehlgeschlagen. Bitte versuche es erneut.“ | Fehler beim Auslösen |
