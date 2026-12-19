@@ -20,6 +20,7 @@ jobs:
       - run: xcodebuild -version
       - run: swift test --package-path Packages
       - name: Build and test on iPhone
+        id: uitest
         run: |
           set -euo pipefail
           device=$(xcrun simctl list devices available -j | python3 -c '
@@ -34,11 +35,12 @@ jobs:
             -destination "platform=iOS Simulator,id=$device" \
             -resultBundlePath Camera.xcresult CODE_SIGNING_ALLOWED=NO build test
       - name: Export screenshots
-        if: always()
+        if: always() && steps.uitest.outcome != 'skipped'
         run: |
           if [ -d Camera.xcresult ]; then
-            xcrun xcresulttool export attachments --path Camera.xcresult --output-path screenshots
+            xcrun xcresulttool export attachments --path Camera.xcresult --output-path attachments
           fi
+          python3 .github/scripts/export_screenshots.py attachments screenshots "${{ steps.uitest.outcome }}"
       - uses: actions/upload-artifact@v4
         if: always()
         with:

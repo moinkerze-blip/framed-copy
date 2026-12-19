@@ -41,7 +41,7 @@
             guard let output = try? renderer.applyingLook(
                 to: CIImage(cgImage: source), state: EditState(lookID: lookID)
             ), !Task.isCancelled else { return nil }
-            guard let result = context.createCGImage(output, from: output.extent),
+            guard let result = LookRenderer.rasterize(output, sourceSpace: source.colorSpace, context: context),
                   !Task.isCancelled else { return nil }
             if size > 300 {
                 previews.setObject(result, forKey: key, cost: result.bytesPerRow * result.height)

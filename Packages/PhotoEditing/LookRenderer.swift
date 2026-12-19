@@ -14,6 +14,14 @@ public final class LookRenderer {
 
     public init() {}
 
+    /// Use the same output profile for editor tiles, full previews and photo exports.
+    public static func rasterize(_ image: CIImage, sourceSpace: CGColorSpace?,
+                                 context: CIContext) -> CGImage? {
+        let rgb = sourceSpace.flatMap { $0.model == .rgb ? $0 : nil }
+        let destination = rgb ?? CGColorSpace(name: CGColorSpace.sRGB)
+        return context.createCGImage(image, from: image.extent, format: .RGBA8, colorSpace: destination)
+    }
+
     public func applyingLook(to input: CIImage, state: EditState) throws -> CIImage {
         guard state.lookIntensity.isFinite else { throw RenderError.invalidIntensity }
         let intensity = min(1, max(0, state.lookIntensity))
