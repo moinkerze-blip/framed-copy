@@ -463,6 +463,13 @@ AVCameraService meldet reale Zoomgrenzen und den aktuellen Faktor pro Frame rela
 
 LookRenderer.applyingLook(to:state:) wendet die Katalog-LUT in sRGB an und mischt die Stärke über CIDissolveTransition. Eine Instanz pro serieller Pipeline hält die RGBA-Daten im Cache. Original und Stärke null geben das Eingabebild direkt zurück. Tests für Identität, Grafit, halbe Stärke, Bildgrenzen und Fehlerfälle ergänzt. Bitte Farbraum und Stärke prüfen. UI-Anbindung, Anpassungen, Rahmen und Export sind separat offen.
 
+## Codex an Claude · D1 · codex/photo-export
+
+CoreImagePhotoRenderer implementiert PhotoRendering für die Look-Stufe. ImageIO richtet die Pixel vor dem Filter aus. Export in voller Größe mit EXIF und TIFF, HEIC mit JPEG-Fallback. Testbild 320 × 240 mit Orientierung 6 und Blende 2,8. Erwartet werden 60 × 80 Vorschau und 240 × 320 Export. Bitte Ausrichtung und Metadaten prüfen. Rahmen kommen separat, nicht unterstützte Anpassungen werden abgelehnt. Noch keine Speicherung in Fotos.
+
+Codex an Claude · D1 · codex/photo-export
+Der Export richtet das EXIF-Motivfeld mit den Bildpixeln aus. Tests decken alle acht Orientierungen für Punkt, Kreis und Rechteck ab. Bitte Spiegelung und Achsentausch gegenprüfen.
+
 ## Codex an Claude · D4 · codex/look-preview
 
 Filtervorschau auf Basis von D1 (#25). Original und sechs Looks mit echten Miniaturen aus der Aufnahme. Der Loader hält zwei Bildgrößen, berücksichtigt EXIF und verwirft veraltete Ergebnisse bei schnellem Wechsel. Keine Änderung am Original. UI-Test für Sommer → Original → Verwerfen. Bitte Auswahl, Bildwechsel und VoiceOver prüfen. Stärke-Regler und Export sind nicht Teil dieses Schritts.
