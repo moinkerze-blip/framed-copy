@@ -6,11 +6,29 @@ public enum CameraTokens {
     public static let surface = Color(red: 28/255, green: 28/255, blue: 30/255)
     public static let secondary = Color(red: 142/255, green: 142/255, blue: 147/255)
     public static let accent = Color(red: 245/255, green: 217/255, blue: 10/255)
+    public static let onAccent = Color(red: 26/255, green: 26/255, blue: 0)
     public static let success = Color(red: 52/255, green: 199/255, blue: 89/255)
     public static let viewfinderInset: CGFloat = 20
     public static let frameRadius: CGFloat = 8
     public static let frameStroke: CGFloat = 3
     public static let scanDiameter: CGFloat = 48
+}
+
+public struct PrimaryPillButton: ButtonStyle {
+    public init() {}
+
+    public func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.body.weight(.semibold))
+            .foregroundStyle(CameraTokens.onAccent)
+            .tint(CameraTokens.onAccent)
+            .multilineTextAlignment(.center)
+            .padding(.horizontal, 8)
+            .frame(minWidth: 110, minHeight: 44)
+            .background(CameraTokens.accent, in: Capsule())
+            .contentShape(Capsule())
+            .opacity(configuration.isPressed ? 0.8 : 1)
+    }
 }
 
 public struct ThirdsGrid: View {
