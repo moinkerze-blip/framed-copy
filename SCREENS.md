@@ -80,7 +80,6 @@ Den Schlüssel liefert `GuideViewState.textKey`. Die Richtung zeigt vom Sucher z
 | Schlüssel | Text | Wo |
 |---|---|---|
 | `camera.demoBadge` | „Simulator · Demo“ | obere Leiste, nur mit Demovideo |
-| `camera.liveHint` | „Dein Motiv im Sucher.“ | Hinweis bei echter Kamera, bis die Führung dort angebunden ist |
 | `camera.starting` | „Kamera wird gestartet…“ | Zustand `starting` |
 | `camera.permission.explanation` | „Erlaube den Kamerazugriff, um dein Motiv im Sucher zu sehen.“ | Zustand `noPermission` |
 | `camera.permission.openSettings` | „Einstellungen öffnen“ | Knopf in `noPermission` |

@@ -95,33 +95,31 @@
                                 .accessibilityIdentifier("camera.shutter")
                                 HStack {
                                     Spacer()
-                                    if model.isDemo {
-                                        Button(action: model.scan) {
-                                            ZStack {
-                                                Circle().fill(CameraTokens.accent.opacity(0.2))
-                                                if model.guide.viewState.button == .scan {
-                                                    ScanMark().stroke(
-                                                        CameraTokens.accent, lineWidth: 2
-                                                    ).padding(14)
-                                                } else {
-                                                    Image(
-                                                        systemName: model.guide.viewState.button
-                                                            == .cancel ? "xmark" : "arrow.clockwise"
-                                                    )
-                                                    .font(.system(size: 20, weight: .medium))
-                                                    .foregroundStyle(CameraTokens.accent)
-                                                }
-                                            }.frame(
-                                                width: CameraTokens.scanDiameter,
-                                                height: CameraTokens.scanDiameter)
-                                        }
-                                        .accessibilityLabel(
-                                            model.guide.viewState.button == .cancel
-                                                ? GuideTexts.text(for: .cancelAction) : GuideTexts.text(for: .scanAction)
-                                        )
-                                        .accessibilityIdentifier("camera.scan")
-                                        .disabled(model.photo.isCapturing)
+                                    Button(action: model.scan) {
+                                        ZStack {
+                                            Circle().fill(CameraTokens.accent.opacity(0.2))
+                                            if model.guide.viewState.button == .scan {
+                                                ScanMark().stroke(
+                                                    CameraTokens.accent, lineWidth: 2
+                                                ).padding(14)
+                                            } else {
+                                                Image(
+                                                    systemName: model.guide.viewState.button
+                                                        == .cancel ? "xmark" : "arrow.clockwise"
+                                                )
+                                                .font(.system(size: 20, weight: .medium))
+                                                .foregroundStyle(CameraTokens.accent)
+                                            }
+                                        }.frame(
+                                            width: CameraTokens.scanDiameter,
+                                            height: CameraTokens.scanDiameter)
                                     }
+                                    .accessibilityLabel(
+                                        model.guide.viewState.button == .cancel
+                                            ? GuideTexts.text(for: .cancelAction) : GuideTexts.text(for: .scanAction)
+                                    )
+                                    .accessibilityIdentifier("camera.scan")
+                                    .disabled(model.photo.isCapturing)
                                 }
                             }.padding(.top, 20)
                         }
@@ -141,7 +139,7 @@
 
         private var hint: String {
             if model.status == .running {
-                return model.isDemo ? model.guide.viewState.germanHint : GuideTexts.text(for: .liveHint)
+                return model.guide.viewState.germanHint
             }
             return ""
         }
@@ -153,7 +151,7 @@
                     Image(decorative: image, scale: 1).resizable().scaledToFill()
                         .accessibilityIdentifier("camera.preview")
                     ThirdsGrid()
-                    if model.isDemo { GuideOverlay(state: model.guide.viewState) }
+                    GuideOverlay(state: model.guide.viewState)
                     Color.black.opacity(model.shutterDimmed ? 0.7 : 0)
                         .animation(
                             reduceMotion ? nil : .easeInOut(duration: 0.15),
