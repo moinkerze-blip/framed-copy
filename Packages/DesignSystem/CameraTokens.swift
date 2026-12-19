@@ -4,6 +4,8 @@ import SwiftUI
 public enum CameraTokens {
     public static let background = Color.black
     public static let surface = Color(red: 28/255, green: 28/255, blue: 30/255)
+    public static let surfaceRaised = Color(red: 58/255, green: 58/255, blue: 60/255)
+    public static let textPrimary = Color.white
     public static let secondary = Color(red: 142/255, green: 142/255, blue: 147/255)
     public static let accent = Color(red: 245/255, green: 217/255, blue: 10/255)
     public static let onAccent = Color(red: 26/255, green: 26/255, blue: 0)

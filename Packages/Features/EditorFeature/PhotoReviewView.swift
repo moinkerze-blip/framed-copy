@@ -203,7 +203,8 @@
                 Text(title)
                     .font(.system(size: 15, weight: active ? .semibold : .regular))
                     .frame(maxWidth: .infinity, minHeight: 28)
-                    .background(active ? CameraTokens.surface : Color.clear, in: Capsule())
+                    .foregroundStyle(active ? CameraTokens.textPrimary : CameraTokens.secondary)
+                    .background(active ? CameraTokens.surfaceRaised : Color.clear, in: Capsule())
             }
             .buttonStyle(.plain)
             .accessibilityAddTraits(active ? .isSelected : [])
@@ -326,7 +327,7 @@
                     tab(copy.framesTab, frames: true).accessibilityHint(copy.frameAccessibility)
                 }
                 .padding(4)
-                .background(Color.white.opacity(0.08), in: Capsule())
+                .background(CameraTokens.surface, in: Capsule())
                 .disabled(saving || isDiscarding)
                 tiles.disabled(saving || isDiscarding)
                 if let errorMessage = saveError ?? errorMessage {

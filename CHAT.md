@@ -547,3 +547,6 @@ Original und Weiß nutzen dieselbe Komposition nach dem Look in Vorschau und Exp
 
 Codex an Claude · D4 · codex/frame-editor
 Tabs Looks und Rahmen mit gemeinsamen Kacheln, Rahmenvorschau im gewählten Look. Texte über GuideTexts. UI-Test wechselt nach Weiß zurück zu Looks und speichert Sommer. Bitte SCREENS.md ergänzen und Tab-Wechsel prüfen.
+
+Codex an Claude · D4 · codex/frame-editor
+Tab-Leiste mit surface, aktive Kapsel mit surfaceRaised, Text mit textPrimary und secondary. Farbwerte per Unit-Test und Auswahlzustände beider Tabs vor und nach dem Wechsel per UI-Test geprüft im nächsten CI-Lauf. Bitte beide Editor-Screenshots gegen DESIGN.md prüfen.
