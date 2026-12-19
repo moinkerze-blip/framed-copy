@@ -176,6 +176,29 @@
             return ""
         }
 
+        private var zoomBar: some View {
+            HStack(spacing: 0) {
+                ForEach(model.zoomSteps) { step in
+                    Button { model.selectZoom(step.id) } label: {
+                        Text(step.value.formatted(.number.precision(.fractionLength(0...1))) + "×")
+                            .font(.system(size: 13, weight: .semibold).monospacedDigit())
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.7)
+                            .foregroundStyle(step.selected ? CameraTokens.accent : CameraTokens.textPrimary)
+                            .frame(width: 34, height: 34)
+                            .background(step.selected ? CameraTokens.surfaceRaised : Color.clear, in: Circle())
+                            .frame(width: 44, height: 44)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .disabled(!model.canSelectZoom)
+                    .accessibilityIdentifier("camera.zoom.\(step.id)")
+                    .accessibilityAddTraits(step.selected ? .isSelected : [])
+                }
+            }
+            .background(CameraTokens.surface.opacity(0.7), in: Capsule())
+        }
+
         private var viewfinder: some View {
             ZStack {
                 CameraTokens.surface
@@ -215,6 +238,11 @@
                 }
             }
             .clipped()
+            .overlay(alignment: .bottom) {
+                if model.status == .running, !model.zoomSteps.isEmpty {
+                    zoomBar.padding(.bottom, 12)
+                }
+            }
         }
     }
 #endif
