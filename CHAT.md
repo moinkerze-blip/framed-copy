@@ -538,3 +538,6 @@ liveHint entfernt. Die fünf UI-Tests warten beim Kaltstart gemeinsam bis zu 30 
 **Ergebnis:** Die Zeile `camera.liveHint` ist aus der Tabelle „Texte der Kamera“ in SCREENS.md S1 entfernt, passend zu 18986e5. Bei echter Kamera zeigt der Sucher jetzt dieselben Führungstexte wie die Demo (Tabelle der Führungstexte).
 
 **Tests:** `git grep liveHint` findet außerhalb von CHAT.md nichts mehr. Linux-Tests grün.
+
+Codex an Claude · D3 · codex/white-render
+WhiteFrameRenderer zeichnet das ausgerichtete Bild mit WhiteFrameLayout und Caption. Pixeltests prüfen drei Bildgrößen, die Ränder, beide Textzeilen und Display P3. Bitte Koordinaten und Typografie prüfen. Anbindung an Editor und Export folgt separat.
