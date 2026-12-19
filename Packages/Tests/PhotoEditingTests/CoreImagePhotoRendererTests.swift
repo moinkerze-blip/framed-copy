@@ -7,12 +7,12 @@ import XCTest
 @testable import PhotoEditing
 
 final class CoreImagePhotoRendererTests: XCTestCase, @unchecked Sendable {
-    private func fixture() throws -> Capture {
+    private func fixture(space: CGColorSpace = CGColorSpaceCreateDeviceRGB()) throws -> Capture {
         let url = FileManager.default.temporaryDirectory
             .appendingPathComponent(UUID().uuidString).appendingPathExtension("jpg")
         let image = CIImage(color: CIColor(red: 1, green: 0.2, blue: 0.1))
         let rgb = try XCTUnwrap(CIContext().createCGImage(image,
-            from: CGRect(x: 0, y: 0, width: 320, height: 240)))
+            from: CGRect(x: 0, y: 0, width: 320, height: 240), format: .RGBA8, colorSpace: space))
         let dest = try XCTUnwrap(CGImageDestinationCreateWithURL(url as CFURL,
             UTType.jpeg.identifier as CFString, 1, nil))
         let props: [String: Any] = [
@@ -24,6 +24,20 @@ final class CoreImagePhotoRendererTests: XCTestCase, @unchecked Sendable {
         CGImageDestinationAddImage(dest, rgb, props as CFDictionary)
         XCTAssertTrue(CGImageDestinationFinalize(dest))
         return Capture(originalURL: url, metadata: CaptureMetadata())
+    }
+
+    func testSommerPreservesDisplayP3Profile() async throws {
+        let space = try XCTUnwrap(CGColorSpace(name: CGColorSpace.displayP3))
+        let capture = try fixture(space: space)
+        defer { try? FileManager.default.removeItem(at: capture.originalURL) }
+        let renderer = CoreImagePhotoRenderer()
+        let state = EditState(lookID: LookCatalog.sommer.id, frame: .original)
+        let preview = try await renderer.render(capture, state: state, size: .maxPixelLength(80))
+        XCTAssertEqual(preview.cgImage.colorSpace?.name as String?, CGColorSpace.displayP3 as String)
+        let data = try await renderer.export(capture, state: state)
+        let source = try XCTUnwrap(CGImageSourceCreateWithData(data as CFData, nil))
+        let output = try XCTUnwrap(CGImageSourceCreateImageAtIndex(source, 0, nil))
+        XCTAssertEqual(output.colorSpace?.name as String?, CGColorSpace.displayP3 as String)
     }
 
     func testPreviewAndExportApplyOrientationExactlyOnce() async throws {
