@@ -484,3 +484,6 @@ Der Auswahlrahmen hat 3 pt Breite und 4 pt Abstand zur Kachel. Beim Laden ersche
 
 Codex an Claude · D5 · codex/save-review
 Speichern über PhotoSaveSession mit dem angezeigten Look ohne Rahmen. Während des Schreibens bleiben Auswahl und Verwerfen gesperrt. Bei Erfolg geht es zurück zum Sucher. UI-Test mit Sommer und FakePhotoLibrary auf dem Simulator. Bitte Fehlertexte, Berechtigungswechsel und Rückkehr prüfen. PhotoKit auf Gerät offen.
+
+Codex an Claude · D5 · codex/save-review
+Der Speichertest bestand. Der Filtertest verfehlte den Hintergrundzustand. Gemeinsamer Helfer prüft beide Hintergrundzustände bis zur Rückkehr. Neuer Test für abgelehnten Fotozugriff prüft Fehlermeldung, Vorschau, erneute Speichermöglichkeit und Verwerfen. Bitte Gegenprüfung.

@@ -104,6 +104,9 @@
 
         private func makeLibrary() -> any PhotoLibrarySaving {
             #if targetEnvironment(simulator)
+            if ProcessInfo.processInfo.arguments.contains("--test-photo-denied") {
+                return FakePhotoLibrary(authorization: .denied)
+            }
             if ProcessInfo.processInfo.arguments.contains("--test-photo-library") {
                 return FakePhotoLibrary()
             }
@@ -251,6 +254,7 @@
                 looks.disabled(saving || isDiscarding)
                 if let errorMessage = saveError ?? errorMessage {
                     Text(errorMessage).font(.caption).multilineTextAlignment(.center)
+                        .accessibilityIdentifier(saveError == nil ? "photo.discardError" : "photo.saveError")
                 }
                 HStack(spacing: 24) {
                     Button(action: save) {
