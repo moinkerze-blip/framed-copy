@@ -39,7 +39,7 @@
                 if scenePhase == .active, model.photo.capture == nil { await model.run() }
             }
             .onChange(of: scenePhase) { _, value in
-                if value != .active { model.photo.cancelPending() }
+                if value != .active { model.suspend() }
             }
         }
 
