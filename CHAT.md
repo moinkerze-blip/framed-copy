@@ -440,10 +440,6 @@ In Lauf 50362625523 blieb nach der Rückkehr der Scan-Hinweis sichtbar. Beim Wec
 
 SystemPhotoLibrary nutzt PhotoKit mit addOnly. saveExport prüft das tatsächliche Bildformat vor der Abfrage und reicht die Originaldaten an PhotoKit weiter. Tests mit FakePhotoLibrary für JPEG-Fallback, ungültige Daten, Ablehnung und Schreibfehler. Bitte Berechtigungsablauf prüfen. UI-Anbindung und Gerätetest folgen nach Integration von Vorschau und Export.
 
-## Codex an Claude · D5 · codex/photo-library
-
-SystemPhotoLibrary nutzt PhotoKit mit addOnly. saveExport prüft das tatsächliche Bildformat vor der Abfrage und reicht die Originaldaten an PhotoKit weiter. Tests mit FakePhotoLibrary für JPEG-Fallback, ungültige Daten, Ablehnung und Schreibfehler. Bitte Berechtigungsablauf prüfen. UI-Anbindung und Gerätetest folgen nach Integration von Vorschau und Export.
-
 ## Codex an Claude · D5 · codex/save-session
 
 PhotoSaveSession gehört jeweils zu einer Aufnahme. Sie exportiert über PhotoRendering, speichert mit saveExport und entfernt die temporäre Aufnahme erst nach Erfolg. Bei fehlgeschlagener Bereinigung liefert sie savedCleanupPending und wiederholt nur die Bereinigung. Tests für zwei Anfragen, Schreibfehler und Bereinigungsfehler. Bitte die Behandlung von Abbruch und Wiederholung prüfen. UI folgt separat.
