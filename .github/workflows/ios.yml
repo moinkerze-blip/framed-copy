@@ -38,13 +38,15 @@ jobs:
         if: always() && steps.uitest.outcome != 'skipped'
         run: |
           if [ -d Camera.xcresult ]; then
-            xcrun xcresulttool export attachments --path Camera.xcresult --output-path attachments
+            xcrun xcresulttool export attachments --path Camera.xcresult \
+              --output-path "$RUNNER_TEMP/attachments"
           fi
-          python3 .github/scripts/export_screenshots.py attachments screenshots "${{ steps.uitest.outcome }}"
+          python3 .github/scripts/export_screenshots.py "$RUNNER_TEMP/attachments" \
+            "$RUNNER_TEMP/screenshots" "${{ steps.uitest.outcome }}"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: screenshots
-          path: screenshots
+          path: ${{ runner.temp }}/screenshots/*.png
           if-no-files-found: ignore
           retention-days: 14
