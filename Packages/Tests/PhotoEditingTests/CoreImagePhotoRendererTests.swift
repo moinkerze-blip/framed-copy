@@ -1,0 +1,77 @@
+#if canImport(CoreImage) && canImport(ImageIO)
+import CameraKit
+import CoreImage
+import ImageIO
+import UniformTypeIdentifiers
+import XCTest
+@testable import PhotoEditing
+
+final class CoreImagePhotoRendererTests: XCTestCase, @unchecked Sendable {
+    private func fixture() throws -> Capture {
+        let url = FileManager.default.temporaryDirectory
+            .appendingPathComponent(UUID().uuidString).appendingPathExtension("jpg")
+        let image = CIImage(color: CIColor(red: 1, green: 0.2, blue: 0.1))
+        let rgb = try XCTUnwrap(CIContext().createCGImage(image,
+            from: CGRect(x: 0, y: 0, width: 320, height: 240)))
+        let dest = try XCTUnwrap(CGImageDestinationCreateWithURL(url as CFURL,
+            UTType.jpeg.identifier as CFString, 1, nil))
+        let props: [String: Any] = [
+            kCGImagePropertyOrientation as String: 6,
+            kCGImagePropertyExifDictionary as String: [
+                kCGImagePropertyExifFNumber as String: 2.8
+            ]
+        ]
+        CGImageDestinationAddImage(dest, rgb, props as CFDictionary)
+        XCTAssertTrue(CGImageDestinationFinalize(dest))
+        return Capture(originalURL: url, metadata: CaptureMetadata())
+    }
+
+    func testPreviewAndExportApplyOrientationExactlyOnce() async throws {
+        let capture = try fixture()
+        defer { try? FileManager.default.removeItem(at: capture.originalURL) }
+        let renderer = CoreImagePhotoRenderer()
+        let state = EditState(lookID: LookCatalog.grafit.id, frame: .original)
+        let preview = try await renderer.render(capture, state: state, size: .maxPixelLength(80))
+        XCTAssertEqual(preview.cgImage.width, 60)
+        XCTAssertEqual(preview.cgImage.height, 80)
+        let data = try await renderer.export(capture, state: state)
+        let source = try XCTUnwrap(CGImageSourceCreateWithData(data as CFData, nil))
+        let type = try XCTUnwrap(CGImageSourceGetType(source) as String?)
+        XCTAssertTrue([UTType.heic.identifier, UTType.jpeg.identifier].contains(type))
+        let output = try XCTUnwrap(CGImageSourceCreateImageAtIndex(source, 0, nil))
+        XCTAssertEqual(output.width, 240)
+        XCTAssertEqual(output.height, 320)
+        let properties = try XCTUnwrap(CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [String: Any])
+        XCTAssertEqual(properties[kCGImagePropertyOrientation as String] as? Int ?? 1, 1)
+        let exif = try XCTUnwrap(properties[kCGImagePropertyExifDictionary as String] as? [String: Any])
+        let aperture = try XCTUnwrap(exif[kCGImagePropertyExifFNumber as String] as? NSNumber)
+        XCTAssertEqual(aperture.doubleValue, 2.8, accuracy: 0.01)
+    }
+
+    func testSubjectAreaFollowsAllExifOrientations() {
+        let centers = [[30, 50], [289, 50], [289, 189], [30, 189],
+                       [50, 30], [189, 30], [189, 289], [50, 289]]
+        for orientation in 1...8 {
+            let swapped = orientation >= 5
+            let center = centers[orientation - 1]
+            for shape in [[], [12], [12, 20]] {
+                let result = CoreImagePhotoRenderer.orientedArea([30, 50] + shape,
+                    orientation: orientation, width: swapped ? 240 : 320, height: swapped ? 320 : 240)
+                XCTAssertEqual(result, center + (swapped ? Array(shape.reversed()) : shape))
+            }
+        }
+        XCTAssertNil(CoreImagePhotoRenderer.orientedArea([320, 0], orientation: 6, width: 240, height: 320))
+    }
+
+    func testInvalidPreviewSizeIsRejected() async throws {
+        let capture = try fixture()
+        defer { try? FileManager.default.removeItem(at: capture.originalURL) }
+        do {
+            _ = try await CoreImagePhotoRenderer().render(capture, state: EditState(), size: .maxPixelLength(0))
+            XCTFail("Invalid size accepted")
+        } catch {
+            XCTAssertEqual(error as? RenderError, .failed("Invalid size"))
+        }
+    }
+}
+#endif

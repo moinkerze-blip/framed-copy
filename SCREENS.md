@@ -98,6 +98,13 @@ Den Schlüssel liefert `GuideViewState.textKey`. Die Richtung zeigt vom Sucher z
 | `camera.discarding` | „Wird verworfen…“ | Knopf während des Verwerfens |
 | `camera.discardFailed` | „Die Aufnahme konnte nicht verworfen werden. Bitte versuche es erneut.“ | Fehler beim Verwerfen |
 
+**Systemtexte für Berechtigungen (Info.plist, im Projekt `App/Camera.xcodeproj`)**
+
+| Schlüssel | Text | Wann |
+|---|---|---|
+| `NSCameraUsageDescription` | „Die Kamera zeigt dir dein Motiv im Sucher.“ | Systemabfrage beim ersten Kamerastart |
+| `NSPhotoLibraryAddUsageDescription` | „Speichere deine bearbeitete Aufnahme in Fotos.“ | Systemabfrage beim ersten Speichern (nur Hinzufügen) |
+
 Die Bereit-Pille lautet „‹Motivname› · Bereit“ (`GuideTexts.readyPill(subject:)`, „Bereit“ aus `guide.ready`).
 
 **Motivname:** Hauptwort plus Lichtzusatz, 2–4 Wörter, klein geschrieben, z. B. „palmen im goldenen licht“, „hund im gegenlicht“, „motiv im fokus“. Die Wortliste steht in `SubjectNamer`.
