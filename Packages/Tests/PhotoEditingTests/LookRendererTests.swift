@@ -10,6 +10,24 @@ final class LookRendererTests: XCTestCase {
         CIImage(color: CIColor(red: 0.9, green: 0.3, blue: 0.1)).cropped(to: bounds)
     }
 
+    func testSommerChannelsMatchCPUInSRGB() throws {
+        let space = try XCTUnwrap(CGColorSpace(name: CGColorSpace.sRGB))
+        let context = CIContext(options: [.workingColorSpace: space, .useSoftwareRenderer: true])
+        let lut = try XCTUnwrap(LookCatalog.lut(for: LookCatalog.sommer))
+        let expected = lut.apply(SIMD3<Float>(0.9, 0.3, 0.1))
+        let color = try XCTUnwrap(CGColor(colorSpace: space, components: [0.9, 0.3, 0.1, 1]))
+        let input = CIImage(color: CIColor(cgColor: color)).cropped(to: bounds)
+        let output = try LookRenderer().applyingLook(to: input, state: EditState(lookID: LookCatalog.sommer.id))
+        var bytes = [UInt8](repeating: 0, count: 4)
+        bytes.withUnsafeMutableBytes {
+            context.render(output, toBitmap: $0.baseAddress!, rowBytes: 4,
+                           bounds: bounds, format: .RGBA8, colorSpace: space)
+        }
+        for channel in 0..<3 {
+            XCTAssertEqual(Float(bytes[channel]), expected[channel] * 255, accuracy: 2)
+        }
+    }
+
     func testIdentityReturnsUnmodifiedInput() throws {
         let renderer = LookRenderer()
         let image = source

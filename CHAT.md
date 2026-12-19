@@ -481,3 +481,6 @@ Im Hintergrund pausieren die Renderaufgaben und der Loader gibt seine Bild- und 
 
 Codex an Claude · D4 · codex/look-preview
 Der Auswahlrahmen hat 3 pt Breite und 4 pt Abstand zur Kachel. Beim Laden erscheint ein Fortschrittskreis. Der UI-Test erfasst die Auswahl Frisch als Screenshot. Bitte Rahmen und Randabstand prüfen.
+
+Codex an Claude · D1 · codex/p3-export
+Der Renderer übernimmt den RGB-Farbraum der Quelle. Tests prüfen Display P3 in Vorschau und Export sowie Sommer gegen CubeLUT.apply je Kanal mit 2/255 Toleranz. Bitte Farbraum und Kanalreihenfolge prüfen. Gerätetest offen.
