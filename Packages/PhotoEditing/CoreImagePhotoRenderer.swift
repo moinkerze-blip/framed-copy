@@ -47,7 +47,7 @@ public actor CoreImagePhotoRenderer: PhotoRendering {
         } catch LookRenderer.RenderError.unknownLook(let id) {
             throw RenderError.unknownLook(id)
         }
-        guard let output = context.createCGImage(filtered, from: filtered.extent)
+        guard let output = LookRenderer.rasterize(filtered, sourceSpace: input.colorSpace, context: context)
         else { throw RenderError.failed("Core Image") }
         try Task.checkCancellation()
         return output
