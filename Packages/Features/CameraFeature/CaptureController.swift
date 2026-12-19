@@ -51,6 +51,12 @@
             isCapturing = false
         }
 
+        func finishSaving(_ saved: Capture) {
+            guard capture?.id == saved.id else { return }
+            capture = nil
+            errorMessage = nil
+        }
+
         func discard() async {
             guard let capture, !isDiscarding else { return }
             isDiscarding = true
