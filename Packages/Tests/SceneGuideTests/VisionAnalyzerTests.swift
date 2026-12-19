@@ -165,11 +165,13 @@
                 "|---|---|---|---|---|---|---|",
             ]
             let clock = ContinuousClock()
+            var fastest: [Double] = []
             for scene in Self.scenes {
                 let frame = Self.frame(try Self.render(scene, orientation: .up), orientation: .up)
-                // Zwei Messungen, die schnellere zählt (DECISIONS.md 2026-12-18): Der geteilte
-                // CI-Runner verursacht einzelne Ausreißer, langsamer Code bleibt in beiden langsam.
-                // Das ist ein CI-Vergleichswert, keine Gerätelatenz. Beide Ergebnisse werden geprüft.
+                // Zwei Messungen, die schnellere zählt (DECISIONS.md 2026-12-18 und 2026-12-19).
+                // Geprüft wird der Median über alle Szenen; der geteilte CI-Runner verursacht
+                // einzelne Ausreißer. Das ist ein CI-Vergleichswert, keine Gerätelatenz.
+                // Die Ergebnisse beider Messungen werden geprüft.
                 var runs: [(suggestion: SceneSuggestion, ms: Double)] = []
                 for _ in 0..<2 {
                     let start = clock.now
@@ -191,7 +193,10 @@
                     XCTAssertTrue(
                         (2...4).contains(run.suggestion.subject.split(separator: " ").count), label)
                 }
-                XCTAssertLessThan(min(runs[0].ms, runs[1].ms), 300, scene.name)
+                let best = min(runs[0].ms, runs[1].ms)
+                fastest.append(best)
+                // Obergrenze je Szene: fängt eine einzelne Szene ab, die stark langsamer wird.
+                XCTAssertLessThan(best, 1000, scene.name)
 
                 let suggestion = runs[1].suggestion
                 let r = suggestion.rect
@@ -201,7 +206,11 @@
                         scene.name, suggestion.subject, suggestion.lightHintKey, r.x, r.y, r.width,
                         r.height, suggestion.desiredZoom, runs[0].ms, runs[1].ms))
             }
+            let sorted = fastest.sorted()
+            let median = (sorted[sorted.count / 2 - 1] + sorted[sorted.count / 2]) / 2
+            table.append(String(format: "\nMedian der schnelleren Messungen: %.0f ms", median))
             print(table.joined(separator: "\n"))
+            XCTAssertLessThan(median, 300, "Median über alle Szenen")
         }
 
         /// Die Horizonthöhe kommt im Sucherraum an, auch bei gedrehtem Sensorbild. Prüft zugleich,

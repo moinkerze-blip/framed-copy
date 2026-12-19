@@ -25,6 +25,10 @@ Für jede Entscheidung Datum, Begründung und Folgen festhalten.
 - **Begründung:** Messungen in der CI am 2026-12-18 haben gezeigt, dass die Zeit fast ganz in den Vision-Anfragen steckt. Bildgröße (256–512 px), wiederverwendete Anfragen, CPU oder GPU und parallele Ausführung ändern nichts Messbares. Derselbe Code braucht je Lauf im Median 109 bis 145 ms, mit einzelnen Ausreißern über 300 ms durch den geteilten Runner. Der Nutzer hat entschieden, zweimal zu messen.
 - **Folgen:** `testTwentyScenes` analysiert jede Szene zweimal und wertet die schnellere Messung. Die Grenze bleibt 300 ms je Szene (TASKS.md C1).
 
+## 2026-12-19 · Zeittest prüft den Median (C1)
+- **Begründung:** Auch mit zwei Messungen je Szene ist `testTwentyScenes` auf main und in PRs ohne Codeänderung immer wieder gescheitert. Einzelne Szenen lagen bei 306 bis 857 ms, während der Median desselben Laufs bei 120 bis 215 ms lag. Die Ausreißer kommen vom geteilten CI-Runner. Der Nutzer hat entschieden, den Median zu prüfen.
+- **Folgen:** Jede Szene wird weiter zweimal gemessen, die schnellere Messung zählt. Der Median dieser 20 Werte muss unter 300 ms liegen, und keine Szene darf 1000 ms oder mehr brauchen. Die Tabelle im Testlog nennt den Median. Ersetzt die Grenze „300 ms je Szene“ aus dem Eintrag vom 2026-12-18.
+
 ## Offen (Vorschläge, warten auf Team)
 - KI nur auf dem Gerät oder zusätzlich Cloud-Modell
 - App-Name, Bundle-ID, Sprachen, Monetarisierung
