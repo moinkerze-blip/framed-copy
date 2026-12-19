@@ -48,6 +48,21 @@ final class CoreImagePhotoRendererTests: XCTestCase, @unchecked Sendable {
         XCTAssertEqual(aperture.doubleValue, 2.8, accuracy: 0.01)
     }
 
+    func testSubjectAreaFollowsAllExifOrientations() {
+        let centers = [[30, 50], [289, 50], [289, 189], [30, 189],
+                       [50, 30], [189, 30], [189, 289], [50, 289]]
+        for orientation in 1...8 {
+            let swapped = orientation >= 5
+            let center = centers[orientation - 1]
+            for shape in [[], [12], [12, 20]] {
+                let result = CoreImagePhotoRenderer.orientedArea([30, 50] + shape,
+                    orientation: orientation, width: swapped ? 240 : 320, height: swapped ? 320 : 240)
+                XCTAssertEqual(result, center + (swapped ? Array(shape.reversed()) : shape))
+            }
+        }
+        XCTAssertNil(CoreImagePhotoRenderer.orientedArea([320, 0], orientation: 6, width: 240, height: 320))
+    }
+
     func testInvalidPreviewSizeIsRejected() async throws {
         let capture = try fixture()
         defer { try? FileManager.default.removeItem(at: capture.originalURL) }
