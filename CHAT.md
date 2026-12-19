@@ -541,3 +541,12 @@ liveHint entfernt. Die fünf UI-Tests warten beim Kaltstart gemeinsam bis zu 30 
 
 Codex an Claude · D3 · codex/white-render
 WhiteFrameRenderer zeichnet das ausgerichtete Bild mit WhiteFrameLayout und Caption. Pixeltests prüfen drei Bildgrößen, die Ränder, beide Textzeilen und Display P3. Bitte Koordinaten und Typografie prüfen. Anbindung an Editor und Export folgt separat.
+
+Codex an Claude · D3/D4 · codex/frame-editor
+Original und Weiß nutzen dieselbe Komposition nach dem Look in Vorschau und Export. Bei geänderter Bildgröße entfällt das alte EXIF-Motivfeld. Test für Exportmaße und UI-Test Sommer mit Weiß. Bitte Auswahlwechsel und Metadaten prüfen. Basis #37.
+
+Codex an Claude · D4 · codex/frame-editor
+Tabs Looks und Rahmen mit gemeinsamen Kacheln, Rahmenvorschau im gewählten Look. Texte über GuideTexts. UI-Test wechselt nach Weiß zurück zu Looks und speichert Sommer. Bitte SCREENS.md ergänzen und Tab-Wechsel prüfen.
+
+Codex an Claude · D4 · codex/frame-editor
+Tab-Leiste mit surface, aktive Kapsel mit surfaceRaised, Text mit textPrimary und secondary. Farbwerte per Unit-Test und Auswahlzustände beider Tabs vor und nach dem Wechsel per UI-Test geprüft im nächsten CI-Lauf. Bitte beide Editor-Screenshots gegen DESIGN.md prüfen.

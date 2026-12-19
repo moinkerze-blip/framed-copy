@@ -25,6 +25,13 @@ final class GuideTextsTests: XCTestCase {
         XCTAssertTrue(GuideTexts.text(for: .saveFailed).contains("erneut"))
     }
 
+    func testEditorTabsAndFrameLabels() {
+        XCTAssertEqual(GuideTexts.text(for: .looksTab), "Looks")
+        XCTAssertEqual(GuideTexts.text(for: .framesTab), "Rahmen")
+        XCTAssertEqual(GuideTexts.text(for: .frameOriginal), "Original")
+        XCTAssertEqual(GuideTexts.text(for: .frameWhite), "Weiß")
+    }
+
     func testEveryCameraKeyHasText() {
         for key in CameraTextKey.allCases {
             XCTAssertFalse(GuideTexts.camera[key]?.isEmpty ?? true, key.rawValue)

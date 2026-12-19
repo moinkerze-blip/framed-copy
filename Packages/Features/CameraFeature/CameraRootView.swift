@@ -31,6 +31,11 @@
                             photoSaved: GuideTexts.text(for: .photoSaved),
                             saveDenied: GuideTexts.text(for: .saveDenied),
                             saveFailed: GuideTexts.text(for: .saveFailed),
+                            looksTab: GuideTexts.text(for: .looksTab),
+                            framesTab: GuideTexts.text(for: .framesTab),
+                            frameOriginal: GuideTexts.text(for: .frameOriginal),
+                            frameWhite: GuideTexts.text(for: .frameWhite),
+                            frameAccessibility: GuideTexts.text(for: .frameAccessibility),
                             retry: GuideTexts.text(for: .retry)),
                         onSaved: { model.photo.finishSaving(capture) }
                     ) {

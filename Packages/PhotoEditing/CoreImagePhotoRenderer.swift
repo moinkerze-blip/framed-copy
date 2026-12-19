@@ -10,7 +10,12 @@ public actor CoreImagePhotoRenderer: PhotoRendering {
     private let looks = LookRenderer()
     private let context = CIContext(options: [.cacheIntermediates: false])
 
-    public init() {}
+    public typealias ExportComposition = @Sendable (CGImage, CaptureMetadata, FrameStyle) throws -> CGImage
+    private let compose: ExportComposition?
+
+    public init(compose: ExportComposition? = nil) {
+        self.compose = compose
+    }
 
     public func render(_ capture: Capture, state: EditState, size: RenderSize) async throws -> RenderedImage {
         try Task.checkCancellation()
@@ -71,7 +76,9 @@ public actor CoreImagePhotoRenderer: PhotoRendering {
         try Task.checkCancellation()
         guard let source = CGImageSourceCreateWithURL(capture.originalURL as CFURL, nil)
         else { throw RenderError.sourceUnreadable }
-        let output = try image(source, state: state, size: .full)
+        let photo = try image(source, state: state, size: .full)
+        let output = try compose?(photo, capture.metadata, state.frame) ?? photo
+        try Task.checkCancellation()
         let original = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [String: Any]
         let exifKey = kCGImagePropertyExifDictionary as String
         let tiffKey = kCGImagePropertyTIFFDictionary as String
@@ -79,7 +86,9 @@ public actor CoreImagePhotoRenderer: PhotoRendering {
         // SubjectArea is expressed in the original raster, before EXIF orientation.
         let areaKey = kCGImagePropertyExifSubjectArea as String
         let orientation = original?[kCGImagePropertyOrientation as String] as? Int ?? 1
-        if orientation != 1, let area = exif[areaKey] as? [Int] {
+        if output.width != photo.width || output.height != photo.height {
+            exif.removeValue(forKey: areaKey)
+        } else if orientation != 1, let area = exif[areaKey] as? [Int] {
             exif[areaKey] = Self.orientedArea(area, orientation: orientation,
                                                width: output.width, height: output.height)
         }
