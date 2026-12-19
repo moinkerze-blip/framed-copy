@@ -23,6 +23,11 @@ final class CameraUITests: XCTestCase {
         XCTAssertEqual(level.label, "Wasserwaage")
         let angle = level.value as? String
         XCTAssertEqual(angle?.replacingOccurrences(of: ",", with: "."), "0.0°")
+        let zoom = app.buttons["camera.zoom.1.0"]
+        XCTAssertTrue(zoom.waitForExistence(timeout: 5))
+        XCTAssertTrue(zoom.isSelected)
+        XCTAssertFalse(zoom.isEnabled)
+        XCTAssertFalse(app.buttons["camera.zoom.2.0"].exists)
         snapshot(app, name: "Sucher – Leerlauf")
         app.buttons["camera.scan"].tap()
         expectation(for: NSPredicate(format: "exists == false"), evaluatedWith: level)

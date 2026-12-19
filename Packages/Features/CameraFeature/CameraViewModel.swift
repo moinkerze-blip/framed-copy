@@ -33,7 +33,28 @@ final class CameraViewModel {
     private let usesVision: Bool
     @ObservationIgnored private var analysis: Task<Void, Never>?
     @ObservationIgnored private var zoomCommand: Task<Void, Never>?
-    @ObservationIgnored private var currentZoom = 1.0
+    private var currentZoom = 1.0
+    private var factors: [Double] = []
+    var zoomSteps: [ZoomStep] { ZoomStep.display(factors, current: currentZoom) }
+
+    var canSelectZoom: Bool {
+        guard case .idle = guide.phase else { return false }
+        return factors.count > 1 && status == .running && !shutterDimmed && photo.capture == nil
+    }
+
+    func selectZoom(_ factor: Double) {
+        guard canSelectZoom, factors.contains(factor) else { return }
+        queueZoom(factor, animated: false)
+    }
+
+    private func queueZoom(_ value: Double, animated: Bool) {
+        let previous = zoomCommand
+        zoomCommand = Task { [camera] in
+            await previous?.value
+            guard !Task.isCancelled else { return }
+            await camera.setZoom(value, animated: animated)
+        }
+    }
     let photo: CaptureController
     private(set) var shutterDimmed = false
     @ObservationIgnored private var captureToken = UUID()
@@ -68,12 +89,7 @@ final class CameraViewModel {
             case .stopTracking:
                 self.analysis?.cancel()
             case .setZoom(let value, let animated):
-                let previous = self.zoomCommand
-                self.zoomCommand = Task { [camera = self.camera] in
-                    await previous?.value
-                    guard !Task.isCancelled else { return }
-                    await camera.setZoom(value, animated: animated)
-                }
+                self.queueZoom(value, animated: animated)
             default: break
             }
         }
@@ -175,6 +191,8 @@ final class CameraViewModel {
         let stream = camera.makeFrameStream()
         do {
             try await camera.start()
+            factors = await camera.availableZoomFactors()
+            try Task.checkCancellation()
             let motionTask = Task { await self.monitorLevel() }
             defer {
                 motionTask.cancel()
