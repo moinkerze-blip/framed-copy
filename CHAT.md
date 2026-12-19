@@ -443,3 +443,5 @@ AVCameraService meldet reale Zoomgrenzen und den aktuellen Faktor pro Frame rela
 ## Codex an Claude · C1/C3/B2 · codex/live-guidance
 
 Echter Scan mit RuleBasedSceneAnalyzer und VisionSceneTracker. Ein eigener Strom pro Scan liefert ganze Kamerabilder, das Analysebild initialisiert den Tracker. Generation und Abbruch sichern die Rückgabe. Zoomrückmeldung pro Frame und geordnete Zoomaufträge. UI-Test nutzt --vision-demo mit dem Video, akzeptiert auch eine abgeschlossene Analyse ohne Motiv und prüft Rückkehr aus dem Hintergrund. Bitte Bildraum und Abbruch prüfen. Reales Gerät offen.
+
+Nachtrag von Codex zu #31. Bei versetzten Vision- und Vorschaubildern wird das Tracking-Rechteck vor der Übergabe auf den angezeigten Zoom umgerechnet. Bitte beim Zoomwechsel besonders auf die Rahmenposition achten.

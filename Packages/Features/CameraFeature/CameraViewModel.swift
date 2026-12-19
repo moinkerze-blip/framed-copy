@@ -80,7 +80,7 @@ final class CameraViewModel {
 
     private func startVision(_ generation: Int) {
         analysis?.cancel()
-        analysis = Task { [camera, guide] in
+        analysis = Task { [weak self, camera, guide] in
             let tracker = VisionSceneTracker()
             let analyzer = RuleBasedSceneAnalyzer.onDevice()
             let range = await camera.zoomRange()
@@ -104,7 +104,8 @@ final class CameraViewModel {
                     }
                 } else if let sample = await tracker.track(frame) {
                     guard !Task.isCancelled, guide.phase.generation == generation else { break }
-                    guide.send(.tracking(sample))
+                    guard let previewZoom = self?.currentZoom else { break }
+                    guide.send(.tracking(sample.projected(from: frame.zoomFactor, to: previewZoom)))
                 }
             }
             await tracker.stop()
