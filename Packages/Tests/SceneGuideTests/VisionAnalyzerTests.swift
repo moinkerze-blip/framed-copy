@@ -206,6 +206,11 @@
                         scene.name, suggestion.subject, suggestion.lightHintKey, r.x, r.y, r.width,
                         r.height, suggestion.desiredZoom, runs[0].ms, runs[1].ms))
             }
+            // Der Median ist nur über alle 20 Szenen aussagekräftig.
+            guard fastest.count == 20 else {
+                XCTFail("Median braucht 20 Szenen, gemessen: \(fastest.count)")
+                return
+            }
             let sorted = fastest.sorted()
             let median = (sorted[sorted.count / 2 - 1] + sorted[sorted.count / 2]) / 2
             table.append(String(format: "\nMedian der schnelleren Messungen: %.0f ms", median))
