@@ -177,13 +177,16 @@ final class CameraViewModel {
     }
 
     func takePhoto() async {
-        guard status == .running, !photo.isCapturing, photo.capture == nil else { return }
+        guard status == .running, !shutterDimmed, !photo.isCapturing, photo.capture == nil else { return }
         let token = UUID()
         captureToken = token
         analysis?.cancel()
         guide.send(.shutterTapped)
         UIImpactFeedbackGenerator(style: .medium).impactOccurred()
         shutterDimmed = true
+        // Finish any queued zoom hold before submitting the photo request.
+        await zoomCommand?.value
+        guard captureToken == token else { return }
         await photo.takePhoto()
         guard captureToken == token else { return }
         shutterDimmed = false
@@ -192,7 +195,7 @@ final class CameraViewModel {
     }
 
     func scan() {
-        guard status == .running, !photo.isCapturing, photo.capture == nil else { return }
+        guard status == .running, !shutterDimmed, !photo.isCapturing, photo.capture == nil else { return }
         switch guide.viewState.button {
         case .cancel:
             analysis?.cancel()
