@@ -1,6 +1,7 @@
 #if canImport(CoreImage)
 import CameraKit
 import CoreImage
+import ImageIO
 import EditorFeature
 import PhotoEditing
 import Storage
@@ -27,6 +28,19 @@ final class PhotoSaveSessionTests: XCTestCase, @unchecked Sendable {
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         try bytes.write(to: url)
         return (root, Capture(id: id, originalURL: url, metadata: CaptureMetadata()), TestExporter(bytes: bytes))
+    }
+
+    func testExportUsesSelectedFrameAfterLook() async throws {
+        let (root, capture, _) = try fixture()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let renderer = CoreImagePhotoRenderer(compose: EditorComposition.render)
+        for frame in [FrameStyle.original, .white] {
+            let data = try await renderer.export(capture, state: EditState(lookID: LookCatalog.sommer.id, frame: frame))
+            let source = try XCTUnwrap(CGImageSourceCreateWithData(data as CFData, nil))
+            let image = try XCTUnwrap(CGImageSourceCreateImageAtIndex(source, 0, nil))
+            XCTAssertEqual(image.width, frame == .white ? 67 : 64)
+            XCTAssertEqual(image.height, frame == .white ? 73 : 64)
+        }
     }
 
     func testTwoSaveRequestsWriteOnlyOnceAndRemoveTemporaryFile() async throws {

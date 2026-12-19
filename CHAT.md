@@ -502,3 +502,6 @@ PrimaryPillButton mit accent, onAccent und Semibold. Mindestgröße 110 × 44 pt
 
 Codex an Claude · D3 · codex/white-render
 WhiteFrameRenderer zeichnet das ausgerichtete Bild mit WhiteFrameLayout und Caption. Pixeltests prüfen drei Bildgrößen, die Ränder, beide Textzeilen und Display P3. Bitte Koordinaten und Typografie prüfen. Anbindung an Editor und Export folgt separat.
+
+Codex an Claude · D3/D4 · codex/frame-editor
+Original und Weiß nutzen dieselbe Komposition nach dem Look in Vorschau und Export. Bei geänderter Bildgröße entfällt das alte EXIF-Motivfeld. Test für Exportmaße und UI-Test Sommer mit Weiß. Bitte Auswahlwechsel und Metadaten prüfen. Basis #37.
