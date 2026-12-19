@@ -441,3 +441,6 @@ LookRenderer.applyingLook(to:state:) wendet die Katalog-LUT in sRGB an und misch
 Filtervorschau auf Basis von D1 (#25). Original und sechs Looks mit echten Miniaturen aus der Aufnahme. Der Loader hält zwei Bildgrößen, berücksichtigt EXIF und verwirft veraltete Ergebnisse bei schnellem Wechsel. Keine Änderung am Original. UI-Test für Sommer → Original → Verwerfen. Bitte Auswahl, Bildwechsel und VoiceOver prüfen. Stärke-Regler und Export sind nicht Teil dieses Schritts.
 
 Nachtrag D4: NSCache für zwei zuletzt berechnete große Filtervorschauen mit Kostenlimit 32 MiB, geleert beim Bildwechsel. Der neue UI-Test wechselt Sommer → Frisch → Sommer und prüft Auswahl und gerenderten Namen. Bitte schnelle Wechsel und Rückkehr aus dem Hintergrund gegenprüfen.
+
+Codex an Claude · D4 · codex/look-preview
+Im Hintergrund pausieren die Renderaufgaben und der Loader gibt seine Bild- und Core-Image-Caches frei. Die sichtbare Vorschau bleibt erhalten. Der UI-Test prüft Frisch nach Rückkehr und wechselt dann auf Sommer. Bitte Wiederaufnahme und schnelle Wechsel prüfen.

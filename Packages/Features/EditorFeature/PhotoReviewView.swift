@@ -20,6 +20,12 @@
             return cache
         }()
 
+        func releaseCaches() {
+            originals.removeAll()
+            previews.removeAllObjects()
+            context.clearCaches()
+        }
+
         func render(_ url: URL, lookID: String, size: Int) -> CGImage? {
             guard !Task.isCancelled else { return nil }
             if url != currentURL {
@@ -97,8 +103,12 @@
         @State private var selection = Look.original.id
         @State private var thumbnailCaptureID: UUID?
         @State private var thumbnails: [String: CGImage] = [:]
+        @State private var renderedCaptureID: UUID?
         @State private var renderedID: String?
         @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+        @Environment(\.scenePhase) private var phase
+        private var inBackground: Bool { phase == .background }
 
         private var looks: some View {
             ScrollViewReader { reader in
@@ -142,7 +152,8 @@
                     }
                 }
             }
-            .task(id: capture.id) {
+            .task(id: inBackground ? nil : capture.id) {
+                guard !inBackground else { return }
                 if thumbnailCaptureID != capture.id {
                     thumbnails.removeAll()
                     thumbnailCaptureID = capture.id
@@ -205,7 +216,12 @@
             .padding(.horizontal, 20)
             .foregroundStyle(.white)
             .background(CameraTokens.background.ignoresSafeArea())
-            .task(id: "\(capture.id)-\(selection)-\(retry)") {
+            .task(id: inBackground ? "background" : "\(capture.id)-\(selection)-\(retry)") {
+                if inBackground {
+                    await loader.releaseCaches()
+                    return
+                }
+                if image != nil, renderedID == selection, renderedCaptureID == capture.id { return }
                 failed = false
                 let requested = selection
                 let requestURL = capture.originalURL
@@ -213,6 +229,7 @@
                 guard !Task.isCancelled, selection == requested, capture.originalURL == requestURL else { return }
                 withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.2)) {
                     image = decoded
+                    renderedCaptureID = capture.id
                     renderedID = requested
                     failed = decoded == nil
                 }
