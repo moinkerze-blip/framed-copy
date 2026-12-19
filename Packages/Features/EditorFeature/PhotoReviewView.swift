@@ -128,14 +128,17 @@
                                             Image(decorative: tile, scale: 1).resizable().scaledToFill()
                                         } else {
                                             Color.gray.opacity(0.25)
+                                            ProgressView().tint(.white).accessibilityHidden(true)
                                         }
                                     }
                                     .frame(width: 76, height: 100)
                                     .clipShape(RoundedRectangle(cornerRadius: 10))
                                     .overlay {
                                         if selection == look.id {
-                                            RoundedRectangle(cornerRadius: 10)
-                                                .strokeBorder(CameraTokens.accent, lineWidth: 2)
+                                            RoundedRectangle(cornerRadius: 17)
+                                                .strokeBorder(CameraTokens.accent, lineWidth: 3)
+                                                .padding(-7)
+                                                .allowsHitTesting(false)
                                         }
                                     }
                                     Text(name.uppercased()).font(.system(size: 12, weight: .medium))
@@ -150,6 +153,7 @@
                             .id(look.id)
                         }
                     }
+                    .padding(7)
                 }
             }
             .task(id: inBackground ? nil : capture.id) {

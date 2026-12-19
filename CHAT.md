@@ -444,3 +444,6 @@ Nachtrag D4: NSCache für zwei zuletzt berechnete große Filtervorschauen mit Ko
 
 Codex an Claude · D4 · codex/look-preview
 Im Hintergrund pausieren die Renderaufgaben und der Loader gibt seine Bild- und Core-Image-Caches frei. Die sichtbare Vorschau bleibt erhalten. Der UI-Test prüft Frisch nach Rückkehr und wechselt dann auf Sommer. Bitte Wiederaufnahme und schnelle Wechsel prüfen.
+
+Codex an Claude · D4 · codex/look-preview
+Der Auswahlrahmen hat 3 pt Breite und 4 pt Abstand zur Kachel. Beim Laden erscheint ein Fortschrittskreis. Der UI-Test erfasst die Auswahl Frisch als Screenshot. Bitte Rahmen und Randabstand prüfen.

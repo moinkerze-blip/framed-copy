@@ -124,6 +124,7 @@ final class CameraUITests: XCTestCase {
         expectation(for: NSPredicate(format: "value == %@", "Frisch"), evaluatedWith: preview)
         waitForExpectations(timeout: 15)
         XCTAssertTrue(fresh.isSelected)
+        snapshot(app, name: "Filter – Auswahlrahmen Frisch")
         XCTAssertFalse(summer.isSelected)
         XCUIDevice.shared.press(.home)
         XCTAssertTrue(app.wait(for: .runningBackground, timeout: 10) || app.state == .runningBackgroundSuspended)
