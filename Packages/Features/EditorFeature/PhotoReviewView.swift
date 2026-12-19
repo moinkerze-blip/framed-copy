@@ -6,6 +6,7 @@
     import Foundation
     import CoreImage
     import PhotoEditing
+    import Storage
 
     private actor PhotoPreviewLoader {
         private let renderer = LookRenderer()
@@ -41,7 +42,7 @@
             guard let output = try? renderer.applyingLook(
                 to: CIImage(cgImage: source), state: EditState(lookID: lookID)
             ), !Task.isCancelled else { return nil }
-            guard let result = context.createCGImage(output, from: output.extent),
+            guard let result = LookRenderer.rasterize(output, sourceSpace: source.colorSpace, context: context),
                   !Task.isCancelled else { return nil }
             if size > 300 {
                 previews.setObject(result, forKey: key, cost: result.bytesPerRow * result.height)
@@ -72,6 +73,11 @@
             let loadingPhoto: String
             let discarding: String
             let discard: String
+            let savePhoto: String
+            let savingPhoto: String
+            let photoSaved: String
+            let saveDenied: String
+            let saveFailed: String
             let retry: String
 
             public init(reviewTitle: String,
@@ -80,6 +86,11 @@
                         loadingPhoto: String,
                         discarding: String,
                         discard: String,
+                        savePhoto: String,
+                        savingPhoto: String,
+                        photoSaved: String,
+                        saveDenied: String,
+                        saveFailed: String,
                         retry: String) {
                 self.reviewTitle = reviewTitle
                 self.photoLabel = photoLabel
@@ -87,6 +98,11 @@
                 self.loadingPhoto = loadingPhoto
                 self.discarding = discarding
                 self.discard = discard
+                self.savePhoto = savePhoto
+                self.savingPhoto = savingPhoto
+                self.photoSaved = photoSaved
+                self.saveDenied = saveDenied
+                self.saveFailed = saveFailed
                 self.retry = retry
             }
         }
@@ -95,6 +111,51 @@
         private let capture: Capture
         private let isDiscarding: Bool
         private let errorMessage: String?
+        private let onSaved: () -> Void
+        @State private var session: PhotoSaveSession?
+        @State private var saving = false
+        @State private var saved = false
+        @State private var saveError: String?
+
+        private func makeLibrary() -> any PhotoLibrarySaving {
+            #if targetEnvironment(simulator)
+            if ProcessInfo.processInfo.arguments.contains("--test-photo-denied") {
+                return FakePhotoLibrary(authorization: .denied)
+            }
+            if ProcessInfo.processInfo.arguments.contains("--test-photo-library") {
+                return FakePhotoLibrary()
+            }
+            #endif
+            return SystemPhotoLibrary()
+        }
+
+        @MainActor private func save() {
+            guard !saving, !isDiscarding, renderedID == selection, image != nil,
+                  renderedCaptureID == capture.id else { return }
+            saving = true
+            saveError = nil
+            let writer = session ?? PhotoSaveSession(capture: capture,
+                renderer: CoreImagePhotoRenderer(), library: makeLibrary())
+            session = writer
+            let state = EditState(lookID: selection, frame: .original)
+            Task {
+                do {
+                    let outcome = try await writer.save(state)
+                    saved = true
+                    if outcome == .savedCleanupPending {
+                        _ = try? await writer.save(state)
+                    }
+                    try? await Task.sleep(for: .seconds(1))
+                    onSaved()
+                } catch {
+                    saving = false
+                    saveError = (error as? PhotoLibrarySaveError) == .notAuthorized
+                        ? copy.saveDenied
+                        : copy.saveFailed
+                }
+            }
+        }
+
         private let discard: () -> Void
         @State private var image: CGImage?
         @State private var failed = false
@@ -173,8 +234,9 @@
 
         public init(
             capture: Capture, isDiscarding: Bool, errorMessage: String?,
-            copy: Copy, discard: @escaping () -> Void
+            copy: Copy, onSaved: @escaping () -> Void, discard: @escaping () -> Void
         ) {
+            self.onSaved = onSaved
             self.copy = copy
             self.capture = capture
             self.isDiscarding = isDiscarding
@@ -204,17 +266,32 @@
                     ProgressView(copy.loadingPhoto).tint(.white)
                 }
                 Spacer(minLength: 0)
-                looks
-                if let errorMessage {
+                looks.disabled(saving || isDiscarding)
+                if let errorMessage = saveError ?? errorMessage {
                     Text(errorMessage).font(.caption).multilineTextAlignment(.center)
+                        .accessibilityIdentifier(saveError == nil ? "photo.discardError" : "photo.saveError")
                 }
-                Button(action: discard) {
-                    Label(isDiscarding ? copy.discarding : copy.discard, systemImage: "trash")
-                        .frame(minHeight: 44)
+                HStack(spacing: 24) {
+                    Button(action: save) {
+                        if saved {
+                            Label(copy.photoSaved, systemImage: "checkmark")
+                        } else if saving {
+                            ProgressView().accessibilityLabel(copy.savingPhoto)
+                        } else {
+                            Text(saveError == nil ? copy.savePhoto : copy.retry)
+                        }
+                    }
+                    .buttonStyle(PrimaryPillButton())
+                    .accessibilityIdentifier("photo.save")
+                    .disabled(saving || isDiscarding || image == nil || renderedID != selection || renderedCaptureID != capture.id)
+                    Button(action: { saveError = nil; discard() }) {
+                        Label(isDiscarding ? copy.discarding : copy.discard, systemImage: "trash")
+                            .frame(minHeight: 44)
+                    }
+                    .disabled(isDiscarding || saving)
+                    .foregroundStyle(CameraTokens.secondary)
+                    .accessibilityIdentifier("photo.discard")
                 }
-                .disabled(isDiscarding)
-                .foregroundStyle(CameraTokens.secondary)
-                .accessibilityIdentifier("photo.discard")
                 .padding(.bottom, 20)
             }
             .padding(.horizontal, 20)

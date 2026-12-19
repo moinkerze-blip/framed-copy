@@ -68,9 +68,7 @@ final class CameraUITests: XCTestCase {
         XCTAssertTrue(scan.waitForExistence(timeout: 10))
         scan.tap()
         // Leave the scan active. Scene deactivation itself must reset guidance.
-        XCUIDevice.shared.press(.home)
-        XCTAssertTrue(app.wait(for: .runningBackground, timeout: 5) || app.state == .runningBackgroundSuspended)
-        app.activate()
+        backgroundAndResume(app)
         XCTAssertTrue(scan.waitForExistence(timeout: 10))
         XCTAssertEqual(app.staticTexts["guide.hint"].label, "Tippe ✦, um eine Szene zu scannen")
         XCTAssertEqual(scan.label, "Szene scannen")
@@ -91,8 +89,7 @@ final class CameraUITests: XCTestCase {
         XCTAssertEqual(app.staticTexts["photo.title"].label, "Deine Aufnahme")
         XCTAssertFalse(shutter.exists)
         snapshot(app, name: "Aufnahme – Vorschau")
-        XCUIDevice.shared.press(.home)
-        app.activate()
+        backgroundAndResume(app)
         XCTAssertTrue(preview.waitForExistence(timeout: 10))
         XCTAssertEqual(preview.label, "Aufgenommenes Foto")
         XCTAssertEqual(app.staticTexts["photo.title"].label, "Deine Aufnahme")
@@ -106,6 +103,75 @@ final class CameraUITests: XCTestCase {
         app.buttons["photo.discard"].tap()
         XCTAssertTrue(shutter.waitForExistence(timeout: 10))
         snapshot(app, name: "Aufnahme – Zurück im Sucher")
+    }
+
+    @MainActor
+    private func backgroundAndResume(_ app: XCUIApplication) {
+        XCTAssertTrue(app.wait(for: .runningForeground, timeout: 10))
+        XCUIDevice.shared.press(.home)
+        let deadline = ProcessInfo.processInfo.systemUptime + 10
+        var retried = false
+        repeat {
+            let state = app.state
+            if state == .runningBackground || state == .runningBackgroundSuspended {
+                app.activate()
+                XCTAssertTrue(app.wait(for: .runningForeground, timeout: 10))
+                return
+            }
+            if state == .notRunning { break }
+            // A busy simulator can drop Home. Never send it again once backgrounded.
+            if !retried, state == .runningForeground, ProcessInfo.processInfo.systemUptime > deadline - 5 {
+                retried = true
+                XCUIDevice.shared.press(.home)
+            }
+            RunLoop.current.run(until: Date(timeIntervalSinceNow: 0.1))
+        } while ProcessInfo.processInfo.systemUptime < deadline
+        XCTFail("No background transition, state = \(app.state.rawValue)")
+    }
+
+    @MainActor
+    func testDeniedSaveKeepsPreviewAndAllowsDiscard() {
+        let app = XCUIApplication()
+        app.launchArguments = ["--demo-camera", "--test-photo-denied"]
+        app.launch()
+        let shutter = app.buttons["camera.shutter"]
+        XCTAssertTrue(shutter.waitForExistence(timeout: 30))
+        shutter.tap()
+        let save = app.buttons["photo.save"]
+        let preview = app.descendants(matching: .any)["photo.preview"]
+        XCTAssertTrue(preview.waitForExistence(timeout: 15))
+        save.tap()
+        let message = app.staticTexts["photo.saveError"]
+        XCTAssertTrue(message.waitForExistence(timeout: 30))
+        XCTAssertTrue(message.label.contains("Einstellungen"))
+        XCTAssertEqual(save.label, "Erneut versuchen")
+        XCTAssertTrue(preview.exists)
+        XCTAssertTrue(save.isEnabled)
+        app.buttons["photo.discard"].tap()
+        XCTAssertTrue(shutter.waitForExistence(timeout: 10))
+    }
+
+    @MainActor
+    func testSaveSelectedLookReturnsToCamera() {
+        let app = XCUIApplication()
+        app.launchArguments = ["--demo-camera", "--test-photo-library"]
+        app.launch()
+        let shutter = app.buttons["camera.shutter"]
+        XCTAssertTrue(shutter.waitForExistence(timeout: 30))
+        shutter.tap()
+        let summer = app.buttons["look.sommer"]
+        XCTAssertTrue(summer.waitForExistence(timeout: 15))
+        summer.tap()
+        let save = app.buttons["photo.save"]
+        expectation(for: NSPredicate(format: "enabled == true"), evaluatedWith: save)
+        waitForExpectations(timeout: 15)
+        XCTAssertTrue(summer.isSelected)
+        XCTAssertGreaterThanOrEqual(save.frame.width, 110)
+        XCTAssertGreaterThanOrEqual(save.frame.height, 44)
+        snapshot(app, name: "Editor – Speichern mit Sommer")
+        save.tap()
+        XCTAssertTrue(shutter.waitForExistence(timeout: 30))
+        XCTAssertFalse(save.exists)
     }
 
     @MainActor
@@ -150,9 +216,7 @@ final class CameraUITests: XCTestCase {
         XCTAssertTrue(fresh.isSelected)
         snapshot(app, name: "Filter – Auswahlrahmen Frisch")
         XCTAssertFalse(summer.isSelected)
-        XCUIDevice.shared.press(.home)
-        XCTAssertTrue(app.wait(for: .runningBackground, timeout: 10) || app.state == .runningBackgroundSuspended)
-        app.activate()
+        backgroundAndResume(app)
         XCTAssertTrue(preview.waitForExistence(timeout: 10))
         XCTAssertEqual(preview.value as? String, "Frisch")
         XCTAssertTrue(fresh.isSelected)

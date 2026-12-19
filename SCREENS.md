@@ -97,6 +97,11 @@ Den Schlüssel liefert `GuideViewState.textKey`. Die Richtung zeigt vom Sucher z
 | `camera.discard` | „Verwerfen“ | Knopf in der Vorschau |
 | `camera.discarding` | „Wird verworfen…“ | Knopf während des Verwerfens |
 | `camera.discardFailed` | „Die Aufnahme konnte nicht verworfen werden. Bitte versuche es erneut.“ | Fehler beim Verwerfen |
+| `camera.savePhoto` | „Speichern“ | Save-Knopf in der Vorschau |
+| `camera.savingPhoto` | „Wird gespeichert…“ | VoiceOver-Name des Ladekreises im Save-Knopf (`saving`) |
+| `camera.photoSaved` | „Gespeichert“ | kurze Bestätigung im Save-Knopf (`saved`), danach zurück zum Sucher |
+| `camera.saveDenied` | „Erlaube in den Einstellungen das Hinzufügen von Fotos.“ | Fotos-Zugriff verweigert; Save-Knopf zeigt „Erneut versuchen“ (`camera.retry`) |
+| `camera.saveFailed` | „Speichern fehlgeschlagen. Bitte versuche es erneut.“ | `saveFailed`; Save-Knopf zeigt „Erneut versuchen“ (`camera.retry`) |
 
 **Systemtexte für Berechtigungen (Info.plist, im Projekt `App/Camera.xcodeproj`)**
 

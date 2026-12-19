@@ -37,6 +37,11 @@ public enum GuideTexts {
         .permissionExplanation: "Erlaube den Kamerazugriff, um dein Motiv im Sucher zu sehen.",
         .openSettings: "Einstellungen öffnen",
         .failed: "Die Kamera konnte nicht gestartet werden.",
+        .savePhoto: "Speichern",
+        .savingPhoto: "Wird gespeichert…",
+        .photoSaved: "Gespeichert",
+        .saveDenied: "Erlaube in den Einstellungen das Hinzufügen von Fotos.",
+        .saveFailed: "Speichern fehlgeschlagen. Bitte versuche es erneut.",
         .retry: "Erneut versuchen",
         .scanAction: "Szene scannen",
         .cancelAction: "Scan abbrechen",
@@ -77,6 +82,11 @@ public enum CameraTextKey: String, CaseIterable, Sendable {
     case permissionExplanation = "camera.permission.explanation"
     case openSettings = "camera.permission.openSettings"
     case failed = "camera.failed"
+    case savePhoto = "camera.savePhoto"
+    case savingPhoto = "camera.savingPhoto"
+    case photoSaved = "camera.photoSaved"
+    case saveDenied = "camera.saveDenied"
+    case saveFailed = "camera.saveFailed"
     case retry = "camera.retry"
     /// Bedienungshilfe des ✦-Knopfs.
     case scanAction = "camera.scan.accessibility"
