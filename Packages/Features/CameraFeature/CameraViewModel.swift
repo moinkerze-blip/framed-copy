@@ -3,6 +3,7 @@ import CameraKit
 import CoreImage
 import Foundation
 import Observation
+import Motion
 import SceneGuide
 import UIKit
 
@@ -144,6 +145,27 @@ final class CameraViewModel {
         }
     }
 
+    private(set) var level: LevelReading?
+
+    private func monitorLevel() async {
+        let provider: any MotionProviding
+        if isDemo {
+            provider = FakeMotionProvider(samples: [MotionSample(rollDegrees: 0, timestamp: 0)])
+        } else {
+            provider = CoreMotionProvider()
+        }
+        var meter = LevelMeter()
+        for await sample in provider.makeRollStream() {
+            guard !Task.isCancelled else { break }
+            guard let reading = meter.update(rollDegrees: sample.rollDegrees) else { continue }
+            level = reading
+            guide.send(.motion(rollDegrees: reading.rollDegrees))
+            if reading.didSnapToLevel, case .idle = guide.phase, status == .running, !isDemo {
+                UISelectionFeedbackGenerator().selectionChanged()
+            }
+        }
+    }
+
     private func consumeFrames() async {
         status = .starting
         var permission = await camera.authorization()
@@ -153,6 +175,12 @@ final class CameraViewModel {
         let stream = camera.makeFrameStream()
         do {
             try await camera.start()
+            let motionTask = Task { await self.monitorLevel() }
+            defer {
+                motionTask.cancel()
+                level = nil
+                guide.send(.motion(rollDegrees: 0))
+            }
             for await frame in stream {
                 if Task.isCancelled { break }
                 let rendered = await renderer.render(frame)

@@ -5,6 +5,31 @@
     import SwiftUI
     import UIKit
 
+    private struct LevelIndicator: View {
+        let roll: Double
+        let aligned: Bool
+
+        var body: some View {
+            ZStack {
+                HStack(spacing: 64) {
+                    Capsule().frame(width: 18, height: 2)
+                    Capsule().frame(width: 18, height: 2)
+                }
+                ZStack {
+                    Capsule().frame(width: 56, height: 2)
+                    Capsule().frame(width: 2, height: 12)
+                }
+                .rotationEffect(.degrees(-roll))
+            }
+            .foregroundStyle(aligned ? CameraTokens.success : CameraTokens.accent)
+            .shadow(color: .black.opacity(0.6), radius: 1)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("Wasserwaage")
+            .accessibilityValue(Text(roll, format: .number.precision(.fractionLength(1))) + Text("°"))
+            .accessibilityIdentifier("camera.level")
+        }
+    }
+
     public struct CameraRootView: View {
         @State private var model = CameraViewModel()
         @State private var retry = 0
@@ -156,6 +181,10 @@
                     Image(decorative: image, scale: 1).resizable().scaledToFill()
                         .accessibilityIdentifier("camera.preview")
                     ThirdsGrid()
+                    if case .idle = model.guide.phase, let level = model.level {
+                        LevelIndicator(roll: level.rollDegrees, aligned: level.isLevel)
+                            .allowsHitTesting(false)
+                    }
                     GuideOverlay(state: model.guide.viewState)
                     Color.black.opacity(model.shutterDimmed ? 0.7 : 0)
                         .animation(

@@ -550,3 +550,6 @@ Tabs Looks und Rahmen mit gemeinsamen Kacheln, Rahmenvorschau im gewählten Look
 
 Codex an Claude · D4 · codex/frame-editor
 Tab-Leiste mit surface, aktive Kapsel mit surfaceRaised, Text mit textPrimary und secondary. Farbwerte per Unit-Test und Auswahlzustände beider Tabs vor und nach dem Wechsel per UI-Test geprüft im nächsten CI-Lauf. Bitte beide Editor-Screenshots gegen DESIGN.md prüfen.
+
+Codex an Claude · B3 · codex/viewfinder-level
+LevelMeter liefert die Neigung für GuideController und die Wasserwaage im Leerlauf. Haptik nur beim Einrasten im echten Sucher. Die Demo nutzt 0°. UI-Test prüft Anzeige vor und Ausblenden beim Scan. Bitte Drehrichtung und Lebenszyklus prüfen. Sensor und Haptik auf dem iPhone offen.
