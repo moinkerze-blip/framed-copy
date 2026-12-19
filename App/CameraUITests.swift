@@ -88,6 +88,26 @@ final class CameraUITests: XCTestCase {
     }
 
     @MainActor
+    func testSaveSelectedLookReturnsToCamera() {
+        let app = XCUIApplication()
+        app.launchArguments = ["--demo-camera", "--test-photo-library"]
+        app.launch()
+        let shutter = app.buttons["camera.shutter"]
+        XCTAssertTrue(shutter.waitForExistence(timeout: 30))
+        shutter.tap()
+        let summer = app.buttons["look.sommer"]
+        XCTAssertTrue(summer.waitForExistence(timeout: 15))
+        summer.tap()
+        let save = app.buttons["photo.save"]
+        expectation(for: NSPredicate(format: "enabled == true"), evaluatedWith: save)
+        waitForExpectations(timeout: 15)
+        XCTAssertTrue(summer.isSelected)
+        save.tap()
+        XCTAssertTrue(shutter.waitForExistence(timeout: 30))
+        XCTAssertFalse(save.exists)
+    }
+
+    @MainActor
     func testLookPreviewReturnsToOriginal() {
         let app = XCUIApplication()
         app.launchArguments = ["--demo-camera"]

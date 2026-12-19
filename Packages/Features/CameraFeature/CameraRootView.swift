@@ -26,10 +26,12 @@
                             loadingPhoto: GuideTexts.text(for: .loadingPhoto),
                             discarding: GuideTexts.text(for: .discarding),
                             discard: GuideTexts.text(for: .discard),
-                            retry: GuideTexts.text(for: .retry))
+                            retry: GuideTexts.text(for: .retry)),
+                        onSaved: { model.photo.finishSaving(capture) }
                     ) {
                         Task { await model.photo.discard() }
                     }
+                    .id(capture.id)
                 } else {
                     cameraBody
                 }

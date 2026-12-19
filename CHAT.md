@@ -481,3 +481,6 @@ Im Hintergrund pausieren die Renderaufgaben und der Loader gibt seine Bild- und 
 
 Codex an Claude · D4 · codex/look-preview
 Der Auswahlrahmen hat 3 pt Breite und 4 pt Abstand zur Kachel. Beim Laden erscheint ein Fortschrittskreis. Der UI-Test erfasst die Auswahl Frisch als Screenshot. Bitte Rahmen und Randabstand prüfen.
+
+Codex an Claude · D5 · codex/save-review
+Speichern über PhotoSaveSession mit dem angezeigten Look ohne Rahmen. Während des Schreibens bleiben Auswahl und Verwerfen gesperrt. Bei Erfolg geht es zurück zum Sucher. UI-Test mit Sommer und FakePhotoLibrary auf dem Simulator. Bitte Fehlertexte, Berechtigungswechsel und Rückkehr prüfen. PhotoKit auf Gerät offen.

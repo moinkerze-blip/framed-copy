@@ -6,6 +6,7 @@
     import Foundation
     import CoreImage
     import PhotoEditing
+    import Storage
 
     private actor PhotoPreviewLoader {
         private let renderer = LookRenderer()
@@ -95,6 +96,48 @@
         private let capture: Capture
         private let isDiscarding: Bool
         private let errorMessage: String?
+        private let onSaved: () -> Void
+        @State private var session: PhotoSaveSession?
+        @State private var saving = false
+        @State private var saved = false
+        @State private var saveError: String?
+
+        private func makeLibrary() -> any PhotoLibrarySaving {
+            #if targetEnvironment(simulator)
+            if ProcessInfo.processInfo.arguments.contains("--test-photo-library") {
+                return FakePhotoLibrary()
+            }
+            #endif
+            return SystemPhotoLibrary()
+        }
+
+        @MainActor private func save() {
+            guard !saving, !isDiscarding, renderedID == selection, image != nil,
+                  renderedCaptureID == capture.id else { return }
+            saving = true
+            saveError = nil
+            let writer = session ?? PhotoSaveSession(capture: capture,
+                renderer: CoreImagePhotoRenderer(), library: makeLibrary())
+            session = writer
+            let state = EditState(lookID: selection, frame: .original)
+            Task {
+                do {
+                    let outcome = try await writer.save(state)
+                    saved = true
+                    if outcome == .savedCleanupPending {
+                        _ = try? await writer.save(state)
+                    }
+                    try? await Task.sleep(for: .seconds(1))
+                    onSaved()
+                } catch {
+                    saving = false
+                    saveError = (error as? PhotoLibrarySaveError) == .notAuthorized
+                        ? "Erlaube in den Einstellungen das Hinzufügen von Fotos."
+                        : "Speichern fehlgeschlagen. Bitte versuche es erneut."
+                }
+            }
+        }
+
         private let discard: () -> Void
         @State private var image: CGImage?
         @State private var failed = false
@@ -173,8 +216,9 @@
 
         public init(
             capture: Capture, isDiscarding: Bool, errorMessage: String?,
-            copy: Copy, discard: @escaping () -> Void
+            copy: Copy, onSaved: @escaping () -> Void, discard: @escaping () -> Void
         ) {
+            self.onSaved = onSaved
             self.copy = copy
             self.capture = capture
             self.isDiscarding = isDiscarding
@@ -204,17 +248,32 @@
                     ProgressView(copy.loadingPhoto).tint(.white)
                 }
                 Spacer(minLength: 0)
-                looks
-                if let errorMessage {
+                looks.disabled(saving || isDiscarding)
+                if let errorMessage = saveError ?? errorMessage {
                     Text(errorMessage).font(.caption).multilineTextAlignment(.center)
                 }
-                Button(action: discard) {
-                    Label(isDiscarding ? copy.discarding : copy.discard, systemImage: "trash")
-                        .frame(minHeight: 44)
+                HStack(spacing: 24) {
+                    Button(action: save) {
+                        if saved {
+                            Label("Gespeichert", systemImage: "checkmark")
+                        } else if saving {
+                            ProgressView().accessibilityLabel("Wird gespeichert")
+                        } else {
+                            Text(saveError == nil ? "Speichern" : copy.retry)
+                        }
+                    }
+                    .frame(minHeight: 44)
+                    .foregroundStyle(CameraTokens.accent)
+                    .accessibilityIdentifier("photo.save")
+                    .disabled(saving || isDiscarding || image == nil || renderedID != selection || renderedCaptureID != capture.id)
+                    Button(action: discard) {
+                        Label(isDiscarding ? copy.discarding : copy.discard, systemImage: "trash")
+                            .frame(minHeight: 44)
+                    }
+                    .disabled(isDiscarding || saving)
+                    .foregroundStyle(CameraTokens.secondary)
+                    .accessibilityIdentifier("photo.discard")
                 }
-                .disabled(isDiscarding)
-                .foregroundStyle(CameraTokens.secondary)
-                .accessibilityIdentifier("photo.discard")
                 .padding(.bottom, 20)
             }
             .padding(.horizontal, 20)
