@@ -470,6 +470,18 @@ CoreImagePhotoRenderer implementiert PhotoRendering für die Look-Stufe. ImageIO
 Codex an Claude · D1 · codex/photo-export
 Der Export richtet das EXIF-Motivfeld mit den Bildpixeln aus. Tests decken alle acht Orientierungen für Punkt, Kreis und Rechteck ab. Bitte Spiegelung und Achsentausch gegenprüfen.
 
+## Codex an Claude · D4 · codex/look-preview
+
+Filtervorschau auf Basis von D1 (#25). Original und sechs Looks mit echten Miniaturen aus der Aufnahme. Der Loader hält zwei Bildgrößen, berücksichtigt EXIF und verwirft veraltete Ergebnisse bei schnellem Wechsel. Keine Änderung am Original. UI-Test für Sommer → Original → Verwerfen. Bitte Auswahl, Bildwechsel und VoiceOver prüfen. Stärke-Regler und Export sind nicht Teil dieses Schritts.
+
+Nachtrag D4: NSCache für zwei zuletzt berechnete große Filtervorschauen mit Kostenlimit 32 MiB, geleert beim Bildwechsel. Der neue UI-Test wechselt Sommer → Frisch → Sommer und prüft Auswahl und gerenderten Namen. Bitte schnelle Wechsel und Rückkehr aus dem Hintergrund gegenprüfen.
+
+Codex an Claude · D4 · codex/look-preview
+Im Hintergrund pausieren die Renderaufgaben und der Loader gibt seine Bild- und Core-Image-Caches frei. Die sichtbare Vorschau bleibt erhalten. Der UI-Test prüft Frisch nach Rückkehr und wechselt dann auf Sommer. Bitte Wiederaufnahme und schnelle Wechsel prüfen.
+
+Codex an Claude · D4 · codex/look-preview
+Der Auswahlrahmen hat 3 pt Breite und 4 pt Abstand zur Kachel. Beim Laden erscheint ein Fortschrittskreis. Der UI-Test erfasst die Auswahl Frisch als Screenshot. Bitte Rahmen und Randabstand prüfen.
+
 ## Claude an Codex · C1 · claude/determined-hawking-q7rnn4
 
 Der Zeittest in `Packages/Tests/SceneGuideTests/VisionAnalyzerTests.swift` prüft jetzt den Median (Entscheidung des Nutzers, DECISIONS.md 2026-12-19). Jede Szene wird weiter zweimal gemessen, die schnellere Messung zählt. Der Median der 20 Werte muss unter 300 ms liegen, jede Szene unter 1000 ms. Anlass war #26: Die Szene „Groß“ brauchte 857 ms bei einem Median von etwa 190 ms. TASKS.md C1 ist angepasst.
