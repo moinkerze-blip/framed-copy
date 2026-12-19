@@ -144,10 +144,10 @@ public struct GuideStateMachine: Sendable, Equatable {
         case .shutterTapped:
             guard phase != .capturing else { return [] }
             let wasTracking = isTracking
+            let hold = stopAutoZoom()
             phase = .capturing
-            autoZoomTarget = nil
             manualZoom = nil
-            return (wasTracking ? [.stopTracking] : []) + [.capturePhoto]
+            return (wasTracking ? [.stopTracking] : []) + hold + [.capturePhoto]
 
         case .captureFinished:
             guard phase == .capturing else { return [] }

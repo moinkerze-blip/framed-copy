@@ -123,6 +123,15 @@ final class GuideStateMachineTests: XCTestCase {
         XCTAssertTrue(machine.phase.isReady)
     }
 
+    func testShutterHoldsIntermediateZoomBeforeCapture() {
+        var machine = machineGuiding(to: rect(0.5, 0.5), desiredZoom: 2)
+        machine.send(.zoomChanged(1.4))
+        XCTAssertEqual(machine.send(.shutterTapped), [
+            .stopTracking, .setZoom(1.4, animated: false), .capturePhoto
+        ])
+        XCTAssertEqual(machine.send(.shutterTapped), [])
+    }
+
     func testRollHysteresis() {
         var machine = machineGuiding(to: rect(0.5, 0.5))
         machine.send(.motion(rollDegrees: 1.6))
