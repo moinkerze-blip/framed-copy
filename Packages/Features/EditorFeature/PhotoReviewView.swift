@@ -73,6 +73,11 @@
             let loadingPhoto: String
             let discarding: String
             let discard: String
+            let savePhoto: String
+            let savingPhoto: String
+            let photoSaved: String
+            let saveDenied: String
+            let saveFailed: String
             let retry: String
 
             public init(reviewTitle: String,
@@ -81,6 +86,11 @@
                         loadingPhoto: String,
                         discarding: String,
                         discard: String,
+                        savePhoto: String,
+                        savingPhoto: String,
+                        photoSaved: String,
+                        saveDenied: String,
+                        saveFailed: String,
                         retry: String) {
                 self.reviewTitle = reviewTitle
                 self.photoLabel = photoLabel
@@ -88,6 +98,11 @@
                 self.loadingPhoto = loadingPhoto
                 self.discarding = discarding
                 self.discard = discard
+                self.savePhoto = savePhoto
+                self.savingPhoto = savingPhoto
+                self.photoSaved = photoSaved
+                self.saveDenied = saveDenied
+                self.saveFailed = saveFailed
                 self.retry = retry
             }
         }
@@ -135,8 +150,8 @@
                 } catch {
                     saving = false
                     saveError = (error as? PhotoLibrarySaveError) == .notAuthorized
-                        ? "Erlaube in den Einstellungen das Hinzufügen von Fotos."
-                        : "Speichern fehlgeschlagen. Bitte versuche es erneut."
+                        ? copy.saveDenied
+                        : copy.saveFailed
                 }
             }
         }
@@ -259,18 +274,18 @@
                 HStack(spacing: 24) {
                     Button(action: save) {
                         if saved {
-                            Label("Gespeichert", systemImage: "checkmark")
+                            Label(copy.photoSaved, systemImage: "checkmark")
                         } else if saving {
-                            ProgressView().accessibilityLabel("Wird gespeichert")
+                            ProgressView().accessibilityLabel(copy.savingPhoto)
                         } else {
-                            Text(saveError == nil ? "Speichern" : copy.retry)
+                            Text(saveError == nil ? copy.savePhoto : copy.retry)
                         }
                     }
                     .frame(minHeight: 44)
                     .foregroundStyle(CameraTokens.accent)
                     .accessibilityIdentifier("photo.save")
                     .disabled(saving || isDiscarding || image == nil || renderedID != selection || renderedCaptureID != capture.id)
-                    Button(action: discard) {
+                    Button(action: { saveError = nil; discard() }) {
                         Label(isDiscarding ? copy.discarding : copy.discard, systemImage: "trash")
                             .frame(minHeight: 44)
                     }

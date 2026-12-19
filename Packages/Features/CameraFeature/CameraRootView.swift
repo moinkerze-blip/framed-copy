@@ -26,6 +26,11 @@
                             loadingPhoto: GuideTexts.text(for: .loadingPhoto),
                             discarding: GuideTexts.text(for: .discarding),
                             discard: GuideTexts.text(for: .discard),
+                            savePhoto: GuideTexts.text(for: .savePhoto),
+                            savingPhoto: GuideTexts.text(for: .savingPhoto),
+                            photoSaved: GuideTexts.text(for: .photoSaved),
+                            saveDenied: GuideTexts.text(for: .saveDenied),
+                            saveFailed: GuideTexts.text(for: .saveFailed),
                             retry: GuideTexts.text(for: .retry)),
                         onSaved: { model.photo.finishSaving(capture) }
                     ) {

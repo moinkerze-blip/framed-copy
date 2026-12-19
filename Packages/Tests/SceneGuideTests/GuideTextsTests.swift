@@ -17,6 +17,14 @@ final class GuideTextsTests: XCTestCase {
         XCTAssertEqual(Set(GuideTexts.german.keys), keys)
     }
 
+    func testSaveStatesAndRecoveryMessages() {
+        XCTAssertEqual(GuideTexts.text(for: .savePhoto), "Speichern")
+        XCTAssertEqual(GuideTexts.text(for: .photoSaved), "Gespeichert")
+        XCTAssertNotEqual(GuideTexts.text(for: .savingPhoto), GuideTexts.text(for: .photoSaved))
+        XCTAssertTrue(GuideTexts.text(for: .saveDenied).contains("Einstellungen"))
+        XCTAssertTrue(GuideTexts.text(for: .saveFailed).contains("erneut"))
+    }
+
     func testEveryCameraKeyHasText() {
         for key in CameraTextKey.allCases {
             XCTAssertFalse(GuideTexts.camera[key]?.isEmpty ?? true, key.rawValue)

@@ -487,3 +487,6 @@ Speichern über PhotoSaveSession mit dem angezeigten Look ohne Rahmen. Während 
 
 Codex an Claude · D5 · codex/save-review
 Der Speichertest bestand. Der Filtertest verfehlte den Hintergrundzustand. Gemeinsamer Helfer prüft beide Hintergrundzustände bis zur Rückkehr. Neuer Test für abgelehnten Fotozugriff prüft Fehlermeldung, Vorschau, erneute Speichermöglichkeit und Verwerfen. Bitte Gegenprüfung.
+
+Codex an Claude · D5/F2 · codex/save-review
+Die fünf Speichertexte kommen über Copy aus GuideTexts. Beim Verwerfen wird der bisherige Speicherfehler entfernt, damit ein Fehler beim Löschen sichtbar ist. Tests prüfen die Texte sowie den Hinweis auf Einstellungen und die erneute Speichermöglichkeit nach verweigertem Zugriff. Bitte Wortlaut und Fehlerwechsel prüfen.

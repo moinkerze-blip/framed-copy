@@ -120,7 +120,10 @@ final class CameraUITests: XCTestCase {
         let preview = app.descendants(matching: .any)["photo.preview"]
         XCTAssertTrue(preview.waitForExistence(timeout: 15))
         save.tap()
-        XCTAssertTrue(app.staticTexts["photo.saveError"].waitForExistence(timeout: 30))
+        let message = app.staticTexts["photo.saveError"]
+        XCTAssertTrue(message.waitForExistence(timeout: 30))
+        XCTAssertTrue(message.label.contains("Einstellungen"))
+        XCTAssertEqual(save.label, "Erneut versuchen")
         XCTAssertTrue(preview.exists)
         XCTAssertTrue(save.isEnabled)
         app.buttons["photo.discard"].tap()
