@@ -84,6 +84,8 @@
             let photoSaved: String
             let saveDenied: String
             let saveFailed: String
+            let undo: String
+            let redo: String
             let looksTab: String
             let framesTab: String
             let frameOriginal: String
@@ -102,6 +104,8 @@
                         photoSaved: String,
                         saveDenied: String,
                         saveFailed: String,
+                        undo: String,
+                        redo: String,
                         looksTab: String,
                         framesTab: String,
                         frameOriginal: String,
@@ -119,6 +123,8 @@
                 self.photoSaved = photoSaved
                 self.saveDenied = saveDenied
                 self.saveFailed = saveFailed
+                self.undo = undo
+                self.redo = redo
                 self.looksTab = looksTab
                 self.framesTab = framesTab
                 self.frameOriginal = frameOriginal
@@ -158,7 +164,7 @@
             let writer = session ?? PhotoSaveSession(capture: capture,
                 renderer: CoreImagePhotoRenderer(compose: EditorComposition.render), library: makeLibrary())
             session = writer
-            let state = EditState(lookID: selection, frame: frame)
+            let state = history.current
             Task {
                 do {
                     let outcome = try await writer.save(state)
@@ -182,11 +188,12 @@
         @State private var failed = false
         @State private var retry = 0
         @State private var loader = PhotoPreviewLoader()
-        @State private var selection = Look.original.id
+        @State private var history = EditHistory(initial: EditState(frame: .original))
+        private var selection: String { history.current.lookID }
         @State private var thumbnailCaptureID: UUID?
         @State private var thumbnails: [String: CGImage] = [:]
         @State private var renderedCaptureID: UUID?
-        @State private var frame: FrameStyle = .original
+        private var frame: FrameStyle { history.current.frame }
         @State private var renderedFrame: FrameStyle?
         @State private var renderedID: String?
         @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -224,9 +231,10 @@
                                 : (LookCatalog.look(id: id).map { LookCatalog.displayName(of: $0) } ?? id)
                             Button {
                                 withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.2)) {
-                                    if showingFrames { frame = FrameStyle(rawValue: id) ?? .original }
-                                    else { selection = id }
-                                    reader.scrollTo(id, anchor: .center)
+                                    var next = history.current
+                                    if showingFrames { next.frame = FrameStyle(rawValue: id) ?? .original }
+                                    else { next.lookID = id }
+                                    history.apply(next)
                                 }
                             } label: {
                                 VStack(spacing: 6) {
@@ -261,6 +269,13 @@
                         }
                     }
                     .padding(7)
+                }
+                .accessibilityIdentifier("editor.tiles")
+                .onChange(of: selected, initial: true) { previous, current in
+                    let animate = previous != current && !reduceMotion
+                    withAnimation(animate ? .easeInOut(duration: 0.2) : nil) {
+                        reader.scrollTo(current, anchor: .center)
+                    }
                 }
             }
             .id(showingFrames)
@@ -334,7 +349,31 @@
                     Text(errorMessage).font(.caption).multilineTextAlignment(.center)
                         .accessibilityIdentifier(saveError == nil ? "photo.discardError" : "photo.saveError")
                 }
-                HStack(spacing: 24) {
+                HStack(spacing: 4) {
+                    Button(action: { saveError = nil; discard() }) {
+                        Label(isDiscarding ? copy.discarding : copy.discard, systemImage: "trash")
+                            .frame(width: 44, height: 44)
+                    }
+                    .disabled(isDiscarding || saving)
+                    .foregroundStyle(CameraTokens.secondary)
+                    .labelStyle(.iconOnly)
+                    .accessibilityIdentifier("photo.discard")
+                    Spacer(minLength: 0)
+                    Button { history.undo() } label: {
+                        Label(copy.undo, systemImage: "arrow.uturn.backward")
+                            .frame(width: 44, height: 44)
+                    }
+                    .disabled(!history.canUndo || saving || isDiscarding)
+                    .labelStyle(.iconOnly)
+                    .accessibilityIdentifier("editor.undo")
+                    Button { history.redo() } label: {
+                        Label(copy.redo, systemImage: "arrow.uturn.forward")
+                            .frame(width: 44, height: 44)
+                    }
+                    .disabled(!history.canRedo || saving || isDiscarding)
+                    .labelStyle(.iconOnly)
+                    .accessibilityIdentifier("editor.redo")
+                    Spacer(minLength: 0)
                     Button(action: save) {
                         if saved {
                             Label(copy.photoSaved, systemImage: "checkmark")
@@ -347,13 +386,6 @@
                     .buttonStyle(PrimaryPillButton())
                     .accessibilityIdentifier("photo.save")
                     .disabled(saving || isDiscarding || image == nil || renderedID != selection || renderedFrame != frame || renderedCaptureID != capture.id)
-                    Button(action: { saveError = nil; discard() }) {
-                        Label(isDiscarding ? copy.discarding : copy.discard, systemImage: "trash")
-                            .frame(minHeight: 44)
-                    }
-                    .disabled(isDiscarding || saving)
-                    .foregroundStyle(CameraTokens.secondary)
-                    .accessibilityIdentifier("photo.discard")
                 }
                 .padding(.bottom, 20)
             }

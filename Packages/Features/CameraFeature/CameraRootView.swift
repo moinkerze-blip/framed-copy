@@ -56,6 +56,8 @@
                             photoSaved: GuideTexts.text(for: .photoSaved),
                             saveDenied: GuideTexts.text(for: .saveDenied),
                             saveFailed: GuideTexts.text(for: .saveFailed),
+                            undo: GuideTexts.text(for: .undo),
+                            redo: GuideTexts.text(for: .redo),
                             looksTab: GuideTexts.text(for: .looksTab),
                             framesTab: GuideTexts.text(for: .framesTab),
                             frameOriginal: GuideTexts.text(for: .frameOriginal),
