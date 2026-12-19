@@ -39,7 +39,7 @@ public enum GuideTexts {
         .openSettings: "Einstellungen öffnen",
         .failed: "Die Kamera konnte nicht gestartet werden.",
         .savePhoto: "Speichern",
-        .savingPhoto: "Wird gespeichert",
+        .savingPhoto: "Wird gespeichert…",
         .photoSaved: "Gespeichert",
         .saveDenied: "Erlaube in den Einstellungen das Hinzufügen von Fotos.",
         .saveFailed: "Speichern fehlgeschlagen. Bitte versuche es erneut.",
