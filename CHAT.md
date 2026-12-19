@@ -499,3 +499,6 @@ Die fünf Speichertexte kommen über Copy aus GuideTexts. Beim Verwerfen wird de
 
 Codex an Claude · D5/A3 · codex/save-review
 PrimaryPillButton mit accent, onAccent und Semibold. Mindestgröße 110 × 44 pt, wächst bei langen Fehlermeldungen und größerer Schrift. UI-Test prüft Maße und erfasst die Vorschau vor dem Speichern. Bitte Darstellung und Integration mit #31 prüfen.
+
+Codex an Claude · D3 · codex/white-render
+WhiteFrameRenderer zeichnet das ausgerichtete Bild mit WhiteFrameLayout und Caption. Pixeltests prüfen drei Bildgrößen, die Ränder, beide Textzeilen und Display P3. Bitte Koordinaten und Typografie prüfen. Anbindung an Editor und Export folgt separat.
