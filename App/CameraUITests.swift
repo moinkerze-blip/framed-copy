@@ -21,6 +21,8 @@ final class CameraUITests: XCTestCase {
         let level = app.descendants(matching: .any)["camera.level"]
         XCTAssertTrue(level.waitForExistence(timeout: 10))
         XCTAssertEqual(level.label, "Wasserwaage")
+        let angle = level.value as? String
+        XCTAssertEqual(angle?.replacingOccurrences(of: ",", with: "."), "0.0°")
         snapshot(app, name: "Sucher – Leerlauf")
         app.buttons["camera.scan"].tap()
         expectation(for: NSPredicate(format: "exists == false"), evaluatedWith: level)

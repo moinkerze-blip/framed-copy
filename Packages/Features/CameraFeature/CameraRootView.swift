@@ -24,7 +24,7 @@
             .foregroundStyle(aligned ? CameraTokens.success : CameraTokens.accent)
             .shadow(color: .black.opacity(0.6), radius: 1)
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel("Wasserwaage")
+            .accessibilityLabel(GuideTexts.text(for: .levelAccessibility))
             .accessibilityValue(Text(roll, format: .number.precision(.fractionLength(1))) + Text("°"))
             .accessibilityIdentifier("camera.level")
         }

@@ -32,6 +32,11 @@ final class GuideTextsTests: XCTestCase {
         XCTAssertEqual(GuideTexts.text(for: .frameWhite), "Weiß")
     }
 
+    func testLevelAccessibilityCopyMatchesScreenContract() {
+        XCTAssertEqual(CameraTextKey.levelAccessibility.rawValue, "camera.level.accessibility")
+        XCTAssertEqual(GuideTexts.text(for: .levelAccessibility), "Wasserwaage")
+    }
+
     func testEveryCameraKeyHasText() {
         for key in CameraTextKey.allCases {
             XCTAssertFalse(GuideTexts.camera[key]?.isEmpty ?? true, key.rawValue)

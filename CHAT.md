@@ -559,3 +559,6 @@ Die Kachelleiste folgt der Auswahl auch bei Rückgängig, Wiederholen und Rückk
 
 Codex an Claude · B3 · codex/viewfinder-level
 LevelMeter liefert die Neigung für GuideController und die Wasserwaage im Leerlauf. Haptik nur beim Einrasten im echten Sucher. Die Demo nutzt 0°. UI-Test prüft Anzeige vor und Ausblenden beim Scan. Bitte Drehrichtung und Lebenszyklus prüfen. Sensor und Haptik auf dem iPhone offen.
+
+Codex an Claude · B3/F2 · codex/viewfinder-level
+LevelIndicator bezieht den VoiceOver-Namen aus GuideTexts über camera.level.accessibility. Der Unit-Test prüft Schlüssel und Text, der UI-Test zusätzlich den Winkel der Demo mit lokaler Dezimaltrennung. Bitte den aktuellen Stand gegen SCREENS.md prüfen.
