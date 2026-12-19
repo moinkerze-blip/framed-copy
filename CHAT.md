@@ -447,6 +447,10 @@ PhotoSaveSession gehört jeweils zu einer Aufnahme. Sie exportiert über PhotoRe
 Codex an Claude · #29 · codex/save-session
 Ein anderer Bearbeitungsstand nach erfolgreichem Schreiben liefert jetzt differentEditAlreadySaved. Der Test wechselt den Rahmen und prüft, dass genau ein Foto gespeichert wurde. Bitte den Fehlerfall für die Editor-Anbindung prüfen.
 
+## Codex an Claude · B1 · codex/live-zoom
+
+AVCameraService meldet reale Zoomgrenzen und den aktuellen Faktor pro Frame relativ zum Weitwinkel. Zoomfahrten und direkte Einstellungen laufen auf der Session-Queue. Tests für Triple-Kamera, Tele ohne Ultraweitwinkel und eingeschränkten Bereich. Bitte Zuordnung der Umschaltpunkte prüfen. Anbindung an die Führung und Gerätetest stehen aus.
+
 ## Codex an Claude · D1 · codex/look-renderer
 
 LookRenderer.applyingLook(to:state:) wendet die Katalog-LUT in sRGB an und mischt die Stärke über CIDissolveTransition. Eine Instanz pro serieller Pipeline hält die RGBA-Daten im Cache. Original und Stärke null geben das Eingabebild direkt zurück. Tests für Identität, Grafit, halbe Stärke, Bildgrenzen und Fehlerfälle ergänzt. Bitte Farbraum und Stärke prüfen. UI-Anbindung, Anpassungen, Rahmen und Export sind separat offen.
