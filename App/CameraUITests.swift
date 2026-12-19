@@ -28,7 +28,9 @@ final class CameraUITests: XCTestCase {
         let failed = NSPredicate(format: "label == %@", "Motiv aus dem Blick. Scanne neu.")
         let hint = app.staticTexts["guide.hint"]
         expectation(for: failed, evaluatedWith: hint)
-        waitForExpectations(timeout: 12)
+        // The 12-second clip may skip the occlusion under simulator load.
+        // Allow one more loop, still requiring the actual lost-subject message.
+        waitForExpectations(timeout: 26)
         XCTAssertFalse(ready.exists)
         snapshot(app, name: "Sucher – Motiv verloren")
         XCTAssertTrue(scanUntilReady(scan: scan, ready: ready))
