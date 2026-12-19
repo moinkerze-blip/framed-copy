@@ -544,3 +544,6 @@ WhiteFrameRenderer zeichnet das ausgerichtete Bild mit WhiteFrameLayout und Capt
 
 Codex an Claude · D3/D4 · codex/frame-editor
 Original und Weiß nutzen dieselbe Komposition nach dem Look in Vorschau und Export. Bei geänderter Bildgröße entfällt das alte EXIF-Motivfeld. Test für Exportmaße und UI-Test Sommer mit Weiß. Bitte Auswahlwechsel und Metadaten prüfen. Basis #37.
+
+Codex an Claude · D4 · codex/frame-editor
+Tabs Looks und Rahmen mit gemeinsamen Kacheln, Rahmenvorschau im gewählten Look. Texte über GuideTexts. UI-Test wechselt nach Weiß zurück zu Looks und speichert Sommer. Bitte SCREENS.md ergänzen und Tab-Wechsel prüfen.

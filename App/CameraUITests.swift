@@ -162,10 +162,14 @@ final class CameraUITests: XCTestCase {
         let summer = app.buttons["look.sommer"]
         XCTAssertTrue(summer.waitForExistence(timeout: 15))
         summer.tap()
-        let white = app.segmentedControls["photo.frame"].buttons["Weiß"]
+        app.buttons["editor.frames"].tap()
+        let white = app.buttons["frame.white"]
         XCTAssertTrue(white.waitForExistence(timeout: 10))
         white.tap()
         XCTAssertTrue(white.isSelected)
+        snapshot(app, name: "Editor – Rahmen Weiß")
+        app.buttons["editor.looks"].tap()
+        XCTAssertTrue(summer.waitForExistence(timeout: 10))
         let save = app.buttons["photo.save"]
         expectation(for: NSPredicate(format: "enabled == true"), evaluatedWith: save)
         waitForExpectations(timeout: 15)

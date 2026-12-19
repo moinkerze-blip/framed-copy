@@ -9,8 +9,8 @@
     import Storage
 
     private actor PhotoPreviewLoader {
-        func preview(_ capture: Capture, look: String, frame: FrameStyle) -> CGImage? {
-            guard let photo = render(capture.originalURL, lookID: look, size: 2048),
+        func preview(_ capture: Capture, look: String, frame: FrameStyle, size: Int = 2048) -> CGImage? {
+            guard let photo = render(capture.originalURL, lookID: look, size: size),
                   !Task.isCancelled else { return nil }
             return try? EditorComposition.render(photo, metadata: capture.metadata, frame: frame)
         }
@@ -84,6 +84,11 @@
             let photoSaved: String
             let saveDenied: String
             let saveFailed: String
+            let looksTab: String
+            let framesTab: String
+            let frameOriginal: String
+            let frameWhite: String
+            let frameAccessibility: String
             let retry: String
 
             public init(reviewTitle: String,
@@ -97,6 +102,11 @@
                         photoSaved: String,
                         saveDenied: String,
                         saveFailed: String,
+                        looksTab: String,
+                        framesTab: String,
+                        frameOriginal: String,
+                        frameWhite: String,
+                        frameAccessibility: String,
                         retry: String) {
                 self.reviewTitle = reviewTitle
                 self.photoLabel = photoLabel
@@ -109,6 +119,11 @@
                 self.photoSaved = photoSaved
                 self.saveDenied = saveDenied
                 self.saveFailed = saveFailed
+                self.looksTab = looksTab
+                self.framesTab = framesTab
+                self.frameOriginal = frameOriginal
+                self.frameWhite = frameWhite
+                self.frameAccessibility = frameAccessibility
                 self.retry = retry
             }
         }
@@ -179,22 +194,44 @@
         @Environment(\.scenePhase) private var phase
         private var inBackground: Bool { phase == .background }
 
-        private var looks: some View {
-            ScrollViewReader { reader in
+        @State private var showingFrames = false
+        @State private var frameTiles: [String: CGImage] = [:]
+
+        private func tab(_ title: String, frames: Bool) -> some View {
+            let active = showingFrames == frames
+            return Button { showingFrames = frames } label: {
+                Text(title)
+                    .font(.system(size: 15, weight: active ? .semibold : .regular))
+                    .frame(maxWidth: .infinity, minHeight: 28)
+                    .background(active ? CameraTokens.surface : Color.clear, in: Capsule())
+            }
+            .buttonStyle(.plain)
+            .accessibilityAddTraits(active ? .isSelected : [])
+            .accessibilityIdentifier(frames ? "editor.frames" : "editor.looks")
+        }
+
+        private var tiles: some View {
+            let options = showingFrames ? [FrameStyle.original.rawValue, FrameStyle.white.rawValue]
+                : LookCatalog.all.map(\.id)
+            let selected = showingFrames ? frame.rawValue : selection
+            return ScrollViewReader { reader in
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 16) {
-                        ForEach(LookCatalog.all) { look in
-                            let name = LookCatalog.displayName(of: look)
+                        ForEach(options, id: \.self) { id in
+                            let name = showingFrames
+                                ? (id == FrameStyle.white.rawValue ? copy.frameWhite : copy.frameOriginal)
+                                : (LookCatalog.look(id: id).map { LookCatalog.displayName(of: $0) } ?? id)
                             Button {
                                 withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.2)) {
-                                    selection = look.id
-                                    reader.scrollTo(look.id, anchor: .center)
+                                    if showingFrames { frame = FrameStyle(rawValue: id) ?? .original }
+                                    else { selection = id }
+                                    reader.scrollTo(id, anchor: .center)
                                 }
                             } label: {
                                 VStack(spacing: 6) {
                                     ZStack {
-                                        if let tile = thumbnails[look.id] {
-                                            Image(decorative: tile, scale: 1).resizable().scaledToFill()
+                                        if let tile = showingFrames ? frameTiles[id] : thumbnails[id] {
+                                            Image(decorative: tile, scale: 1).resizable().aspectRatio(contentMode: showingFrames ? .fit : .fill)
                                         } else {
                                             Color.gray.opacity(0.25)
                                             ProgressView().tint(.white).accessibilityHidden(true)
@@ -203,7 +240,7 @@
                                     .frame(width: 76, height: 100)
                                     .clipShape(RoundedRectangle(cornerRadius: 10))
                                     .overlay {
-                                        if selection == look.id {
+                                        if selected == id {
                                             RoundedRectangle(cornerRadius: 17)
                                                 .strokeBorder(CameraTokens.accent, lineWidth: 3)
                                                 .padding(-7)
@@ -212,21 +249,31 @@
                                     }
                                     Text(name.uppercased()).font(.system(size: 12, weight: .medium))
                                         .tracking(0.5)
-                                        .foregroundStyle(selection == look.id ? Color.white : CameraTokens.secondary)
+                                        .foregroundStyle(selected == id ? Color.white : CameraTokens.secondary)
                                 }
                             }
                             .buttonStyle(.plain)
                             .accessibilityLabel(name)
-                            .accessibilityIdentifier("look." + look.id)
-                            .accessibilityAddTraits(selection == look.id ? .isSelected : [])
-                            .id(look.id)
+                            .accessibilityIdentifier((showingFrames ? "frame." : "look.") + id)
+                            .accessibilityAddTraits(selected == id ? .isSelected : [])
+                            .id(id)
                         }
                     }
                     .padding(7)
                 }
             }
-            .task(id: inBackground ? nil : capture.id) {
+            .id(showingFrames)
+            .task(id: inBackground ? nil : (showingFrames ? "frames-" + selection : "looks")) {
                 guard !inBackground else { return }
+                if showingFrames {
+                    frameTiles.removeAll()
+                    for style in [FrameStyle.original, .white] {
+                        let tile = await loader.preview(capture, look: selection, frame: style, size: 300)
+                        guard !Task.isCancelled else { return }
+                        frameTiles[style.rawValue] = tile
+                    }
+                    return
+                }
                 if thumbnailCaptureID != capture.id {
                     thumbnails.removeAll()
                     thumbnailCaptureID = capture.id
@@ -274,14 +321,14 @@
                     ProgressView(copy.loadingPhoto).tint(.white)
                 }
                 Spacer(minLength: 0)
-                Picker("Rahmen", selection: $frame) {
-                    Text("Original").tag(FrameStyle.original)
-                    Text("Weiß").tag(FrameStyle.white)
+                HStack(spacing: 0) {
+                    tab(copy.looksTab, frames: false)
+                    tab(copy.framesTab, frames: true).accessibilityHint(copy.frameAccessibility)
                 }
-                .pickerStyle(.segmented)
-                .accessibilityIdentifier("photo.frame")
+                .padding(4)
+                .background(Color.white.opacity(0.08), in: Capsule())
                 .disabled(saving || isDiscarding)
-                looks.disabled(saving || isDiscarding)
+                tiles.disabled(saving || isDiscarding)
                 if let errorMessage = saveError ?? errorMessage {
                     Text(errorMessage).font(.caption).multilineTextAlignment(.center)
                         .accessibilityIdentifier(saveError == nil ? "photo.discardError" : "photo.saveError")

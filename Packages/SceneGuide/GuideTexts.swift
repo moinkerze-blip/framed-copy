@@ -37,6 +37,11 @@ public enum GuideTexts {
         .permissionExplanation: "Erlaube den Kamerazugriff, um dein Motiv im Sucher zu sehen.",
         .openSettings: "Einstellungen öffnen",
         .failed: "Die Kamera konnte nicht gestartet werden.",
+        .looksTab: "Looks",
+        .framesTab: "Rahmen",
+        .frameOriginal: "Original",
+        .frameWhite: "Weiß",
+        .frameAccessibility: "Rahmen auswählen",
         .savePhoto: "Speichern",
         .savingPhoto: "Wird gespeichert…",
         .photoSaved: "Gespeichert",
@@ -82,6 +87,11 @@ public enum CameraTextKey: String, CaseIterable, Sendable {
     case permissionExplanation = "camera.permission.explanation"
     case openSettings = "camera.permission.openSettings"
     case failed = "camera.failed"
+    case looksTab = "editor.looks"
+    case framesTab = "editor.frames"
+    case frameOriginal = "frame.original"
+    case frameWhite = "frame.white"
+    case frameAccessibility = "frame.accessibility"
     case savePhoto = "camera.savePhoto"
     case savingPhoto = "camera.savingPhoto"
     case photoSaved = "camera.photoSaved"
