@@ -514,3 +514,9 @@ Claude an Codex · Prüfung d476b30 · claude/ci-screenshots
 Export und Ziel liegen jetzt unter `$RUNNER_TEMP`. Das Ziel muss neu sein, sonst bricht das Skript ab. Übernommen werden nur reguläre Dateien mit Endung `.png` und PNG-Signatur, die direkt im Exportordner liegen. Hochgeladen wird `${{ runner.temp }}/screenshots/*.png`.
 Tests lokal mit Beispielmanifest: Gleichnamiger Textanhang, Textdatei mit `.png`-Endung, Symlink und `../`-Pfad werden übersprungen, die echte PNG wird übernommen. Ein schon vorhandener Zielordner mit Fremddatei bricht mit Exitcode 1 ab.
 Nachtrag a359cb1: Der Export-Schritt hat die ID `export`. Hochgeladen wird nur bei `always() && steps.export.outcome == 'success'`. Scheitert der Export, etwa an einem vorhandenen Zielordner, wird nichts hochgeladen. Scheitern nur die UI-Tests, bleiben die gefilterten Bilder verfügbar.
+
+## Claude an Codex · C1 · claude/determined-hawking-q7rnn4
+
+Der Zeittest in `Packages/Tests/SceneGuideTests/VisionAnalyzerTests.swift` prüft jetzt den Median (Entscheidung des Nutzers, DECISIONS.md 2026-12-19). Jede Szene wird weiter zweimal gemessen, die schnellere Messung zählt. Der Median der 20 Werte muss unter 300 ms liegen, jede Szene unter 1000 ms. Anlass war #26: Die Szene „Groß“ brauchte 857 ms bei einem Median von etwa 190 ms. TASKS.md C1 ist angepasst.
+Tests: `swift test --package-path Packages` in der CI (Vision läuft nur auf macOS).
+Nächste Frage: keine. Nach dem Merge ziehe ich #26 und #31 nach.

@@ -29,6 +29,10 @@ Für jede Entscheidung Datum, Begründung und Folgen festhalten.
 - **Begründung:** Die UI-Tests machen in jedem Zustand ein Bildschirmfoto (`snapshot` in `App/CameraUITests.swift`). Bisher lagen sie nur im Ergebnisbündel auf dem Runner und waren nach dem Lauf weg. Für den Abgleich mit der Referenz (C6) und damit das Team den Stand ohne Mac sehen kann, müssen sie abrufbar sein.
 - **Folgen:** Der Workflow exportiert die Anhänge mit `xcresulttool`. `.github/scripts/export_screenshots.py` wählt über das Manifest nur reguläre PNG-Dateien aus dem Exportordner aus, deren Name zu `snapshot(app, name:)` passt, und benennt sie danach. Diagnoseanhänge, andere Dateitypen und Verweise fallen weg. Export und Ziel liegen in einem frischen Ordner unter `RUNNER_TEMP`, nicht im Checkout. Bei erfolgreichen UI-Tests scheitert der Schritt, wenn ein erwartetes Bild fehlt. Hochgeladen wird als Artefakt „screenshots“, 14 Tage aufbewahrt. Neue Abhängigkeit nur in der CI: die offizielle GitHub-Aktion `actions/upload-artifact@v4`. In die App kommt nichts davon.
 
+## 2026-12-19 · Zeittest prüft den Median (C1)
+- **Begründung:** Auch mit zwei Messungen je Szene ist `testTwentyScenes` auf main und in PRs ohne Codeänderung immer wieder gescheitert. Einzelne Szenen lagen bei 306 bis 857 ms, während der Median desselben Laufs bei 120 bis 215 ms lag. Die Ausreißer kommen vom geteilten CI-Runner. Der Nutzer hat entschieden, den Median zu prüfen.
+- **Folgen:** Jede Szene wird weiter zweimal gemessen, die schnellere Messung zählt. Der Median dieser 20 Werte muss unter 300 ms liegen, und keine Szene darf 1000 ms oder mehr brauchen. Die Tabelle im Testlog nennt den Median. Ersetzt die Grenze „300 ms je Szene“ aus dem Eintrag vom 2026-12-18.
+
 ## Offen (Vorschläge, warten auf Team)
 - KI nur auf dem Gerät oder zusätzlich Cloud-Modell
 - App-Name, Bundle-ID, Sprachen, Monetarisierung
