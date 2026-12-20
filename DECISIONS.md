@@ -37,6 +37,10 @@ Für jede Entscheidung Datum, Begründung und Folgen festhalten.
 - **Begründung:** `maxAvailableVideoZoomFactor` reicht auf neueren iPhones weit in den rein digitalen Bereich. Ein kleiner aufgezogener Rahmen hätte bis etwa 30× gezoomt, und das Foto wäre unscharf geworden. Der Nutzer hat entschieden: höchstens doppelter Tele-Zoom.
 - **Folgen:** Der Zielzoom des manuellen Rahmens ist höchstens das Doppelte der größten auf Weitwinkel normierten Objektivstufe, bei reinem Weitwinkel 2×. Er liegt nie über dem Gerätelimit (`ManualCrop.limit`, `digitalAllowance = 2`). Der Wert gilt nicht mehr als vorläufig.
 
+## 2026-12-20 · Selbstauslöser nur mit 3 Sekunden (F14)
+- **Begründung:** In den Referenzvideos ist nur das Uhr-Symbol zu sehen, die Funktion nicht ([V] 3 s/10 s). Für Gruppenfotos im Skiurlaub am 25.12. ist ein Timer nötig. Der Nutzer hat entschieden: nur 3 Sekunden.
+- **Folgen:** Das Uhr-Symbol unter dem Hinweistext schaltet zwischen „Aus“ und „3 s“. Mit eingeschaltetem Timer startet der Auslöser einen Countdown 3, 2, 1 in der Mitte des Suchers, danach wird das Foto aufgenommen. Ein erneutes Tippen auf den Auslöser bricht ab. Die Einstellung bleibt bis zum Ausschalten erhalten. Während des Countdowns sind Timer-Umschalter, manueller Rahmen und Kamerawechsel gesperrt; Scan und Führung laufen weiter. 10 Sekunden gibt es nicht.
+
 ## Offen (Vorschläge, warten auf Team)
 - KI nur auf dem Gerät oder zusätzlich Cloud-Modell
 - App-Name, Bundle-ID, Sprachen, Monetarisierung

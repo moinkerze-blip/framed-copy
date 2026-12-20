@@ -39,7 +39,7 @@ System-Schrift (SF Pro) [S]. Dynamic Type unterstützen, aber Layout bei „Gro�
 | `zoom` | 13 / Semibold | Zoomwerte |
 | `pill` | 13 / Medium | Motivname-Pille |
 | `button` | 17 / Semibold | Save |
-| `countdown` | 40 / Bold | Countdown im manuellen Rahmen |
+| `countdown` | 40 / Bold | Countdown im manuellen Rahmen und beim Selbstauslöser (Suchermitte) |
 | `captionModel` | 3,2 % der Rahmenbreite / Semibold | Kameramodell |
 | `captionExif` | 2,3 % der Rahmenbreite / Regular, Ziffern gleich breit | EXIF-Zeile |
 
@@ -76,6 +76,7 @@ System-Schrift (SF Pro) [S]. Dynamic Type unterstützen, aber Layout bei „Gro�
 | `ZoomBar` | normal, aktiv (gelb), Zwischenwert (z. B. „1.8×“ in Gelb an der nächsten Stelle) |
 | `ScanButton` | idle (✦), scanning (×), ready (↻), disabled |
 | `ShutterButton` | normal, gedrückt (innen 90 %), auslösend |
+| `TimerButton` | aus (Symbol `textPrimary`), an (Symbol und „3 s“ 13 / Semibold in `accent`), gesperrt während Countdown und Aufnahme; Trefferfläche 44 × 44 pt, 8 pt unter dem Hinweistext |
 | `HintLabel` | neutral (grau/weiß), Führung (gelb), Erfolg (grün) – Text wechselt mit Überblendung |
 | `TargetFrame` | sichtbar, bewegt, Treffer (ausblenden) |
 | `ManualFrame` | beim Ziehen, eingerastet mit Countdown; Maße wie `TargetFrame` (Radius 8, Strich 3, `accent`), Griff unten rechts als Kreis 12 pt in `accent` |

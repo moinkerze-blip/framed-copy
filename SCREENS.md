@@ -26,7 +26,7 @@ Die Kamera ist der Start-Screen [V]. Der Editor ist ein Vollbild-Screen ohne eig
 1. Obere Leiste (Höhe 44): Seitenverhältnis „▯ 3:4 ▾“ links; Blitz, Objektiv ▾, ••• rechts. [S]
 2. Sucher 3:4, Ränder 20. Darauf: Raster, Wasserwaage, Zoomleiste unten im Sucher (Abstand 12 zum Sucherrand). [S]
 3. Hinweistext. [S]
-4. Timer- und Pose-Symbol. [S]
+4. Timer-Symbol (Selbstauslöser Aus/3 s, DECISIONS.md 2026-12-20). Pose-Symbol bleibt offen. [S]
 5. Untere Leiste: Miniatur links, Auslöser Mitte, ✦ rechts. [S]/[T]
 
 **Zustände**
@@ -39,6 +39,7 @@ Die Kamera ist der Start-Screen [V]. Der Editor ist ein Vollbild-Screen ohne eig
 | `ready` | Lichttext, z. B. „Schönes Licht, bleib so.“ (grün) | ↻ | grünes Fadenkreuz, Pille „Motiv · Bereit“ |
 | `manualSizing` | „Rahmen aufziehen. Er rastet beim Loslassen ein.“ (gelb) | × | Rahmen mit Griff |
 | `countdown` | wie oben | × | Zahl 2, 1 |
+| `timerCountdown` | wie vorher (Führung läuft weiter) | wie vorher | Zahl 3, 2, 1 in der Suchermitte; Auslöser bricht ab |
 | `capturing` | – | gesperrt | Abdunkeln |
 | `starting` | „Kamera wird gestartet…“ (Fortschrittsanzeige im Sucher) | ausgeblendet | – |
 | `noPermission` | „Erlaube den Kamerazugriff, um dein Motiv im Sucher zu sehen.“ + Knopf „Einstellungen öffnen“ | ausgeblendet | kein Sucher |
@@ -101,6 +102,10 @@ Den Schlüssel liefert `GuideViewState.textKey`. Die Richtung zeigt vom Sucher z
 | `camera.loadingPhoto` | „Foto wird geladen…“ | Vorschau lädt |
 | `camera.previewFailed` | „Die Vorschau konnte nicht geladen werden.“ | Vorschau nicht ladbar, mit „Erneut versuchen“ (`camera.retry`) |
 | `camera.discard` | „Verwerfen“ | Knopf in der Vorschau |
+| `camera.timer.title` | „Selbstauslöser“ | VoiceOver-Name des Uhr-Symbols |
+| `camera.timer.off` | „Aus“ | VoiceOver-Wert, Timer aus |
+| `camera.timer.on` | „3 s“ | neben dem Uhr-Symbol und als VoiceOver-Wert, Timer an |
+| `camera.timer.cancel` | „Selbstauslöser abbrechen“ | VoiceOver-Name des Auslösers während des Countdowns |
 | `camera.discarding` | „Wird verworfen…“ | Knopf während des Verwerfens |
 | `camera.discardFailed` | „Die Aufnahme konnte nicht verworfen werden. Bitte versuche es erneut.“ | Fehler beim Verwerfen |
 | `camera.savePhoto` | „Speichern“ | Save-Knopf in der Vorschau |
