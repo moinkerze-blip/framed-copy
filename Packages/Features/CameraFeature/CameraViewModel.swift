@@ -33,6 +33,14 @@ final class CameraViewModel {
     private let usesVision: Bool
     @ObservationIgnored private var analysis: Task<Void, Never>?
     @ObservationIgnored private var zoomCommand: Task<Void, Never>?
+    private var maximumZoom = 1.0
+
+    func manualPreview(_ start: CGPoint, _ end: CGPoint, _ size: CGSize) -> ManualCrop? {
+        guard canFocus, case .idle = guide.phase else { return nil }
+        return ManualCrop.drag(from: start, to: end, in: size,
+                               currentZoom: currentZoom, maximumZoom: maximumZoom)
+    }
+
     private var currentZoom = 1.0
     private(set) var flashModes: [FlashMode] = [.off]
     var flash: FlashMode = .off
@@ -194,6 +202,7 @@ final class CameraViewModel {
         do {
             try await camera.start()
             factors = await camera.availableZoomFactors()
+            maximumZoom = (await camera.zoomRange()).upperBound
             flashModes = await camera.availableFlashModes()
             flash = flash.supported(in: flashModes)
             try Task.checkCancellation()

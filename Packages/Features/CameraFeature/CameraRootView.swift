@@ -10,16 +10,38 @@
         let model: CameraViewModel
         @State private var tap: (id: UUID, location: CGPoint)?
 
+        @GestureState private var drag: DragGesture.Value?
+
         var body: some View {
             GeometryReader { proxy in
                 Color.clear
                     .contentShape(Rectangle())
-                    .onTapGesture { location in
-                        guard let point = ViewfinderTap.normalized(location, in: proxy.size) else { return }
-                        tap = (UUID(), location)
-                        Task { await model.focus(at: point) }
-                    }
-                if let tap {
+                    .onChange(of: drag != nil) { _, active in if active { tap = nil } }
+                    .gesture(
+                        DragGesture(minimumDistance: ManualCrop.dragThreshold)
+                            .exclusively(before: SpatialTapGesture())
+                            .updating($drag) { event, state, _ in
+                                if case .first(let value) = event { state = value }
+                            }
+                            .onEnded { result in
+                                guard case .second(let event) = result,
+                                      let point = ViewfinderTap.normalized(event.location, in: proxy.size)
+                                else { return }
+                                tap = (UUID(), event.location)
+                                Task { await model.focus(at: point) }
+                            }
+                    )
+                if let drag, let crop = model.manualPreview(drag.startLocation, drag.location, proxy.size) {
+                    let rect = crop.rect
+                    Rectangle()
+                        .strokeBorder(CameraTokens.accent, lineWidth: 2)
+                        .frame(width: rect.width * proxy.size.width, height: rect.height * proxy.size.height)
+                        .overlay(alignment: .bottomTrailing) {
+                            Circle().fill(CameraTokens.accent).frame(width: 12, height: 12)
+                        }
+                        .position(x: rect.center.x * proxy.size.width, y: rect.center.y * proxy.size.height)
+                        .allowsHitTesting(false)
+                } else if let tap {
                     RoundedRectangle(cornerRadius: 6)
                         .stroke(CameraTokens.accent, lineWidth: 2)
                         .frame(width: 60, height: 60)

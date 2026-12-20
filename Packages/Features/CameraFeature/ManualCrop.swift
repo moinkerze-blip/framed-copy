@@ -1,8 +1,21 @@
 import CameraKit
+import Foundation
 
 /// Drag endpoints are relative to the visible portrait 3:4 preview.
 /// Equal normalized sides preserve the photo aspect ratio.
 struct ManualCrop {
+    static let dragThreshold: CGFloat = 12
+
+    static func drag(from start: CGPoint, to end: CGPoint, in size: CGSize,
+                     currentZoom: Double, maximumZoom: Double) -> ManualCrop? {
+        guard let anchor = ViewfinderTap.normalized(start, in: size),
+              hypot(end.x - start.x, end.y - start.y) >= dragThreshold else { return nil }
+        // The finger may leave the viewport. ManualCrop clamps the endpoint.
+        return ManualCrop(from: anchor,
+                          to: .init(x: Double(end.x / size.width), y: Double(end.y / size.height)),
+                          currentZoom: currentZoom, maximumZoom: maximumZoom)
+    }
+
     let rect: NormRect
     let targetZoom: Double
 
