@@ -34,6 +34,8 @@ final class CameraViewModel {
     @ObservationIgnored private var analysis: Task<Void, Never>?
     @ObservationIgnored private var zoomCommand: Task<Void, Never>?
     private var currentZoom = 1.0
+    private(set) var flashModes: [FlashMode] = [.off]
+    var flash: FlashMode = .off
     private var factors: [Double] = []
     var zoomSteps: [ZoomStep] { ZoomStep.display(factors, current: currentZoom) }
 
@@ -192,6 +194,8 @@ final class CameraViewModel {
         do {
             try await camera.start()
             factors = await camera.availableZoomFactors()
+            flashModes = await camera.availableFlashModes()
+            flash = flash.supported(in: flashModes)
             try Task.checkCancellation()
             let motionTask = Task { await self.monitorLevel() }
             defer {
@@ -232,6 +236,8 @@ final class CameraViewModel {
         shutterDimmed = true
         // Finish any queued zoom hold before submitting the photo request.
         await zoomCommand?.value
+        guard captureToken == token else { return }
+        await camera.setFlash(flash)
         guard captureToken == token else { return }
         await photo.takePhoto()
         guard captureToken == token else { return }

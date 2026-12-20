@@ -2,6 +2,16 @@
 @preconcurrency import AVFoundation
 import Foundation
 
+private extension FlashMode {
+    var avMode: AVCaptureDevice.FlashMode {
+        switch self {
+        case .off: .off
+        case .auto: .auto
+        case .on: .on
+        }
+    }
+}
+
 /// Session operations and video callbacks are confined to `queue`. Each photo has its own delegate.
 /// Only the immutable broadcast and Apple's authorization API are accessed outside it.
 public final class AVCameraService: NSObject, CameraServicing, AVCaptureVideoDataOutputSampleBufferDelegate, @unchecked Sendable {
@@ -156,7 +166,27 @@ public final class AVCameraService: NSObject, CameraServicing, AVCaptureVideoDat
         }
     }
 
-    public func setFlash(_ mode: FlashMode) async {}
+    private var flash: FlashMode = .off
+
+    private var supportedFlash: [FlashMode] {
+        guard session.isRunning, device?.isFlashAvailable == true else { return [.off] }
+        return FlashMode.allCases.filter { photoOutput.supportedFlashModes.contains($0.avMode) }
+    }
+
+    public func availableFlashModes() async -> [FlashMode] {
+        await withCheckedContinuation { reply in
+            queue.async { reply.resume(returning: self.supportedFlash) }
+        }
+    }
+
+    public func setFlash(_ mode: FlashMode) async {
+        await withCheckedContinuation { (reply: CheckedContinuation<Void, Never>) in
+            queue.async {
+                self.flash = mode.supported(in: self.supportedFlash)
+                reply.resume()
+            }
+        }
+    }
     public func setPosition(_ position: CameraPosition) async throws {
         guard position == .back else { throw CameraError.unavailable }
     }
@@ -176,6 +206,10 @@ public final class AVCameraService: NSObject, CameraServicing, AVCaptureVideoDat
                 }
                 connection.videoRotationAngle = 90
                 let settings = AVCapturePhotoSettings(format: [AVVideoCodecKey: AVVideoCodecType.hevc])
+                let mode = self.flash.supported(in: self.supportedFlash).avMode
+                if self.photoOutput.supportedFlashModes.contains(mode) {
+                    settings.flashMode = mode
+                }
                 let id = settings.uniqueID
                 let request = PhotoRequest { result in
                     self.queue.async {

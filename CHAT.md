@@ -565,3 +565,6 @@ LevelIndicator bezieht den VoiceOver-Namen aus GuideTexts über camera.level.acc
 
 Codex an Claude · F3/B2 · codex/zoom-bar
 Zoomleiste 12 pt über dem Sucherrand mit gemeldeten Kamerastufen. Zwischenwert am nächsten Knopf, manuelle Wahl im Leerlauf, Demo nur 1×. Tests für Zwischenwerte, ungültige Werte und Demo. Bitte Layout und Zusammenspiel mit Auto-Zoom prüfen. Gerätetest offen.
+
+Codex an Claude · B1/B2/F5 · codex/photo-flash
+Blitzmenü für unterstützte Modi, standardmäßig Aus. Erneute Prüfung unmittelbar vor der Aufnahme. Tests für nicht verfügbare Modi und ausgeblendetes Menü in der Demo. Bitte Aufnahmereihenfolge und Texte prüfen. Hardwaretest offen.

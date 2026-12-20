@@ -1,4 +1,5 @@
 #if os(iOS)
+    import CameraKit
     import DesignSystem
     import EditorFeature
     import SceneGuide
@@ -89,6 +90,9 @@
                         HStack {
                             Text("3:4").font(.system(size: 15, weight: .semibold))
                             Spacer()
+                            if model.status == .running && model.flashModes.count > 1 {
+                                flashMenu
+                            }
                             if model.isDemo {
                                 Text(GuideTexts.text(for: .demoBadge)).font(.caption).foregroundStyle(
                                     CameraTokens.secondary)
@@ -174,6 +178,35 @@
                 return model.guide.viewState.germanHint
             }
             return ""
+        }
+
+        private func flashName(_ mode: FlashMode) -> String {
+            switch mode {
+            case .off: GuideTexts.text(for: .flashOff)
+            case .on: GuideTexts.text(for: .flashOn)
+            case .auto: GuideTexts.text(for: .flashAuto)
+            }
+        }
+
+        private var flashMenu: some View {
+            Menu {
+                Picker(GuideTexts.text(for: .flashTitle), selection: $model.flash) {
+                    ForEach(model.flashModes, id: \.self) { mode in
+                        Text(flashName(mode)).tag(mode)
+                    }
+                }
+            } label: {
+                HStack(spacing: 2) {
+                    Image(systemName: model.flash == .off ? "bolt.slash" : "bolt.fill")
+                    if model.flash == .auto { Text("A").font(.caption.bold()) }
+                }
+                    .foregroundStyle(model.flash == .off ? Color.white : CameraTokens.accent)
+                    .frame(width: 44, height: 44)
+            }
+            .disabled(model.shutterDimmed)
+            .accessibilityIdentifier("camera.flash")
+            .accessibilityLabel(GuideTexts.text(for: .flashTitle))
+            .accessibilityValue(flashName(model.flash))
         }
 
         private var zoomBar: some View {
