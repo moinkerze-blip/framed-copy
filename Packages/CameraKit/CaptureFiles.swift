@@ -9,6 +9,19 @@ public struct CaptureFiles: Sendable {
         self.directory = directory
     }
 
+    /// Removes capture folders left from an earlier launch (killed app, kept last photo).
+    /// Only UUID-named folders last changed before `date` are touched.
+    public func removeStale(before date: Date) {
+        let manager = FileManager.default
+        guard let folders = try? manager.contentsOfDirectory(
+            at: directory, includingPropertiesForKeys: [.contentModificationDateKey], options: [.skipsHiddenFiles]
+        ) else { return }
+        for folder in folders where UUID(uuidString: folder.lastPathComponent) != nil {
+            let changed = (try? folder.resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate
+            if let changed, changed < date { try? manager.removeItem(at: folder) }
+        }
+    }
+
     public func discard(_ capture: Capture) throws {
         let folder = capture.originalURL.deletingLastPathComponent().standardizedFileURL
         guard folder.deletingLastPathComponent() == directory.standardizedFileURL,

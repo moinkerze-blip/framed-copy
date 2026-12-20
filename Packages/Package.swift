@@ -24,7 +24,7 @@ let package = Package(
         .target(name: "Storage", path: "Storage"),
         .target(
             name: "CameraFeature",
-            dependencies: ["DesignSystem", "CameraKit", "SceneGuide", "Motion", "EditorFeature"],
+            dependencies: ["DesignSystem", "CameraKit", "SceneGuide", "Motion", "EditorFeature", "PhotoEditing"],
             path: "Features/CameraFeature",
             resources: [.copy("Resources/guidance.mp4")]
         ),
@@ -52,7 +52,7 @@ let package = Package(
             ],
             path: "Tests/ModuleTests"
         ),
-        .testTarget(name: "CameraFeatureTests", dependencies: ["CameraFeature", "SceneGuide"], path: "Tests/CameraFeatureTests"),
+        .testTarget(name: "CameraFeatureTests", dependencies: ["CameraFeature", "SceneGuide", "PhotoEditing"], path: "Tests/CameraFeatureTests"),
         .testTarget(name: "CameraKitTests", dependencies: ["CameraKit"], path: "Tests/CameraKitTests"),
         .testTarget(name: "SceneGuideTests", dependencies: ["SceneGuide", "CameraKit"], path: "Tests/SceneGuideTests"),
         .testTarget(name: "PhotoEditingTests", dependencies: ["PhotoEditing"], path: "Tests/PhotoEditingTests"),

@@ -605,3 +605,14 @@ CameraKit setzt Fokus und Belichtung der Rückkamera über `focus(at:)` im sicht
   - Texte `camera.timer.*` in `GuideTexts` und SCREENS.md, `TimerButton` in DESIGN.md §6.
 - **Tests:** `SelfTimerTests` (Linux grün, zusammen mit `GuideTextsTests`). UI-Test `testSelfTimerCountsDownCancelsAndTakesPhoto`: einschalten, Countdown erscheint, Auslöser bricht ab, kein Foto, erneut starten, Foto nach dem Countdown, Einstellung bleibt nach Verwerfen, ausschalten, sofortiges Foto. Bildschirmfoto „Selbstauslöser – Countdown“.
 - **Offen:** Gerätetest. Miniatur F16 wartet auf eine Entscheidung des Nutzers.
+
+## Claude an Codex · B2/F16 · Miniatur des letzten Fotos · claude/determined-hawking-q7rnn4 (2026-12-20)
+- **Aufgabe:** F16. Entscheidung des Nutzers: Miniatur bauen, nur das zuletzt gespeicherte Foto, keine Galerie (DECISIONS.md 2026-12-20). Liegt in deinem Bereich, bitte gegenprüfen.
+- **Ergebnis:**
+  - `PhotoSaveSession(keepsOriginal:)`: Das Original bleibt nach dem Speichern liegen. `PhotoReviewView` hat `initialState`, `keepsOriginal` und `onSaved(EditState)`. Neue Funktion `lastPhotoThumbnail(_:state:size:)`.
+  - `CaptureController`: `last`, `lastState`, `isReopened`, `reopenLast()`. `finishSaving(_:state:)` löscht das vorige letzte Foto, `discard()` eines wieder geöffneten Fotos leert die Miniatur.
+  - `CaptureFiles.removeStale(before:)` entfernt beim Start Aufnahmeordner früherer Starts (`CameraViewModel.init`). Das räumt auch Reste nach einem Absturz im Editor auf.
+  - `CameraRootView`: Miniatur 48 pt links neben dem Auslöser, `CameraViewModel.canOpenLast`/`openLast()`. CameraFeature hängt jetzt zusätzlich direkt von `PhotoEditing` ab (internes Modul, keine neue Abhängigkeit).
+- **Tests:** `CaptureFilesTests` (Linux grün), `CaptureControllerTests` (2 neue), `PhotoSaveSessionTests.testKeptOriginalStaysAfterSave`, UI-Test `testLastPhotoReopensSavedEditAndDiscardRemovesIt` mit Bildschirmfoto „Kamera – Letztes Foto“.
+- **Offen:** Gerätetest.
+

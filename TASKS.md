@@ -49,7 +49,7 @@ Frühere Aufgaben T1/T2 sind durch Phase 1–3 (ANALYSE.md, PRD.md, …) erledig
 - **Prüfen:** Unit-Tests mit Attrappe für Zoom-Grenzen; manueller Test auf Gerät (Checkliste im PR): alle Zoomstufen, Wechsel vorne/hinten, Blitz, Aufnahme hat EXIF.
 
 ### [~] B2 · Codex · Kamera-Screen (ohne KI)
-- Layout nach SCREENS.md S1 mit Raster, Zoomleiste, Hinweistext, Timer-Symbol, Auslöser, Miniatur.
+- Layout nach SCREENS.md S1 mit Raster, Zoomleiste, Hinweistext, Timer-Symbol, Auslöser, Miniatur. Miniatur (F16, DECISIONS.md 2026-12-20) von Claude gebaut, solange Codex pausiert.
 - Berechtigungszustand `noPermission`.
 - Auslöse-Animation und Haptik (DESIGN.md §7).
 - Timer: nur 3 s (DECISIONS.md 2026-12-20), Countdown in der Suchermitte. Erledigt von Claude (`claude/determined-hawking-q7rnn4`), solange Codex pausiert.

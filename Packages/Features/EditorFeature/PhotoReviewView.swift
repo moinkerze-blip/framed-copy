@@ -70,6 +70,11 @@
         }
     }
 
+    /// Small rendered image of a saved edit, for the camera's last-photo thumbnail (F16).
+    public func lastPhotoThumbnail(_ capture: Capture, state: EditState, size: Int) async -> CGImage? {
+        await PhotoPreviewLoader().preview(capture, look: state.lookID, frame: state.frame, size: size)
+    }
+
     /// Non-destructive preview. The original file stays unchanged.
     public struct PhotoReviewView: View {
         public struct Copy {
@@ -141,7 +146,8 @@
         private let finderBounds: CGRect
         @State private var entered = false
         @State private var controlsVisible = false
-        private let onSaved: () -> Void
+        private let onSaved: (EditState) -> Void
+        private let keepsOriginal: Bool
         @State private var session: PhotoSaveSession?
         @State private var saving = false
         @State private var saved = false
@@ -165,7 +171,8 @@
             saving = true
             saveError = nil
             let writer = session ?? PhotoSaveSession(capture: capture,
-                renderer: CoreImagePhotoRenderer(compose: EditorComposition.render), library: makeLibrary())
+                renderer: CoreImagePhotoRenderer(compose: EditorComposition.render), library: makeLibrary(),
+                keepsOriginal: keepsOriginal)
             session = writer
             let state = history.current
             Task {
@@ -176,7 +183,7 @@
                         _ = try? await writer.save(state)
                     }
                     try? await Task.sleep(for: .seconds(1))
-                    onSaved()
+                    onSaved(state)
                 } catch {
                     saving = false
                     saveError = (error as? PhotoLibrarySaveError) == .notAuthorized
@@ -309,10 +316,15 @@
         public init(
             capture: Capture, isDiscarding: Bool, errorMessage: String?,
             copy: Copy, finderBounds: CGRect = .zero, recommendedLookID: String? = nil,
-            onSaved: @escaping () -> Void, discard: @escaping () -> Void
+            initialState: EditState? = nil, keepsOriginal: Bool = false,
+            onSaved: @escaping (EditState) -> Void, discard: @escaping () -> Void
         ) {
             let look = recommendedLookID.flatMap { LookCatalog.look(id: $0) } ?? Look.original
-            _history = State(initialValue: EditHistory(initial: EditState(lookID: look.id, frame: .original)))
+            // A reopened photo starts from its saved edit; a new one from the recommendation.
+            let initial = initialState.flatMap { state in LookCatalog.look(id: state.lookID).map { _ in state } }
+                ?? EditState(lookID: look.id, frame: .original)
+            _history = State(initialValue: EditHistory(initial: initial))
+            self.keepsOriginal = keepsOriginal
             self.finderBounds = finderBounds
             self.onSaved = onSaved
             self.copy = copy

@@ -41,6 +41,10 @@ Für jede Entscheidung Datum, Begründung und Folgen festhalten.
 - **Begründung:** In den Referenzvideos ist nur das Uhr-Symbol zu sehen, die Funktion nicht ([V] 3 s/10 s). Für Gruppenfotos im Skiurlaub am 25.12. ist ein Timer nötig. Der Nutzer hat entschieden: nur 3 Sekunden.
 - **Folgen:** Das Uhr-Symbol unter dem Hinweistext schaltet zwischen „Aus“ und „3 s“. Mit eingeschaltetem Timer startet der Auslöser einen Countdown 3, 2, 1 in der Mitte des Suchers, danach wird das Foto aufgenommen. Ein erneutes Tippen auf den Auslöser bricht ab. Die Einstellung bleibt bis zum Ausschalten erhalten. Während des Countdowns sind Timer-Umschalter, manueller Rahmen und Kamerawechsel gesperrt; Scan und Führung laufen weiter. 10 Sekunden gibt es nicht.
 
+## 2026-12-20 · Miniatur des letzten Fotos (F16)
+- **Begründung:** In den Referenzvideos ist links neben dem Auslöser nur eine kleine Miniatur zu sehen ([T]), was sie öffnet, ist offen ([V]). Der Nutzer hat entschieden: bauen, und zwar nur für das zuletzt gespeicherte Foto, ohne Galerie.
+- **Folgen:** Nach dem Speichern zeigt die Miniatur das Foto mit Look und Rahmen. Ein Tippen öffnet das Original wieder im Editor, mit dem gespeicherten Look und Rahmen als Ausgangszustand. Erneutes Speichern legt ein weiteres Bild in Fotos an. „Verwerfen“ schließt den Editor und entfernt nur die Miniatur und die App-Kopie; das Bild in Fotos bleibt. Ein verworfenes neues Foto ändert die Miniatur nicht. Dafür bleibt das Original nach dem Speichern im Aufnahmeordner, bis das nächste Foto gespeichert wird. Beim App-Start werden Aufnahmen früherer Starts gelöscht; nach einem Neustart ist die Miniatur leer.
+
 ## Offen (Vorschläge, warten auf Team)
 - KI nur auf dem Gerät oder zusätzlich Cloud-Modell
 - App-Name, Bundle-ID, Sprachen, Monetarisierung

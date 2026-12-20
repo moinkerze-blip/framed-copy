@@ -73,6 +73,7 @@ public enum GuideTexts {
         .timerOff: "Aus",
         .timerOn: "3 s",
         .timerCancel: "Selbstauslöser abbrechen",
+        .lastPhoto: "Letztes Foto öffnen",
     ]
 
     public static func text(for key: CameraTextKey) -> String {
@@ -138,4 +139,5 @@ public enum CameraTextKey: String, CaseIterable, Sendable {
     case timerOff = "camera.timer.off"
     case timerOn = "camera.timer.on"
     case timerCancel = "camera.timer.cancel"
+    case lastPhoto = "camera.lastPhoto"
 }

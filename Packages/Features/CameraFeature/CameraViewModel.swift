@@ -126,6 +126,8 @@ final class CameraViewModel {
             camera = AVCameraService()
         }
         photo = CaptureController(camera: camera)
+        let launch = Date()
+        Task.detached(priority: .utility) { CaptureFiles().removeStale(before: launch) }
         guide.onEffect = { [weak self] effect in
             if effect == .hapticSuccess { UINotificationFeedbackGenerator().notificationOccurred(.success) }
             guard let self, self.usesVision else { return }
@@ -358,6 +360,14 @@ final class CameraViewModel {
             self.timerTask = nil
             await self.takePhoto()
         }
+    }
+
+    /// Last-photo thumbnail (F16): reopens the last saved photo of this launch in the editor.
+    var canOpenLast: Bool { photo.last != nil && canShoot && timerSeconds == 0 && !isSizing }
+
+    func openLast() {
+        guard canOpenLast else { return }
+        photo.reopenLast()
     }
 
     func cancelTimer() {
