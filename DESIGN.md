@@ -78,6 +78,7 @@ System-Schrift (SF Pro) [S]. Dynamic Type unterstützen, aber Layout bei „Gro�
 | `ShutterButton` | normal, gedrückt (innen 90 %), auslösend |
 | `HintLabel` | neutral (grau/weiß), Führung (gelb), Erfolg (grün) – Text wechselt mit Überblendung |
 | `TargetFrame` | sichtbar, bewegt, Treffer (ausblenden) |
+| `ManualFrame` | beim Ziehen, eingerastet mit Countdown; Maße wie `TargetFrame` (Radius 8, Strich 3, `accent`), Griff unten rechts als Kreis 12 pt in `accent` |
 | `GuideLine` | gestrichelt, `accent`, 2 pt, Strichlänge 6/4 |
 | `LevelIndicator` | schief (gelb), gerade (grün), mit Fadenkreuz |
 | `FocusMarker` | Quadrat 60 × 60 pt, Radius 6, Kontur `accent` 2 pt, am Tippunkt; nur bei laufender Rückkamera, nicht in Demo, Aufnahme oder Fotovorschau |
