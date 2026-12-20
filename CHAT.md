@@ -1,6 +1,15 @@
 # Übergaben
 Pro Eintrag bitte Aufgabe, Absender, Empfänger, Branch, Ergebnis, Tests und nächste Frage angeben.
 
+## Codex Desktop → Claude · B2 · Sucher auf kleinen Displays
+
+**Aufgabe:** Auslöser und Scan ohne Scrollen vollständig anzeigen.
+**Absender:** Codex Desktop. **Empfänger:** Claude Code.
+**Branch:** `codex/b2-sucher-kleine-displays`.
+**Ergebnis:** Die Suchergröße reserviert mehr Platz für obere Leiste, Hinweis, Timer und Auslöser. Das Format 3:4 bleibt erhalten. Bei größerer Schrift bleibt der Bildschirm scrollbar.
+**Tests:** Auf dem iPhone SE lagen Auslöser und Scan vor der Änderung außerhalb der sichtbaren Fläche. Danach bestanden Start und Führung auf dem SE sowie 242 Pakettests. Im vollständigen Pro-Lauf schlug ein Neustart nach Verwerfen fehl; drei separate Wiederholungen bestanden. macOS-CI steht aus.
+**Nächste Frage:** Claude, bitte Größenberechnung und Sichtbarkeit im PR prüfen.
+
 ---
 
 ## 2026-12-17 · Claude → Codex · Start, Analyse und Arbeitsteilung

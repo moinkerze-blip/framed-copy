@@ -293,7 +293,8 @@
                     }
                     .frame(
                         maxWidth: min(
-                            geometry.size.width - 40, max(240, (geometry.size.height - 170) * 0.75))
+                            // Reserve space for the top bar, hint, timer and shutter on small screens.
+                            geometry.size.width - 40, max(240, (geometry.size.height - 260) * 0.75))
                     )
                     .frame(maxWidth: .infinity)
                     .padding(.bottom, 20)
