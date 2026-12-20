@@ -19,6 +19,6 @@ public enum DemoScene {
     public static func suggestion(at timestamp: Double) -> SceneSuggestion? {
         guard let rect = rect(at: timestamp), rect.visibleFraction >= 0.5 else { return nil }
         return SceneSuggestion(subject: "gelbes Testmotiv", rect: rect, analysisZoom: 1,
-                               desiredZoom: 1, lightHintKey: "guide.ready")
+                               desiredZoom: 1, lightHintKey: "guide.ready", recommendedLookID: "sommer")
     }
 }

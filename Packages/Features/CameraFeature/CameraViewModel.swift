@@ -319,12 +319,21 @@ final class CameraViewModel {
         await camera.focus(at: point)
     }
 
+    private(set) var captureLookID: String?
+
     func takePhoto() async {
         guard selection == nil else { return }
         guard status == .running, !shutterDimmed, !photo.isCapturing, photo.capture == nil else { return }
         let token = UUID()
         captureToken = token
         analysis?.cancel()
+        // Capture the recommendation before the guide drops its target.
+        switch guide.phase {
+        case .guiding(let target), .ready(let target):
+            captureLookID = target.recommendedLookID
+        default:
+            captureLookID = nil
+        }
         guide.send(.shutterTapped)
         UIImpactFeedbackGenerator(style: .medium).impactOccurred()
         shutterDimmed = true
