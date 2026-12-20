@@ -246,6 +246,18 @@ final class LightClassifierTests: XCTestCase {
         XCTAssertEqual(light(0.5), .neutral)
     }
 
+    /// Person in dunkler Jacke vor Schnee: heller Rand, dunklere Mitte, insgesamt sehr hell.
+    /// Werte aus der Messung der synthetischen Schneeszene (sRGB, Mittelwert linear).
+    func testDarkSubjectInSnowIsBrightNotBacklit() {
+        XCTAssertEqual(light(0.79, center: 0.52, warmth: -0.1), .bright)
+        XCTAssertEqual(light(0.81, center: 0.48), .bright)
+        XCTAssertEqual(light(0.86, center: 0.87, warmth: -0.07), .bright)
+        // Echtes Gegenlicht bei normaler Helligkeit bleibt erhalten.
+        XCTAssertEqual(light(0.63, center: 0.36), .backlit)
+        XCTAssertEqual(light(0.71, center: 0.4), .backlit)
+        XCTAssertEqual(light(0.72, center: 0.4), .bright)
+    }
+
     func testHintKeys() {
         XCTAssertEqual(LightKind.golden.hintKey, "guide.light.golden")
         XCTAssertEqual(Set(LightKind.allCases.map(\.hintKey)).count, LightKind.allCases.count)

@@ -48,7 +48,9 @@ public struct LightClassifierConfiguration: Sendable, Equatable {
 }
 
 /// Ordnet eine Messung einer Lichtart zu. Reihenfolge: wenig Licht, Gegenlicht, warm,
-/// sehr hell, kühl, sonst neutral.
+/// sehr hell, kühl, sonst neutral. Gegenlicht und warm gelten nur unterhalb der Grenze
+/// für sehr hell: Eine dunkle Jacke vor Schnee hat ebenfalls einen hellen Rand, ist aber
+/// kein Gegenlicht (DECISIONS.md 2026-12-20).
 public struct LightClassifier: Sendable {
     public var configuration: LightClassifierConfiguration
 
@@ -59,7 +61,8 @@ public struct LightClassifier: Sendable {
     public func classify(_ light: LightMeasurement) -> LightKind {
         let c = configuration
         if light.meanLuminance < c.lowLuminance { return .low }
-        if light.borderLuminance - light.centerLuminance >= c.backlightDifference {
+        if light.meanLuminance < c.brightLuminance,
+           light.borderLuminance - light.centerLuminance >= c.backlightDifference {
             return .backlit
         }
         if light.warmth >= c.warmThreshold, light.meanLuminance < c.brightLuminance {
