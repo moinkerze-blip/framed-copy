@@ -199,6 +199,28 @@ final class CameraViewModel {
         if status == .running { status = .starting }
     }
 
+    private(set) var position: CameraPosition = .back
+
+    var canSwitchCamera: Bool {
+        guard case .idle = guide.phase else { return false }
+        return CameraSwitch.allowed(live: status == .running && image != nil && !isDemo,
+                                    takingPhoto: shutterDimmed || photo.isCapturing || photo.capture != nil,
+                                    framing: selection != nil || isSizing)
+    }
+
+    func switchCamera() {
+        guard canSwitchCamera else { return }
+        activeRun?.cancel()
+        status = .starting
+        image = nil
+        flash = .off
+        position = CameraSwitch.other(position)
+    }
+
+    func prepareRetry() {
+        position = .back
+    }
+
     func run() async {
         // SwiftUI can start a new scene task before the cancelled task has stopped its session.
         // Serialize teardown/startup so an old stop never shuts down a new preview.
@@ -241,9 +263,18 @@ final class CameraViewModel {
         if permission == .notDetermined { permission = await camera.requestAuthorization() }
         guard !Task.isCancelled else { return }
         guard permission == .authorized else { status = .denied; return }
-        let stream = camera.makeFrameStream()
+        // Subscribe to the demo before playback. For live input subscribe only
+        // after switching, so queued frames from the previous lens cannot appear.
+        let demoStream = isDemo ? camera.makeFrameStream() : nil
         do {
             try await camera.start()
+            try Task.checkCancellation()
+            if !isDemo {
+                await zoomCommand?.value
+                try Task.checkCancellation()
+                try await camera.setPosition(position)
+            }
+            let stream = demoStream ?? camera.makeFrameStream()
             factors = await camera.availableZoomFactors()
             maximumZoom = ManualCrop.limit(steps: factors, hardware: (await camera.zoomRange()).upperBound)
             flashModes = await camera.availableFlashModes()
@@ -279,7 +310,7 @@ final class CameraViewModel {
     }
 
     var canFocus: Bool {
-        status == .running && !isDemo && image != nil && !shutterDimmed
+        status == .running && position == .back && !isDemo && image != nil && !shutterDimmed
             && !photo.isCapturing && photo.capture == nil
     }
 

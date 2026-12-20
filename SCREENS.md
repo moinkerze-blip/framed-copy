@@ -87,6 +87,7 @@ Den Schlüssel liefert `GuideViewState.textKey`. Die Richtung zeigt vom Sucher z
 | `camera.retry` | „Erneut versuchen“ | Knopf in `cameraFailed` |
 | `camera.scan.accessibility` | „Szene scannen“ | VoiceOver-Name des ✦-Knopfs |
 | `camera.cancel.accessibility` | „Scan abbrechen“ | VoiceOver-Name des ×-Knopfs |
+| `camera.switch` | „Kamera wechseln“ | VoiceOver für den Wechsel zwischen Front- und Rückkamera |
 | `camera.flash.title` | „Blitz“ | Menü rechts oben, nur bei mehreren verfügbaren Modi |
 | `camera.flash.off` | „Aus“ | Standard |
 | `camera.flash.on` | „An“ | Blitz bei Aufnahme |

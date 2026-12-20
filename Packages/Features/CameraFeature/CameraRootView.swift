@@ -159,7 +159,7 @@
                 }
             }
             .preferredColorScheme(.dark)
-            .task(id: "\(scenePhase == .active)-\(retry)-\(model.photo.capture == nil)") {
+            .task(id: "\(scenePhase == .active)-\(model.position.rawValue)-\(retry)-\(model.photo.capture == nil)") {
                 if scenePhase == .active, model.photo.capture == nil { await model.run() }
             }
             .onChange(of: scenePhase) { _, value in
@@ -174,6 +174,16 @@
                         HStack {
                             Text("3:4").font(.system(size: 15, weight: .semibold))
                             Spacer()
+                            if model.status == .running && !model.isDemo {
+                                Button(action: model.switchCamera) {
+                                    Image(systemName: "camera.rotate")
+                                        .frame(width: 44, height: 44)
+                                }
+                                .foregroundStyle(CameraTokens.textPrimary)
+                                .accessibilityLabel(GuideTexts.text(for: .switchCamera))
+                                .accessibilityIdentifier("camera.switch")
+                                .disabled(!model.canSwitchCamera)
+                            }
                             if model.status == .running && model.flashModes.count > 1 {
                                 flashMenu
                             }
@@ -350,7 +360,7 @@
                 case .failed:
                     VStack(spacing: 14) {
                         Text(GuideTexts.text(for: .failed))
-                        Button(GuideTexts.text(for: .retry)) { retry += 1 }.tint(CameraTokens.accent)
+                        Button(GuideTexts.text(for: .retry)) { model.prepareRetry(); retry += 1 }.tint(CameraTokens.accent)
                     }.padding().multilineTextAlignment(.center)
                 case .running: EmptyView()
                 }

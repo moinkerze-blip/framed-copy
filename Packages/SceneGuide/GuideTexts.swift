@@ -51,6 +51,7 @@ public enum GuideTexts {
         .saveDenied: "Erlaube in den Einstellungen das Hinzufügen von Fotos.",
         .saveFailed: "Speichern fehlgeschlagen. Bitte versuche es erneut.",
         .retry: "Erneut versuchen",
+        .switchCamera: "Kamera wechseln",
         .flashTitle: "Blitz",
         .flashOff: "Aus",
         .flashOn: "An",
@@ -109,6 +110,7 @@ public enum CameraTextKey: String, CaseIterable, Sendable {
     case saveFailed = "camera.saveFailed"
     case retry = "camera.retry"
     /// Bedienungshilfe des ✦-Knopfs.
+    case switchCamera = "camera.switch"
     case flashTitle = "camera.flash.title"
     case flashOff = "camera.flash.off"
     case flashOn = "camera.flash.on"
