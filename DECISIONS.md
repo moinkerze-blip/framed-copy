@@ -49,6 +49,10 @@ Für jede Entscheidung Datum, Begründung und Folgen festhalten.
 - **Begründung:** Das Team will die App bald auf echten iPhones testen. Der Nutzer hat entschieden: kostenlos per Kabel über Xcode auf dem Mac des Teams, ohne Apple-Entwicklerkonto und ohne TestFlight.
 - **Folgen:** Anleitung in `docs/INSTALLATION.md`. Jedes iPhone wird am Mac angeschlossen und mit der persönlichen Apple-ID signiert. Das kostenlose Profil gilt 7 Tage ab dem Aufspielen; danach wird die App neu aufgespielt. Team und Bundle-ID bleiben lokale, nicht eingecheckte Einstellungen, bis App-Name und Bundle-ID entschieden sind.
 
+## 2026-12-20 · Kein Gegenlicht bei sehr hellem Bild (C1)
+- **Begründung:** Die Lichtregel erkennt Gegenlicht, wenn der Bildrand deutlich heller ist als die Mitte. Eine Person in dunkler Jacke vor Schnee erfüllt das auch. Gemessen an einer synthetischen Schneeszene: Gesamthelligkeit 0,79, Rand 0,36 heller als die Mitte. Die App hätte „Gegenlicht – schön für Silhouetten.“ gezeigt und „Analog“ empfohlen. Der Nutzer hat die Abwägung Claude überlassen.
+- **Folgen:** Gegenlicht gilt nur noch unterhalb der Grenze für sehr hell (Gesamthelligkeit < 0,72, wie schon bei warmem Licht). Darüber zeigt die App „Viel Licht – kurz still halten.“ und empfiehlt „Frisch“. Nachteil: Eine Silhouette vor sehr hellem Himmel gilt jetzt auch als „sehr hell“. Die bisherige Testszene „Gegenlicht“ (fast ganz weiß) entsprach einer Schneeszene. Sie hat jetzt beschatteten Boden (Gesamthelligkeit 0,63). Zwei Schneeszenen sind als eigener Test dazugekommen. Auf echten Schneebildern nachprüfen.
+
 ## Offen (Vorschläge, warten auf Team)
 - KI nur auf dem Gerät oder zusätzlich Cloud-Modell
 - App-Name, Bundle-ID, Sprachen, Monetarisierung
