@@ -30,9 +30,6 @@ final class CameraUITests: XCTestCase {
         XCTAssertFalse(app.buttons["camera.flash"].exists)
         XCTAssertFalse(app.buttons["camera.zoom.2.0"].exists)
         snapshot(app, name: "Sucher – Leerlauf")
-        app.buttons["camera.scan"].tap()
-        expectation(for: NSPredicate(format: "exists == false"), evaluatedWith: level)
-        waitForExpectations(timeout: 5)
     }
 
     @MainActor
@@ -63,6 +60,10 @@ final class CameraUITests: XCTestCase {
         let ready = app.staticTexts["guide.ready"]
         XCTAssertTrue(scanUntilReady(scan: scan, ready: ready))
         XCTAssertTrue(ready.label.hasSuffix(" · Bereit"))
+        // Scanning may finish before XCTest can observe the hidden level.
+        // Check the stable states on either side of tracking loss instead.
+        let level = app.descendants(matching: .any)["camera.level"]
+        XCTAssertTrue(level.exists, "Die Wasserwaage fehlt im Zustand Bereit.")
         snapshot(app, name: "Sucher – Bereit")
         let failed = NSPredicate(format: "label == %@", "Motiv aus dem Blick. Scanne neu.")
         let hint = app.staticTexts["guide.hint"]
@@ -71,6 +72,7 @@ final class CameraUITests: XCTestCase {
         // Allow one more loop, still requiring the actual lost-subject message.
         waitForExpectations(timeout: 26)
         XCTAssertFalse(ready.exists)
+        XCTAssertFalse(level.exists, "Nach Motivverlust muss die Wasserwaage ausgeblendet sein.")
         snapshot(app, name: "Sucher – Motiv verloren")
         XCTAssertTrue(scanUntilReady(scan: scan, ready: ready))
     }
