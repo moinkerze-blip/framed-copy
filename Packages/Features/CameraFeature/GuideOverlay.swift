@@ -23,11 +23,15 @@ struct GuideOverlay: View {
                         .frame(width: rect.width * size.width, height: rect.height * size.height)
                         .position(x: rect.center.x * size.width, y: rect.center.y * size.height)
                         .accessibilityIdentifier("guide.target")
+                    let trailing = GuideLabelLayout.trailingEdge(
+                        target: rect.maxX * size.width, width: size.width)
                     Text([state.direction?.arrow, state.subject].compactMap { $0 }.joined(separator: " "))
                         .font(.system(size: labelSize, weight: .medium)).foregroundStyle(CameraTokens.accent)
+                        .lineLimit(1)
                         .padding(4).background(.black.opacity(0.7))
-                        .position(x: min(max(rect.center.x * size.width, 90), size.width-90),
-                                  y: min(rect.maxY * size.height + 16, size.height-24))
+                        .frame(width: trailing, alignment: .trailing)
+                        .position(x: trailing / 2,
+                                  y: min(max(rect.maxY * size.height + 16, 24), size.height-24))
                 }
                 if state.showsReadyPill {
                     Text(GuideTexts.readyPill(subject: state.subject))
@@ -38,7 +42,7 @@ struct GuideOverlay: View {
                         .padding(.top, 14)
                         .accessibilityIdentifier("guide.ready")
                 }
-                // Demo has a level camera by construction. Real motion is added in B3.
+                // The level indicator rotates independently behind this fixed crosshair.
                 Path { path in
                     let x = size.width/2, y = size.height/2
                     path.move(to: CGPoint(x: x-8, y: y)); path.addLine(to: CGPoint(x: x+8, y: y))

@@ -45,8 +45,8 @@
                     .onChange(of: preview != nil) { _, active in model.isSizing = active }
                 if let crop = model.selection ?? preview {
                     let rect = crop.rect
-                    Rectangle()
-                        .strokeBorder(CameraTokens.accent, lineWidth: 2)
+                    RoundedRectangle(cornerRadius: CameraTokens.frameRadius)
+                        .strokeBorder(CameraTokens.accent, lineWidth: CameraTokens.frameStroke)
                         .frame(width: rect.width * proxy.size.width, height: rect.height * proxy.size.height)
                         .overlay(alignment: .bottomTrailing) {
                             Circle().fill(CameraTokens.accent).frame(width: 12, height: 12)
@@ -100,11 +100,9 @@
                     Capsule().frame(width: 18, height: 2)
                     Capsule().frame(width: 18, height: 2)
                 }
-                ZStack {
-                    Capsule().frame(width: 56, height: 2)
-                    Capsule().frame(width: 2, height: 12)
-                }
-                .rotationEffect(.degrees(-roll))
+                // GuideOverlay supplies the single fixed crosshair.
+                Capsule().frame(width: 56, height: 2)
+                    .rotationEffect(.degrees(-roll))
             }
             .foregroundStyle(aligned ? CameraTokens.success : CameraTokens.accent)
             .shadow(color: .black.opacity(0.6), radius: 1)
@@ -217,7 +215,10 @@
                                     Spacer()
                                     Button(action: model.scan) {
                                         ZStack {
-                                            Circle().fill(CameraTokens.accent.opacity(0.2))
+                                            Circle().fill(
+                                                model.selection != nil || model.guide.viewState.button == .cancel
+                                                    ? CameraTokens.surfaceRaised : CameraTokens.accent.opacity(0.2)
+                                            )
                                             if model.selection == nil && model.guide.viewState.button == .scan {
                                                 ScanMark().stroke(
                                                     CameraTokens.accent, lineWidth: 2
@@ -335,6 +336,13 @@
             .background(CameraTokens.surface.opacity(0.7), in: Capsule())
         }
 
+        private var showsLevel: Bool {
+            switch model.guide.phase {
+            case .idle, .guiding, .ready: true
+            default: false
+            }
+        }
+
         private var viewfinder: some View {
             ZStack {
                 CameraTokens.surface
@@ -342,7 +350,7 @@
                     Image(decorative: image, scale: 1).resizable().scaledToFill()
                         .accessibilityIdentifier("camera.preview")
                     ThirdsGrid()
-                    if case .idle = model.guide.phase, let level = model.level {
+                    if showsLevel, let level = model.level {
                         LevelIndicator(roll: level.rollDegrees, aligned: level.isLevel)
                             .allowsHitTesting(false)
                     }
