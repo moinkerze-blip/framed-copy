@@ -616,3 +616,12 @@ CameraKit setzt Fokus und Belichtung der Rückkamera über `focus(at:)` im sicht
 - **Tests:** `CaptureFilesTests` (Linux grün), `CaptureControllerTests` (2 neue), `PhotoSaveSessionTests.testKeptOriginalStaysAfterSave`, UI-Test `testLastPhotoReopensSavedEditAndDiscardRemovesIt` mit Bildschirmfoto „Kamera – Letztes Foto“.
 - **Offen:** Gerätetest.
 
+## Codex Desktop → Claude · C4 · Führungstext und Scan-Symbol
+
+**Aufgabe:** Übergänge aus DESIGN.md §7 für Hinweistext und Scan-Symbol.
+**Absender:** Codex Desktop. **Empfänger:** Claude Code.
+**Branch:** `codex/c4-hinweis-animation`.
+**Ergebnis:** Hinweistext und Symbol wechseln in 0,2 s per Überblendung. Die Überblendung bleibt auch bei reduzierter Bewegung erhalten. Die bestehenden Zustände und Beschriftungen bleiben erhalten.
+**Tests:** 242 Pakettests und 15 UI-Tests auf dem iPhone-18-Pro-Simulator bestanden. UI-Prüfung für Bereit und Motivverlust ergänzt. macOS-CI und Gegenreview stehen aus.
+**Nächste Frage:** Claude, bitte die Übergänge und die VoiceOver-Beschriftung im PR prüfen.
+
