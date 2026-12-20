@@ -7,7 +7,7 @@ import XCTest
 @testable import PhotoEditing
 
 final class CoreImagePhotoRendererTests: XCTestCase, @unchecked Sendable {
-    private func fixture(space: CGColorSpace = CGColorSpaceCreateDeviceRGB(), orientation: Int = 6) throws -> Capture {
+    private func fixture(space: CGColorSpace = CGColorSpaceCreateDeviceRGB(), orientation: Int = 6, subjectArea: [Int]? = nil) throws -> Capture {
         let url = FileManager.default.temporaryDirectory
             .appendingPathComponent(UUID().uuidString).appendingPathExtension("jpg")
         // Core Image uses a bottom-left origin. Mark the top-left quadrant blue.
@@ -18,11 +18,11 @@ final class CoreImagePhotoRendererTests: XCTestCase, @unchecked Sendable {
             from: CGRect(x: 0, y: 0, width: 320, height: 240), format: .RGBA8, colorSpace: space))
         let dest = try XCTUnwrap(CGImageDestinationCreateWithURL(url as CFURL,
             UTType.jpeg.identifier as CFString, 1, nil))
+        var metadata: [String: Any] = [kCGImagePropertyExifFNumber as String: 2.8]
+        metadata[kCGImagePropertyExifSubjectArea as String] = subjectArea
         let props: [String: Any] = [
             kCGImagePropertyOrientation as String: orientation,
-            kCGImagePropertyExifDictionary as String: [
-                kCGImagePropertyExifFNumber as String: 2.8
-            ]
+            kCGImagePropertyExifDictionary as String: metadata
         ]
         CGImageDestinationAddImage(dest, rgb, props as CFDictionary)
         XCTAssertTrue(CGImageDestinationFinalize(dest))
@@ -111,6 +111,27 @@ final class CoreImagePhotoRendererTests: XCTestCase, @unchecked Sendable {
             }
         }
         XCTAssertNil(CoreImagePhotoRenderer.orientedArea([320, 0], orientation: 6, width: 240, height: 320))
+    }
+
+    func testUprightExportValidatesSubjectArea() async throws {
+        let renderer = CoreImagePhotoRenderer()
+        for x in [319, 320] {
+            let area = [x, 120]
+            let capture = try fixture(orientation: 1, subjectArea: area)
+            defer { try? FileManager.default.removeItem(at: capture.originalURL) }
+            let data = try await renderer.export(capture, state: EditState(frame: .original))
+            let source = try XCTUnwrap(CGImageSourceCreateWithData(data as CFData, nil))
+            let properties = try XCTUnwrap(CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [String: Any])
+            let exif = try XCTUnwrap(properties[kCGImagePropertyExifDictionary as String] as? [String: Any])
+            XCTAssertEqual(exif[kCGImagePropertyExifSubjectArea as String] as? [Int], x == 319 ? area : nil)
+        }
+    }
+
+    func testInvalidSubjectGeometryIsRejected() {
+        for area in [[10, 20, 0], [10, 20, 5, 0], [10, 20, -1, 5]] {
+            XCTAssertNil(CoreImagePhotoRenderer.orientedArea(area, orientation: 1, width: 320, height: 240))
+        }
+        XCTAssertNil(CoreImagePhotoRenderer.orientedArea([0, 0], orientation: 1, width: -1, height: 240))
     }
 
     func testInvalidPreviewSizeIsRejected() async throws {
