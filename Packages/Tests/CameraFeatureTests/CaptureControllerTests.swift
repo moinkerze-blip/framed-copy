@@ -2,7 +2,30 @@
     @testable import CameraFeature
     import CameraKit
     import Foundation
+    import PhotoEditing
     import XCTest
+
+    private actor QueueCamera: CameraServicing {
+        private var queue: [Capture]
+        init(_ queue: [Capture]) { self.queue = queue }
+        func capturePhoto() async throws -> Capture {
+            guard !queue.isEmpty else { throw CameraError.captureFailed("empty") }
+            return queue.removeFirst()
+        }
+        func authorization() async -> CameraAuthorization { .authorized }
+        func requestAuthorization() async -> CameraAuthorization { .authorized }
+        func start() async throws {}
+        func stop() async {}
+        nonisolated func makeFrameStream() -> AsyncStream<CameraFrame> {
+            AsyncStream { $0.finish() }
+        }
+        func availableZoomFactors() async -> [Double] { [1] }
+        func zoomRange() async -> ClosedRange<Double> { 1...1 }
+        func setZoom(_ factor: Double, animated: Bool) async {}
+        func setFlash(_ mode: FlashMode) async {}
+        func setPosition(_ position: CameraPosition) async throws {}
+        func focus(at point: NormPoint) async {}
+    }
 
     private actor DeferredCamera: CameraServicing {
         private var completion: CheckedContinuation<Capture, Error>?
@@ -85,6 +108,64 @@
             XCTAssertNil(controller.capture)
             XCTAssertNil(controller.errorMessage)
             XCTAssertFalse(controller.isCapturing)
+            XCTAssertFalse(FileManager.default.fileExists(atPath: photo.originalURL.path))
+        }
+
+        @MainActor
+        func testSavedPhotoBecomesLastAndNextSaveReplacesItsFile() async throws {
+            let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+            defer { try? FileManager.default.removeItem(at: root) }
+            let first = try capture(in: root)
+            let second = try capture(in: root)
+            let unsaved = try capture(in: root)
+            let controller = CaptureController(camera: QueueCamera([first, unsaved, second]),
+                                               files: CaptureFiles(directory: root))
+            XCTAssertNil(controller.last)
+            await controller.takePhoto()
+            let summer = EditState(lookID: "sommer", frame: .white)
+            controller.finishSaving(first, state: summer)
+            XCTAssertNil(controller.capture)
+            XCTAssertEqual(controller.last, first)
+            XCTAssertEqual(controller.lastState, summer)
+            XCTAssertTrue(FileManager.default.fileExists(atPath: first.originalURL.path))
+
+            // A discarded new photo leaves the last saved one in place.
+            await controller.takePhoto()
+            XCTAssertFalse(controller.isReopened)
+            await controller.discard()
+            XCTAssertEqual(controller.last, first)
+
+            await controller.takePhoto()
+            controller.finishSaving(second, state: EditState())
+            XCTAssertEqual(controller.last, second)
+            for _ in 0..<50 where FileManager.default.fileExists(atPath: first.originalURL.path) {
+                try await Task.sleep(for: .milliseconds(20))
+            }
+            XCTAssertFalse(FileManager.default.fileExists(atPath: first.originalURL.path))
+            XCTAssertTrue(FileManager.default.fileExists(atPath: second.originalURL.path))
+        }
+
+        @MainActor
+        func testReopenedPhotoKeepsEditAndDiscardClearsThumbnail() async throws {
+            let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+            defer { try? FileManager.default.removeItem(at: root) }
+            let photo = try capture(in: root)
+            let controller = CaptureController(camera: QueueCamera([photo]), files: CaptureFiles(directory: root))
+            controller.reopenLast()
+            XCTAssertNil(controller.capture)
+            await controller.takePhoto()
+            controller.finishSaving(photo, state: EditState(lookID: "sommer"))
+            controller.reopenLast()
+            XCTAssertEqual(controller.capture, photo)
+            XCTAssertTrue(controller.isReopened)
+            controller.finishSaving(photo, state: EditState(lookID: "frisch"))
+            XCTAssertEqual(controller.lastState?.lookID, "frisch")
+            XCTAssertTrue(FileManager.default.fileExists(atPath: photo.originalURL.path))
+            controller.reopenLast()
+            await controller.discard()
+            XCTAssertNil(controller.capture)
+            XCTAssertNil(controller.last)
+            XCTAssertNil(controller.lastState)
             XCTAssertFalse(FileManager.default.fileExists(atPath: photo.originalURL.path))
         }
 

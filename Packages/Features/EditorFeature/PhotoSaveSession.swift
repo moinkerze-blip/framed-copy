@@ -22,9 +22,14 @@ public actor PhotoSaveSession {
     private let files: CaptureFiles
     private var busy = false
     private var committedState: EditState?
+    private let keepsOriginal: Bool
 
+    /// `keepsOriginal`: leave the original in place after saving so the camera can reopen it
+    /// from its last-photo thumbnail (F16). The caller then owns its removal.
     public init(capture: Capture, renderer: any PhotoRendering,
-                library: any PhotoLibrarySaving, files: CaptureFiles = CaptureFiles()) {
+                library: any PhotoLibrarySaving, files: CaptureFiles = CaptureFiles(),
+                keepsOriginal: Bool = false) {
+        self.keepsOriginal = keepsOriginal
         self.capture = capture
         self.renderer = renderer
         self.library = library
@@ -46,6 +51,7 @@ public actor PhotoSaveSession {
             // the calling task was cancelled during the write or cleanup fails.
             committedState = state
         }
+        if keepsOriginal { return .saved }
         do {
             try files.discard(capture)
             return .saved

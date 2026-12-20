@@ -58,6 +58,19 @@ final class PhotoSaveSessionTests: XCTestCase, @unchecked Sendable {
         XCTAssertFalse(FileManager.default.fileExists(atPath: capture.originalURL.path))
     }
 
+    func testKeptOriginalStaysAfterSave() async throws {
+        let (root, capture, exporter) = try fixture()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let library = FakePhotoLibrary()
+        let session = PhotoSaveSession(capture: capture, renderer: exporter, library: library,
+                                       files: CaptureFiles(directory: root), keepsOriginal: true)
+        let outcome = try await session.save(EditState())
+        XCTAssertEqual(outcome, .saved)
+        let saved = await library.saved
+        XCTAssertEqual(saved.count, 1)
+        XCTAssertTrue(FileManager.default.fileExists(atPath: capture.originalURL.path))
+    }
+
     func testChangedEditCannotReportSuccessForPreviousExport() async throws {
         let (root, capture, exporter) = try fixture()
         defer { try? FileManager.default.removeItem(at: root) }

@@ -2,6 +2,7 @@
     import CameraKit
     import DesignSystem
     import EditorFeature
+    import PhotoEditing
     import SceneGuide
     import SwiftUI
     import UIKit
@@ -124,6 +125,7 @@
         @State private var model = CameraViewModel()
         @State private var retry = 0
         @State private var finderBounds = CGRect.zero
+        @State private var lastThumbnail: CGImage?
         @ScaledMetric(relativeTo: .caption) private var hintSize = 13.0
         @Environment(\.scenePhase) private var scenePhase
         @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -155,8 +157,11 @@
                             frameWhite: GuideTexts.text(for: .frameWhite),
                             frameAccessibility: GuideTexts.text(for: .frameAccessibility),
                             retry: GuideTexts.text(for: .retry)),
-                        finderBounds: finderBounds, recommendedLookID: model.captureLookID,
-                        onSaved: { model.photo.finishSaving(capture) }
+                        finderBounds: finderBounds,
+                        recommendedLookID: model.photo.isReopened ? nil : model.captureLookID,
+                        initialState: model.photo.isReopened ? model.photo.lastState : nil,
+                        keepsOriginal: true,
+                        onSaved: { state in model.photo.finishSaving(capture, state: state) }
                     ) {
                         Task { await model.photo.discard() }
                     }
@@ -168,6 +173,14 @@
             .preferredColorScheme(.dark)
             .task(id: "\(scenePhase == .active)-\(model.position.rawValue)-\(retry)-\(model.photo.capture == nil)") {
                 if scenePhase == .active, model.photo.capture == nil { await model.run() }
+            }
+            .task(id: lastPhotoKey) {
+                guard let last = model.photo.last, let state = model.photo.lastState else {
+                    lastThumbnail = nil
+                    return
+                }
+                let image = await lastPhotoThumbnail(last, state: state, size: 160)
+                if !Task.isCancelled { lastThumbnail = image }
             }
             .onChange(of: scenePhase) { _, value in
                 if value != .active { model.suspend() }
@@ -230,6 +243,19 @@
                                     for: model.timerSeconds > 0 ? .timerCancel : .shutterAction))
                                 .accessibilityIdentifier("camera.shutter")
                                 HStack {
+                                    if model.photo.last != nil, let lastThumbnail {
+                                        Button(action: model.openLast) {
+                                            Image(decorative: lastThumbnail, scale: 1).resizable().scaledToFill()
+                                                .frame(width: CameraTokens.scanDiameter, height: CameraTokens.scanDiameter)
+                                                .clipShape(RoundedRectangle(cornerRadius: CameraTokens.frameRadius))
+                                                .frame(width: 56, height: 56)
+                                                .contentShape(Rectangle())
+                                        }
+                                        .buttonStyle(.plain)
+                                        .disabled(!model.canOpenLast)
+                                        .accessibilityLabel(GuideTexts.text(for: .lastPhoto))
+                                        .accessibilityIdentifier("camera.lastPhoto")
+                                    }
                                     Spacer()
                                     Button(action: model.scan) {
                                         ZStack {
@@ -311,6 +337,11 @@
             .accessibilityIdentifier("camera.flash")
             .accessibilityLabel(GuideTexts.text(for: .flashTitle))
             .accessibilityValue(flashName(model.flash))
+        }
+
+        private var lastPhotoKey: String {
+            guard let last = model.photo.last, let state = model.photo.lastState else { return "none" }
+            return "\(last.id)-\(state.lookID)-\(state.frame.rawValue)"
         }
 
         private var timerButton: some View {

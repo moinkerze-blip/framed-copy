@@ -284,6 +284,37 @@ final class CameraUITests: XCTestCase {
     }
 
     @MainActor
+    func testLastPhotoReopensSavedEditAndDiscardRemovesIt() {
+        let app = XCUIApplication()
+        app.launchArguments = ["--demo-camera", "--test-photo-library"]
+        app.launch()
+        let shutter = app.buttons["camera.shutter"]
+        let last = app.buttons["camera.lastPhoto"]
+        let preview = app.descendants(matching: .any)["photo.preview"]
+        XCTAssertTrue(shutter.waitForExistence(timeout: 30))
+        XCTAssertFalse(last.exists)
+
+        shutter.tap()
+        XCTAssertTrue(preview.waitForExistence(timeout: 15))
+        app.buttons["look.frisch"].tap()
+        let save = app.buttons["photo.save"]
+        expectation(for: NSPredicate(format: "enabled == true"), evaluatedWith: save)
+        waitForExpectations(timeout: 15)
+        save.tap()
+        XCTAssertTrue(last.waitForExistence(timeout: 30))
+        XCTAssertEqual(last.label, "Letztes Foto öffnen")
+        snapshot(app, name: "Kamera – Letztes Foto")
+
+        last.tap()
+        XCTAssertTrue(preview.waitForExistence(timeout: 15))
+        XCTAssertTrue(app.buttons["look.frisch"].isSelected)
+        XCTAssertFalse(app.buttons["editor.undo"].isEnabled)
+        app.buttons["photo.discard"].tap()
+        XCTAssertTrue(shutter.waitForExistence(timeout: 15))
+        XCTAssertFalse(last.waitForExistence(timeout: 2))
+    }
+
+    @MainActor
     func testSaveSelectedLookReturnsToCamera() {
         let app = XCUIApplication()
         app.launchArguments = ["--demo-camera", "--test-photo-library"]

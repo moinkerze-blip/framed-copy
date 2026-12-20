@@ -11,7 +11,7 @@ App-Start
       ├─ ✦ Scan → Führung → Bereit         │
       ├─ Rahmen ziehen → Countdown → Führung│
       ├─ Auslöser ──► Editor ──Save/Delete──┘
-      ├─ Miniatur ──► Editor (letztes Foto) [V]
+      ├─ Miniatur ──► Editor (letztes gespeichertes Foto, DECISIONS.md 2026-12-20)
       ├─ 3:4 ▾ ──► Seitenverhältnis-Menü [V Inhalt]
       ├─ Blitz ──► an/aus/auto
       ├─ Objektiv ▾ ──► Menü [V Inhalt]
@@ -27,7 +27,7 @@ Die Kamera ist der Start-Screen [V]. Der Editor ist ein Vollbild-Screen ohne eig
 2. Sucher 3:4, Ränder 20. Darauf: Raster, Wasserwaage, Zoomleiste unten im Sucher (Abstand 12 zum Sucherrand). [S]
 3. Hinweistext. [S]
 4. Timer-Symbol (Selbstauslöser Aus/3 s, DECISIONS.md 2026-12-20). Pose-Symbol bleibt offen. [S]
-5. Untere Leiste: Miniatur links, Auslöser Mitte, ✦ rechts. [S]/[T]
+5. Untere Leiste: Miniatur links (nur wenn in diesem Start schon ein Foto gespeichert wurde), Auslöser Mitte, ✦ rechts. [S]/[T]
 
 **Zustände**
 
@@ -106,6 +106,7 @@ Den Schlüssel liefert `GuideViewState.textKey`. Die Richtung zeigt vom Sucher z
 | `camera.timer.off` | „Aus“ | VoiceOver-Wert, Timer aus |
 | `camera.timer.on` | „3 s“ | neben dem Uhr-Symbol und als VoiceOver-Wert, Timer an |
 | `camera.timer.cancel` | „Selbstauslöser abbrechen“ | VoiceOver-Name des Auslösers während des Countdowns |
+| `camera.lastPhoto` | „Letztes Foto öffnen“ | VoiceOver-Name der Miniatur unten links |
 | `camera.discarding` | „Wird verworfen…“ | Knopf während des Verwerfens |
 | `camera.discardFailed` | „Die Aufnahme konnte nicht verworfen werden. Bitte versuche es erneut.“ | Fehler beim Verwerfen |
 | `camera.savePhoto` | „Speichern“ | Save-Knopf in der Vorschau |

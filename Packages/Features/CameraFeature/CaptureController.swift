@@ -3,6 +3,7 @@
     import SceneGuide
     import Foundation
     import Observation
+    import PhotoEditing
 
     /// Owns the temporary photo until discard or future handoff to the editor/export flow.
     @MainActor @Observable
@@ -14,10 +15,20 @@
         @ObservationIgnored private let camera: any CameraServicing
         @ObservationIgnored private let files: CaptureFiles
         @ObservationIgnored private var generation = 0
+        /// Last saved photo of this launch and its edit, shown as the thumbnail (F16).
+        private(set) var last: Capture?
+        private(set) var lastState: EditState?
+        var isReopened: Bool { capture != nil && capture?.id == last?.id }
 
         init(camera: any CameraServicing, files: CaptureFiles = CaptureFiles()) {
             self.camera = camera
             self.files = files
+        }
+
+        func reopenLast() {
+            guard let last, capture == nil, !isCapturing, !isDiscarding else { return }
+            errorMessage = nil
+            capture = last
         }
 
         func takePhoto() async {
@@ -51,8 +62,14 @@
             isCapturing = false
         }
 
-        func finishSaving(_ saved: Capture) {
+        func finishSaving(_ saved: Capture, state: EditState) {
             guard capture?.id == saved.id else { return }
+            if let previous = last, previous.id != saved.id {
+                let files = files
+                Task.detached(priority: .utility) { try? files.discard(previous) }
+            }
+            last = saved
+            lastState = state
             capture = nil
             errorMessage = nil
         }
@@ -63,6 +80,10 @@
             let files = files
             do {
                 try await Task.detached(priority: .utility) { try files.discard(capture) }.value
+                if last?.id == capture.id {
+                    last = nil
+                    lastState = nil
+                }
                 self.capture = nil
                 errorMessage = nil
             } catch {

@@ -110,6 +110,13 @@ final class CameraViewModel {
     @ObservationIgnored private var scanStart: Double?
     @ObservationIgnored private var activeRun: Task<Void, Never>?
 
+    /// Runs once per process. SwiftUI may build further view models while the app runs
+    /// (`@State` initial values), and those must not delete the kept last photo.
+    private static let launchCleanup: Void = {
+        let launch = Date()
+        Task.detached(priority: .utility) { CaptureFiles().removeStale(before: launch) }
+    }()
+
     init() {
         #if targetEnvironment(simulator)
         let demo = true
@@ -126,6 +133,7 @@ final class CameraViewModel {
             camera = AVCameraService()
         }
         photo = CaptureController(camera: camera)
+        _ = Self.launchCleanup
         guide.onEffect = { [weak self] effect in
             if effect == .hapticSuccess { UINotificationFeedbackGenerator().notificationOccurred(.success) }
             guard let self, self.usesVision else { return }
@@ -358,6 +366,14 @@ final class CameraViewModel {
             self.timerTask = nil
             await self.takePhoto()
         }
+    }
+
+    /// Last-photo thumbnail (F16): reopens the last saved photo of this launch in the editor.
+    var canOpenLast: Bool { photo.last != nil && canShoot && timerSeconds == 0 && !isSizing }
+
+    func openLast() {
+        guard canOpenLast else { return }
+        photo.reopenLast()
     }
 
     func cancelTimer() {
