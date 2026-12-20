@@ -319,6 +319,11 @@ final class CameraUITests: XCTestCase {
         XCTAssertTrue(shutter.waitForExistence(timeout: 30))
         XCTAssertFalse(last.exists)
 
+        // Exercise the timed capture through save and reopen, using only the test library.
+        let timer = app.buttons["camera.timer"]
+        XCTAssertTrue(timer.waitForExistence(timeout: 10))
+        timer.tap()
+        XCTAssertEqual(timer.value as? String, "3 s")
         shutter.tap()
         XCTAssertTrue(preview.waitForExistence(timeout: 15))
         app.buttons["look.frisch"].tap()
@@ -327,6 +332,10 @@ final class CameraUITests: XCTestCase {
         waitForExpectations(timeout: 15)
         save.tap()
         XCTAssertTrue(last.waitForExistence(timeout: 30))
+        XCTAssertEqual(timer.value as? String, "3 s")
+        XCTAssertTrue(timer.isEnabled)
+        XCTAssertEqual(shutter.label, "Foto aufnehmen")
+        XCTAssertTrue(last.isEnabled)
         XCTAssertEqual(last.label, "Letztes Foto öffnen")
         XCTAssertEqual(last.value as? String, "Frisch")
         snapshot(app, name: "Kamera – Letztes Foto")
