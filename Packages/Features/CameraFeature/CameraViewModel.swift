@@ -33,6 +33,7 @@ final class CameraViewModel {
     private let usesVision: Bool
     @ObservationIgnored private var analysis: Task<Void, Never>?
     @ObservationIgnored private var zoomCommand: Task<Void, Never>?
+    var isSizing = false
     private(set) var selection: ManualCrop?
     private(set) var seconds = 0
     @ObservationIgnored private var countdown: Task<Void, Never>?
@@ -53,7 +54,10 @@ final class CameraViewModel {
             self.countdown = nil
             self.clearSelection()
             guard self.canFocus, case .idle = self.guide.phase else { return }
-            self.queueZoom(crop.targetZoom, animated: true)
+            self.guide.send(.manualTarget(crop.rect, desiredZoom: crop.targetZoom))
+            if let generation = self.guide.phase.generation {
+                self.startVision(generation, manualRect: crop.rect)
+            }
         }
     }
 
@@ -61,6 +65,7 @@ final class CameraViewModel {
         countdown?.cancel()
         countdown = nil
         seconds = 0
+        isSizing = false
         selection = nil
     }
 
@@ -136,7 +141,7 @@ final class CameraViewModel {
         }
     }
 
-    private func startVision(_ generation: Int) {
+    private func startVision(_ generation: Int, manualRect: NormRect? = nil) {
         analysis?.cancel()
         analysis = Task { [weak self, camera, guide] in
             let tracker = VisionSceneTracker()
@@ -146,6 +151,12 @@ final class CameraViewModel {
             var initialized = false
             for await frame in camera.makeFrameStream() {
                 guard !Task.isCancelled, guide.phase.generation == generation else { break }
+                if !initialized, let manualRect {
+                    await tracker.start(generation: generation, rect: manualRect)
+                    _ = await tracker.track(frame)
+                    initialized = true
+                    continue
+                }
                 if !initialized {
                     do {
                         let suggestion = try await analyzer.analyze(frame, context: context)

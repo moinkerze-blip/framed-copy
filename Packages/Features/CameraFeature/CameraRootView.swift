@@ -11,7 +11,8 @@
         @State private var tap: (id: UUID, location: CGPoint)?
 
         @Environment(\.accessibilityReduceMotion) private var reduceMotion
-        @State private var digitScale = 1.0
+        @State private var digitScale = 1.2
+        @State private var opacity = 1.0
         @GestureState private var drag: DragGesture.Value?
 
         var body: some View {
@@ -40,6 +41,8 @@
                     )
                     .allowsHitTesting(model.selection == nil)
                 let preview = drag.flatMap { model.manualPreview($0.startLocation, $0.location, proxy.size) }
+                Color.clear.allowsHitTesting(false)
+                    .onChange(of: preview != nil) { _, active in model.isSizing = active }
                 if let crop = model.selection ?? preview {
                     let rect = crop.rect
                     Rectangle()
@@ -52,26 +55,25 @@
                             if model.seconds > 0 {
                                 Text(verbatim: String(model.seconds))
                                     .font(.system(size: 40, weight: .bold))
-                                    .foregroundStyle(CameraTokens.accent)
+                                    .foregroundStyle(CameraTokens.textPrimary)
                                     .fixedSize()
                                     .scaleEffect(reduceMotion ? 1 : digitScale)
-                                    .onChange(of: model.seconds, initial: true) { _, _ in
+                                    .opacity(opacity)
+                                    .task(id: model.seconds) {
                                         digitScale = 1.2
-                                        withAnimation(reduceMotion ? nil : .easeOut(duration: 1)) {
+                                        opacity = 1
+                                        try? await Task.sleep(for: .milliseconds(16))
+                                        guard !Task.isCancelled else { return }
+                                        withAnimation(.easeOut(duration: 0.984)) {
                                             digitScale = 1
+                                            opacity = 0
                                         }
                                     }
                             }
                         }
                         .position(x: rect.center.x * proxy.size.width, y: rect.center.y * proxy.size.height)
                         .allowsHitTesting(false)
-                    if model.selection == nil {
-                        Text(GuideTexts.manualSizing)
-                            .foregroundStyle(CameraTokens.accent)
-                            .padding(8).background(.black.opacity(0.7), in: Capsule())
-                            .frame(maxWidth: .infinity)
-                            .allowsHitTesting(false)
-                    }
+
                 } else if let tap {
                     RoundedRectangle(cornerRadius: 6)
                         .stroke(CameraTokens.accent, lineWidth: 2)
@@ -185,7 +187,7 @@
                             .aspectRatio(3.0 / 4, contentMode: .fit)
                         Text(hint)
                             .font(.system(size: hintSize)).foregroundStyle(
-                                model.guide.viewState.hintColor
+                                model.isSizing ? CameraTokens.accent : model.guide.viewState.hintColor
                             )
                             .multilineTextAlignment(.center).fixedSize(
                                 horizontal: false, vertical: true
@@ -255,6 +257,7 @@
         }
 
         private var hint: String {
+            if model.isSizing { return GuideTexts.manualSizing }
             if model.selection != nil { return "" }
             if model.status == .running {
                 return model.guide.viewState.germanHint

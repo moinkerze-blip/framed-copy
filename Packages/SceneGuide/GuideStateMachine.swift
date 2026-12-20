@@ -24,6 +24,7 @@ public enum GuidePhase: Sendable, Equatable {
 
 public enum GuideEvent: Sendable, Equatable {
     case scanTapped
+    case manualTarget(NormRect, desiredZoom: Double)
     case cancelTapped
     case analysisFinished(generation: Int, SceneSuggestion)
     case analysisFailed(generation: Int)
@@ -75,6 +76,20 @@ public struct GuideStateMachine: Sendable, Equatable {
     @discardableResult
     public mutating func send(_ event: GuideEvent) -> [GuideEffect] {
         switch event {
+        case .manualTarget(let rect, let desiredZoom):
+            guard case .idle = phase, desiredZoom.isFinite, desiredZoom > 0,
+                  rect.width > 0, rect.height > 0, rect.minX >= 0, rect.minY >= 0,
+                  rect.maxX <= 1, rect.maxY <= 1 else { return [] }
+            lastGeneration += 1
+            manualZoom = zoom
+            phase = .guiding(SceneTarget(
+                generation: lastGeneration, subject: "motiv im fokus", rect: rect,
+                desiredZoom: desiredZoom, lightHintKey: "guide.light.neutral", recommendedLookID: nil
+            ))
+            var effects: [GuideEffect] = [.startTracking(generation: lastGeneration, rect: rect)]
+            effects += evaluateReadiness()
+            return effects
+
         case .scanTapped:
             return startScan()
 
