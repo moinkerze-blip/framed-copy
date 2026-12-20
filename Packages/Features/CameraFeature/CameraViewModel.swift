@@ -295,10 +295,35 @@ final class CameraViewModel {
                 level = nil
                 guide.send(.motion(rollDegrees: 0))
             }
+            #if targetEnvironment(simulator)
+            // Keep pixels and fixture coordinates together for the guidance screenshot.
+            // The stream clock must still advance for the normal scan delay.
+            let holdDemo = isDemo && !usesVision &&
+                ProcessInfo.processInfo.arguments.contains("--hold-guidance-frame")
+            var heldPosition: Double?
+            #endif
             for await frame in stream {
                 if Task.isCancelled { break }
+                #if targetEnvironment(simulator)
+                if holdDemo {
+                    if let heldPosition {
+                        timestamp = frame.timestamp
+                        advanceDemo(at: heldPosition)
+                        continue
+                    }
+                    guard let position = frame.playbackTime,
+                          let rect = DemoScene.rect(at: position),
+                          (0.68...0.82).contains(rect.center.x) else { continue }
+                }
+                #endif
                 let rendered = await renderer.render(frame)
                 guard !Task.isCancelled else { break }
+                #if targetEnvironment(simulator)
+                if holdDemo {
+                    guard rendered != nil else { continue }
+                    heldPosition = frame.playbackTime
+                }
+                #endif
                 image = rendered
                 status = .running
                 timestamp = frame.timestamp
