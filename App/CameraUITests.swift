@@ -122,6 +122,31 @@ final class CameraUITests: XCTestCase {
     }
 
     @MainActor
+    func testBackgroundCancelsPendingSelfTimerButKeepsSetting() {
+        let app = launchDemo()
+        let timer = app.buttons["camera.timer"]
+        let shutter = app.buttons["camera.shutter"]
+        let countdown = app.descendants(matching: .any)["camera.timer.countdown"]
+        let preview = app.descendants(matching: .any)["photo.preview"]
+        XCTAssertTrue(timer.waitForExistence(timeout: 10))
+        timer.tap()
+        XCTAssertEqual(timer.value as? String, "3 s")
+        shutter.tap()
+        guard countdown.waitForExistence(timeout: 2) else {
+            return XCTFail("Countdown wurde nicht gestartet")
+        }
+        backgroundAndResume(app)
+        XCTAssertTrue(shutter.waitForExistence(timeout: 15))
+        XCTAssertFalse(countdown.exists)
+        XCTAssertEqual(shutter.label, "Foto aufnehmen")
+        XCTAssertTrue(timer.isEnabled)
+        XCTAssertEqual(timer.value as? String, "3 s")
+        // A suspended countdown must not fire after the preview resumes.
+        XCTAssertFalse(preview.waitForExistence(timeout: 4))
+        XCTAssertTrue(shutter.isEnabled)
+    }
+
+    @MainActor
     func testSelfTimerCountsDownCancelsAndTakesPhoto() {
         let app = launchDemo()
         let timer = app.buttons["camera.timer"]
