@@ -50,9 +50,7 @@ final class CameraUITests: XCTestCase {
                     evaluatedWith: hint)
         waitForExpectations(timeout: 20)
         XCTAssertTrue(app.buttons["camera.shutter"].isEnabled)
-        XCUIDevice.shared.press(.home)
-        XCTAssertTrue(app.wait(for: .runningBackground, timeout: 5) || app.state == .runningBackgroundSuspended)
-        app.activate()
+        backgroundAndResume(app)
         XCTAssertTrue(scan.waitForExistence(timeout: 10))
         XCTAssertEqual(hint.label, "Tippe ✦, um eine Szene zu scannen")
     }
@@ -65,6 +63,7 @@ final class CameraUITests: XCTestCase {
         let ready = app.staticTexts["guide.ready"]
         XCTAssertTrue(scanUntilReady(scan: scan, ready: ready))
         XCTAssertTrue(ready.label.hasSuffix(" · Bereit"))
+        XCTAssertEqual(scan.label, "Szene scannen")
         // Scanning may finish before XCTest can observe the hidden level.
         // Check the stable states on either side of tracking loss instead.
         let level = app.descendants(matching: .any)["camera.level"]
@@ -77,6 +76,7 @@ final class CameraUITests: XCTestCase {
         // Allow one more loop, still requiring the actual lost-subject message.
         waitForExpectations(timeout: 26)
         XCTAssertFalse(ready.exists)
+        XCTAssertEqual(scan.label, "Szene scannen")
         XCTAssertFalse(level.exists, "Nach Motivverlust muss die Wasserwaage ausgeblendet sein.")
         snapshot(app, name: "Sucher – Motiv verloren")
         XCTAssertTrue(scanUntilReady(scan: scan, ready: ready))

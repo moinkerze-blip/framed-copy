@@ -215,6 +215,8 @@
                                 }
                             }
                         Text(hint)
+                            .contentTransition(.opacity)
+                            .animation(.easeInOut(duration: 0.2), value: hint)
                             .font(.system(size: hintSize)).foregroundStyle(
                                 model.isSizing ? CameraTokens.accent : model.guide.viewState.hintColor
                             )
@@ -270,14 +272,19 @@
                                                 ScanMark().stroke(
                                                     CameraTokens.accent, lineWidth: 2
                                                 ).padding(14)
+                                                .transition(.opacity)
                                             } else {
                                                 Image(
                                                     systemName: (model.selection != nil || model.guide.viewState.button == .cancel) ? "xmark" : "arrow.clockwise"
                                                 )
                                                 .font(.system(size: 20, weight: .medium))
                                                 .foregroundStyle(CameraTokens.accent)
+                                                .transition(.opacity)
                                             }
-                                        }.frame(
+                                        }
+                                        .animation(.easeInOut(duration: 0.2), value: model.guide.viewState.button)
+                                        .animation(.easeInOut(duration: 0.2), value: model.selection != nil)
+                                        .frame(
                                             width: CameraTokens.scanDiameter,
                                             height: CameraTokens.scanDiameter)
                                     }
