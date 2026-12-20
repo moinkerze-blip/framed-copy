@@ -106,7 +106,7 @@ Den Schlüssel liefert `GuideViewState.textKey`. Die Richtung zeigt vom Sucher z
 | `camera.timer.off` | „Aus“ | VoiceOver-Wert, Timer aus |
 | `camera.timer.on` | „3 s“ | neben dem Uhr-Symbol und als VoiceOver-Wert, Timer an |
 | `camera.timer.cancel` | „Selbstauslöser abbrechen“ | VoiceOver-Name des Auslösers während des Countdowns |
-| `camera.lastPhoto` | „Letztes Foto öffnen“ | VoiceOver-Name der Miniatur unten links |
+| `camera.lastPhoto` | „Letztes Foto öffnen“ | VoiceOver-Name der Miniatur unten links; VoiceOver-Wert ist der Name des gespeicherten Looks, z. B. „Sommer“ |
 | `camera.discarding` | „Wird verworfen…“ | Knopf während des Verwerfens |
 | `camera.discardFailed` | „Die Aufnahme konnte nicht verworfen werden. Bitte versuche es erneut.“ | Fehler beim Verwerfen |
 | `camera.savePhoto` | „Speichern“ | Save-Knopf in der Vorschau |
