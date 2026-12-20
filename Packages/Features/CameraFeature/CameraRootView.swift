@@ -354,7 +354,7 @@
                         LevelIndicator(roll: level.rollDegrees, aligned: level.isLevel)
                             .allowsHitTesting(false)
                     }
-                    GuideOverlay(state: model.guide.viewState)
+                    GuideOverlay(state: model.guide.viewState, levelAligned: model.level?.isLevel)
                     Color.black.opacity(model.shutterDimmed ? 0.7 : 0)
                         .animation(
                             reduceMotion ? nil : .easeInOut(duration: 0.15),

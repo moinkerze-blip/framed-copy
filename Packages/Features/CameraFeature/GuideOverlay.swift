@@ -6,6 +6,7 @@ import SwiftUI
 
 struct GuideOverlay: View {
     let state: GuideViewState
+    let levelAligned: Bool?
     @ScaledMetric(relativeTo: .caption) private var labelSize = 13.0
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     var body: some View {
@@ -48,7 +49,10 @@ struct GuideOverlay: View {
                     path.move(to: CGPoint(x: x-8, y: y)); path.addLine(to: CGPoint(x: x+8, y: y))
                     path.move(to: CGPoint(x: x, y: y-8)); path.addLine(to: CGPoint(x: x, y: y+8))
                 }
-                .stroke(state.showsReadyPill ? CameraTokens.success : CameraTokens.accent, lineWidth: 2)
+                .stroke(
+                    state.crosshairAligned(level: levelAligned) ? CameraTokens.success : CameraTokens.accent,
+                    lineWidth: 2
+                )
             }
             .animation(reduceMotion ? nil : .spring(response: 0.25, dampingFraction: 1), value: state.frameRect)
             .animation(reduceMotion ? nil : .easeInOut(duration: 0.25), value: state.showsReadyPill)
