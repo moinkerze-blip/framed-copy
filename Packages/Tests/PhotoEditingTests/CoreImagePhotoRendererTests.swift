@@ -7,16 +7,19 @@ import XCTest
 @testable import PhotoEditing
 
 final class CoreImagePhotoRendererTests: XCTestCase, @unchecked Sendable {
-    private func fixture(space: CGColorSpace = CGColorSpaceCreateDeviceRGB()) throws -> Capture {
+    private func fixture(space: CGColorSpace = CGColorSpaceCreateDeviceRGB(), orientation: Int = 6) throws -> Capture {
         let url = FileManager.default.temporaryDirectory
             .appendingPathComponent(UUID().uuidString).appendingPathExtension("jpg")
-        let image = CIImage(color: CIColor(red: 1, green: 0.2, blue: 0.1))
+        // Core Image uses a bottom-left origin. Mark the top-left quadrant blue.
+        let image = CIImage(color: CIColor(red: 0, green: 0, blue: 1))
+            .cropped(to: CGRect(x: 0, y: 120, width: 160, height: 120))
+            .composited(over: CIImage(color: CIColor(red: 1, green: 0.2, blue: 0.1)))
         let rgb = try XCTUnwrap(CIContext().createCGImage(image,
             from: CGRect(x: 0, y: 0, width: 320, height: 240), format: .RGBA8, colorSpace: space))
         let dest = try XCTUnwrap(CGImageDestinationCreateWithURL(url as CFURL,
             UTType.jpeg.identifier as CFString, 1, nil))
         let props: [String: Any] = [
-            kCGImagePropertyOrientation as String: 6,
+            kCGImagePropertyOrientation as String: orientation,
             kCGImagePropertyExifDictionary as String: [
                 kCGImagePropertyExifFNumber as String: 2.8
             ]
@@ -60,6 +63,39 @@ final class CoreImagePhotoRendererTests: XCTestCase, @unchecked Sendable {
         let exif = try XCTUnwrap(properties[kCGImagePropertyExifDictionary as String] as? [String: Any])
         let aperture = try XCTUnwrap(exif[kCGImagePropertyExifFNumber as String] as? NSNumber)
         XCTAssertEqual(aperture.doubleValue, 2.8, accuracy: 0.01)
+    }
+
+    func testPreviewAndExportPlaceMarkerForEveryExifOrientation() async throws {
+        // Quadrants in reading order: top-left, top-right, bottom-left, bottom-right.
+        let expected = [0, 1, 3, 2, 0, 1, 3, 2]
+        let renderer = CoreImagePhotoRenderer()
+        let state = EditState(frame: .original)
+        let context = CIContext()
+        for orientation in 1...8 {
+            let capture = try fixture(orientation: orientation)
+            defer { try? FileManager.default.removeItem(at: capture.originalURL) }
+            let preview = try await renderer.render(capture, state: state, size: .maxPixelLength(80))
+            let data = try await renderer.export(capture, state: state)
+            let source = try XCTUnwrap(CGImageSourceCreateWithData(data as CFData, nil))
+            let output = try XCTUnwrap(CGImageSourceCreateImageAtIndex(source, 0, nil))
+            for raster in [preview.cgImage, output] {
+                XCTAssertEqual(raster.height > raster.width, orientation >= 5)
+                let image = CIImage(cgImage: raster)
+                for corner in 0..<4 {
+                    let x = raster.width * (corner.isMultiple(of: 2) ? 1 : 3) / 4
+                    let y = raster.height * (corner < 2 ? 3 : 1) / 4
+                    var rgba = [UInt8](repeating: 0, count: 4)
+                    rgba.withUnsafeMutableBytes { bytes in
+                        context.render(image, toBitmap: bytes.baseAddress!, rowBytes: 4,
+                                       bounds: CGRect(x: x, y: y, width: 1, height: 1),
+                                       format: .RGBA8, colorSpace: CGColorSpaceCreateDeviceRGB())
+                    }
+                    // Compare dominant channels to tolerate lossy JPEG/HEIC encoding.
+                    XCTAssertEqual(rgba[2] > rgba[0], corner == expected[orientation - 1],
+                                   "EXIF \(orientation), corner \(corner), width \(raster.width)")
+                }
+            }
+        }
     }
 
     func testSubjectAreaFollowsAllExifOrientations() {
