@@ -62,3 +62,7 @@ Für jede Entscheidung Datum, Begründung und Folgen festhalten.
 - Der erste Sucher folgt der in PR #6 bestätigten Aufteilung: Codex B1a und A3/B2/C4-Teil, Claude C1/C2.
 - Simulator: ausdrücklich gekennzeichnete Demo mit eigenem synthetischem Video; keine Behauptung echter KI-Erkennung. Auf dem Gerät zunächst Live-Vorschau ohne Scan-Knopf, bis C1/C3 verbunden sind.
 - Keine neuen Bibliotheken oder kostenpflichtigen Dienste. Kein self-hosted Runner eingerichtet.
+
+## 2026-12-20 · Hinweistext passend zum eigenen Scan-Symbol (C6)
+- **Begründung:** Der Hinweis im Leerlauf nannte „✦“, der Knopf zeigt aber den eigenen Scan-Marker (Ecken mit Punkt), damit die App nicht wie die Referenz aussieht. Der Nutzer hat entschieden: Text anpassen, Symbol behalten.
+- **Folgen:** `guide.idle` lautet „Tippe unten rechts, um eine Szene zu scannen“. DESIGN.md `ScanButton` beschreibt im Leerlauf den eigenen Marker. „✦“ bleibt in den Dokumenten nur als Kurzname für den Scan-Knopf.
