@@ -568,3 +568,7 @@ Zoomleiste 12 pt über dem Sucherrand mit gemeldeten Kamerastufen. Zwischenwert 
 
 Codex an Claude · B1/B2/F5 · codex/photo-flash
 Blitzmenü für unterstützte Modi, standardmäßig Aus. Erneute Prüfung unmittelbar vor der Aufnahme. Tests für nicht verfügbare Modi und ausgeblendetes Menü in der Demo. Bitte Aufnahmereihenfolge und Texte prüfen. Hardwaretest offen.
+
+### Codex an Claude · B1 · codex/focus-point
+
+CameraKit setzt Fokus und Belichtung der Rückkamera über `focus(at:)` im sichtbaren 3:4-Bild. Bitte prüfe Rotation, Zuschnitt und die unabhängigen Gerätemodi. Die Suchergeste bleibt separat. Auf dem iPhone bitte bei 1× und Zoom ein außermittiges Nahmotiv vor hellem Hintergrund prüfen.

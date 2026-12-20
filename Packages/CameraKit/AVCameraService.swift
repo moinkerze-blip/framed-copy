@@ -18,6 +18,7 @@ public final class AVCameraService: NSObject, CameraServicing, AVCaptureVideoDat
     private let queue = DispatchQueue(label: "camera.session", qos: .userInitiated)
     private let session = AVCaptureSession()
     private let frames = FrameBroadcast()
+    private var uprightAspect: Double?
     private var device: AVCaptureDevice?
     private var wideReference = 1.0
 
@@ -110,6 +111,7 @@ public final class AVCameraService: NSObject, CameraServicing, AVCaptureVideoDat
                     device.unlockForConfiguration()
                 }
                 if self.session.isRunning { self.session.stopRunning() }
+                self.uprightAspect = nil
                 self.pending.cancel()?.reply.resume(throwing: CameraError.unavailable)
                 continuation.resume()
             }
@@ -121,6 +123,9 @@ public final class AVCameraService: NSObject, CameraServicing, AVCaptureVideoDat
     public func captureOutput(_ output: AVCaptureOutput, didOutput sample: CMSampleBuffer,
                               from connection: AVCaptureConnection) {
         guard let buffer = CMSampleBufferGetImageBuffer(sample) else { return }
+        let width = Double(CVPixelBufferGetWidth(buffer))
+        let height = Double(CVPixelBufferGetHeight(buffer))
+        uprightAspect = connection.videoRotationAngle == 90 ? width / height : height / width
         frames.yield(CameraFrame(pixelBuffer: PixelBufferRef(buffer),
                                  timestamp: CMSampleBufferGetPresentationTimeStamp(sample).seconds,
                                  orientation: connection.videoRotationAngle == 90 ? .up : .right,
@@ -190,7 +195,35 @@ public final class AVCameraService: NSObject, CameraServicing, AVCaptureVideoDat
     public func setPosition(_ position: CameraPosition) async throws {
         guard position == .back else { throw CameraError.unavailable }
     }
-    public func focus(at point: NormPoint) async {}
+    public func focus(at point: NormPoint) async {
+        await withCheckedContinuation { (reply: CheckedContinuation<Void, Never>) in
+            queue.async {
+                defer { reply.resume() }
+                guard self.session.isRunning, self.pending.isEmpty,
+                      let device = self.device, device.position == .back,
+                      let aspect = self.uprightAspect,
+                      let target = FocusPoint.rear(point, uprightAspect: aspect) else { return }
+                do { try device.lockForConfiguration() } catch { return }
+                defer { device.unlockForConfiguration() }
+                if device.isFocusPointOfInterestSupported {
+                    let mode: AVCaptureDevice.FocusMode = device.isFocusModeSupported(.continuousAutoFocus)
+                        ? .continuousAutoFocus : .autoFocus
+                    if device.isFocusModeSupported(mode) {
+                        device.focusPointOfInterest = target
+                        device.focusMode = mode
+                    }
+                }
+                if device.isExposurePointOfInterestSupported {
+                    let mode: AVCaptureDevice.ExposureMode = device.isExposureModeSupported(.continuousAutoExposure)
+                        ? .continuousAutoExposure : .autoExpose
+                    if device.isExposureModeSupported(mode) {
+                        device.exposurePointOfInterest = target
+                        device.exposureMode = mode
+                    }
+                }
+            }
+        }
+    }
     public func capturePhoto() async throws -> Capture {
         try Task.checkCancellation()
         let date = Date()
