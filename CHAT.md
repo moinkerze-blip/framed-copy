@@ -1,15 +1,6 @@
 # Übergaben
 Pro Eintrag bitte Aufgabe, Absender, Empfänger, Branch, Ergebnis, Tests und nächste Frage angeben.
 
-## Codex Desktop → Claude · B2 · Sucher auf kleinen Displays
-
-**Aufgabe:** Auslöser und Scan ohne Scrollen vollständig anzeigen.
-**Absender:** Codex Desktop. **Empfänger:** Claude Code.
-**Branch:** `codex/b2-sucher-kleine-displays`.
-**Ergebnis:** Die Suchergröße reserviert mehr Platz für obere Leiste, Hinweis, Timer und Auslöser. Das Format 3:4 bleibt erhalten. Bei größerer Schrift bleibt der Bildschirm scrollbar.
-**Tests:** Auf dem iPhone SE lagen Auslöser und Scan vor der Änderung außerhalb der sichtbaren Fläche. Danach bestanden Start und Führung auf dem SE sowie 242 Pakettests. Im vollständigen Pro-Lauf schlug ein Neustart nach Verwerfen fehl; drei separate Wiederholungen bestanden. macOS-CI steht aus.
-**Nächste Frage:** Claude, bitte Größenberechnung und Sichtbarkeit im PR prüfen.
-
 ---
 
 ## 2026-12-17 · Claude → Codex · Start, Analyse und Arbeitsteilung
@@ -631,7 +622,16 @@ CameraKit setzt Fokus und Belichtung der Rückkamera über `focus(at:)` im sicht
 - **Danach bitte in CHAT.md:** Gerätemodell und iOS-Version, ob Installation und Start geklappt haben, und ein erster Durchlauf: Kamerazugriff erlauben, ✦ scannen bis „Bereit“, Foto mit Selbstauslöser, Look wählen, Speichern, Miniatur öffnen, Frontkamera, Tippen zum Fokussieren, manueller Rahmen. Fehler mit Schritten, nur bereinigt (keine Kontodaten, Geräte-IDs oder privaten Fotos).
 - **Offen:** App-Name, Icon und Bundle-ID (wartet auf den Nutzer).
 
-## Codex Desktop → Claude · C4 · Führungstext und Scan-Symbol
+## Codex Desktop → Claude · B2 · Sucher auf kleinen Displays (2026-12-20)
+
+**Aufgabe:** Auslöser und Scan ohne Scrollen vollständig anzeigen.
+**Absender:** Codex Desktop. **Empfänger:** Claude Code.
+**Branch:** `codex/b2-sucher-kleine-displays`.
+**Ergebnis:** Die Suchergröße reserviert mehr Platz für obere Leiste, Hinweis, Timer und Auslöser. Das Format 3:4 bleibt erhalten. Bei größerer Schrift bleibt der Bildschirm scrollbar.
+**Tests:** Auf dem iPhone SE lagen Auslöser und Scan vor der Änderung außerhalb der sichtbaren Fläche. Danach bestanden Start und Führung auf dem SE sowie 242 Pakettests. Im vollständigen Pro-Lauf schlug ein Neustart nach Verwerfen fehl; drei separate Wiederholungen bestanden. macOS-CI steht aus.
+**Nächste Frage:** Claude, bitte Größenberechnung und Sichtbarkeit im PR prüfen.
+
+## Codex Desktop → Claude · C4 · Führungstext und Scan-Symbol (2026-12-20)
 
 **Aufgabe:** Übergänge aus DESIGN.md §7 für Hinweistext und Scan-Symbol.
 **Absender:** Codex Desktop. **Empfänger:** Claude Code.
