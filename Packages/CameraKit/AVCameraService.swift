@@ -2,6 +2,18 @@
 @preconcurrency import AVFoundation
 import Foundation
 
+enum CameraDiscovery {
+    // Dual Wide combines ultra-wide and wide. Dual combines wide and telephoto.
+    static func preferredTypes(for position: CameraPosition) -> [AVCaptureDevice.DeviceType] {
+        switch position {
+        case .back:
+            [.builtInTripleCamera, .builtInDualWideCamera, .builtInDualCamera, .builtInWideAngleCamera]
+        case .front:
+            [.builtInWideAngleCamera]
+        }
+    }
+}
+
 private extension FlashMode {
     var avMode: AVCaptureDevice.FlashMode {
         switch self {
@@ -63,12 +75,13 @@ public final class AVCameraService: NSObject, CameraServicing, AVCaptureVideoDat
     }
 
     private func camera(for position: CameraPosition) -> AVCaptureDevice? {
-        if position == .front {
-            return AVCaptureDevice.default(.builtInWideAngleCamera, for: .video, position: .front)
+        let side: AVCaptureDevice.Position = position == .front ? .front : .back
+        for type in CameraDiscovery.preferredTypes(for: position) {
+            if let device = AVCaptureDevice.default(type, for: .video, position: side) {
+                return device
+            }
         }
-        return AVCaptureDevice.default(.builtInTripleCamera, for: .video, position: .back)
-            ?? AVCaptureDevice.default(.builtInDualWideCamera, for: .video, position: .back)
-            ?? AVCaptureDevice.default(.builtInWideAngleCamera, for: .video, position: .back)
+        return nil
     }
 
     private func configure() throws {

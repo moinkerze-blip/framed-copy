@@ -2,6 +2,13 @@ import XCTest
 @testable import CameraKit
 
 final class CameraZoomScaleTests: XCTestCase {
+    func testDualCameraRetainsWideAndTwoTimesTelephoto() {
+        let scale = CameraZoomScale(minimum: 1, maximum: 10, switches: [2], ultraWide: false)
+        XCTAssertEqual(scale.steps, [1, 2])
+        XCTAssertEqual(scale.target(2), 2)
+        XCTAssertEqual(scale.range, 1...10)
+    }
+
     func testTripleCameraUsesWideAsReference() {
         let scale = CameraZoomScale(minimum: 1, maximum: 12, switches: [2, 6], ultraWide: true)
         XCTAssertEqual(scale.steps, [0.5, 1, 3])
