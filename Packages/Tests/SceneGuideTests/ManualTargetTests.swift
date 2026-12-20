@@ -8,7 +8,8 @@ final class ManualTargetTests: XCTestCase {
         let rect = NormRect(x: 0, y: 0, width: 0.5, height: 0.5)
         let event = GuideEvent.manualTarget(rect, desiredZoom: 2)
         XCTAssertEqual(machine.send(event), [.startTracking(generation: 1, rect: rect)])
-        guard case .guiding = machine.phase else { return XCTFail("Expected guiding") }
+        guard case .guiding(let target) = machine.phase else { return XCTFail("Expected guiding") }
+        XCTAssertEqual(target.subject, "motiv im fokus")
         XCTAssertTrue(machine.send(event).isEmpty)
     }
 

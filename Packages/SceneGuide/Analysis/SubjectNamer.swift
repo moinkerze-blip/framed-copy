@@ -52,6 +52,9 @@ public struct SubjectNamer: Sendable {
     /// Hauptwort, wenn kein Etikett passt.
     public static let fallbackNoun = "motiv"
 
+    /// Motivname für einen von Hand aufgezogenen Rahmen (ohne Analyse), z. B. „motiv im fokus“.
+    public static var manualTarget: String { "\(fallbackNoun) \(suffix(for: .neutral))" }
+
     /// Etiketten unter dieser Sicherheit werden ignoriert.
     public var minimumConfidence: Double
     /// Faktor für allgemeine Etiketten beim Vergleich mit spezifischen.

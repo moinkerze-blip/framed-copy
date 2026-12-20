@@ -83,7 +83,7 @@ public struct GuideStateMachine: Sendable, Equatable {
             lastGeneration += 1
             manualZoom = zoom
             phase = .guiding(SceneTarget(
-                generation: lastGeneration, subject: "motiv im fokus", rect: rect,
+                generation: lastGeneration, subject: SubjectNamer.manualTarget, rect: rect,
                 desiredZoom: desiredZoom, lightHintKey: "guide.light.neutral", recommendedLookID: nil
             ))
             var effects: [GuideEffect] = [.startTracking(generation: lastGeneration, rect: rect)]
