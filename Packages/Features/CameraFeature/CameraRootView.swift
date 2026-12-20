@@ -6,6 +6,35 @@
     import SwiftUI
     import UIKit
 
+    private struct FocusLayer: View {
+        let model: CameraViewModel
+        @State private var tap: (id: UUID, location: CGPoint)?
+
+        var body: some View {
+            GeometryReader { proxy in
+                Color.clear
+                    .contentShape(Rectangle())
+                    .onTapGesture { location in
+                        guard let point = ViewfinderTap.normalized(location, in: proxy.size) else { return }
+                        tap = (UUID(), location)
+                        Task { await model.focus(at: point) }
+                    }
+                if let tap {
+                    RoundedRectangle(cornerRadius: 6)
+                        .stroke(CameraTokens.accent, lineWidth: 2)
+                        .frame(width: 60, height: 60)
+                        .position(tap.location)
+                        .allowsHitTesting(false)
+                        .task(id: tap.id) {
+                            try? await Task.sleep(for: .milliseconds(850))
+                            if !Task.isCancelled, self.tap?.id == tap.id { self.tap = nil }
+                        }
+                }
+            }
+            .accessibilityHidden(true)
+        }
+    }
+
     private struct LevelIndicator: View {
         let roll: Double
         let aligned: Bool
@@ -271,6 +300,9 @@
                 }
             }
             .clipped()
+            .overlay {
+                if model.canFocus { FocusLayer(model: model).clipped() }
+            }
             .overlay(alignment: .bottom) {
                 if model.status == .running, !model.zoomSteps.isEmpty {
                     zoomBar.padding(.bottom, 12)

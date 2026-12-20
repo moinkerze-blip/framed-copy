@@ -80,6 +80,7 @@ System-Schrift (SF Pro) [S]. Dynamic Type unterstützen, aber Layout bei „Gro�
 | `TargetFrame` | sichtbar, bewegt, Treffer (ausblenden) |
 | `GuideLine` | gestrichelt, `accent`, 2 pt, Strichlänge 6/4 |
 | `LevelIndicator` | schief (gelb), gerade (grün), mit Fadenkreuz |
+| `FocusMarker` | Quadrat 60 × 60 pt, Radius 6, Kontur `accent` 2 pt, am Tippunkt; nur bei laufender Rückkamera, nicht in Demo, Aufnahme oder Fotovorschau |
 | `SubjectPill` | „Motiv“, „Motiv · Bereit“ |
 | `SegmentedTabs` | 4 Tabs, aktiver Tab, Punkt-Badge |
 | `LookTile` | laden (Ladekreis), normal, ausgewählt (+ Regler-Symbol) |
@@ -99,6 +100,7 @@ System-Schrift (SF Pro) [S]. Dynamic Type unterstützen, aber Layout bei „Gro�
 | Kamera → Editor | Foto skaliert vom Sucher in den Rahmen, Steuerelemente blenden ein | 0,45 s, Feder |
 | Look wechseln | Kachel scrollt zur Mitte, Vorschau überblendet | 0,2 s |
 | Countdown | Zahl skaliert 1,2 → 1,0 und blendet aus | je 1 s |
+| Tippen auf Sucher | `FocusMarker` erscheint ohne Animation, neuer Tipp ersetzt ihn | sichtbar 0,85 s |
 
 Alle Animationen ruhig, ohne Überschwingen. „Bewegung reduzieren“ in iOS beachten (dann nur Überblendungen).
 
