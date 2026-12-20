@@ -159,7 +159,7 @@
                 }
             }
             .preferredColorScheme(.dark)
-            .task(id: "\(scenePhase == .active)-\(retry)-\(model.photo.capture == nil)") {
+            .task(id: "\(scenePhase == .active)-\(model.position.rawValue)-\(retry)-\(model.photo.capture == nil)") {
                 if scenePhase == .active, model.photo.capture == nil { await model.run() }
             }
             .onChange(of: scenePhase) { _, value in
@@ -313,6 +313,24 @@
                     .accessibilityIdentifier("camera.zoom.\(step.id)")
                     .accessibilityAddTraits(step.selected ? .isSelected : [])
                 }
+                if !model.isDemo {
+                    if !model.zoomSteps.isEmpty {
+                        Rectangle().fill(CameraTokens.secondary).frame(width: 1, height: 20)
+                    }
+                    Button(action: model.switchCamera) {
+                        Image(systemName: "camera.rotate")
+                            .font(.system(size: 16, weight: .semibold))
+                            .foregroundStyle(CameraTokens.textPrimary)
+                            .frame(width: 34, height: 34)
+                            .background(CameraTokens.surfaceRaised, in: Circle())
+                            .frame(width: 44, height: 44)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(GuideTexts.text(for: .switchCamera))
+                    .accessibilityIdentifier("camera.switch")
+                    .disabled(!model.canSwitchCamera)
+                }
             }
             .background(CameraTokens.surface.opacity(0.7), in: Capsule())
         }
@@ -350,7 +368,7 @@
                 case .failed:
                     VStack(spacing: 14) {
                         Text(GuideTexts.text(for: .failed))
-                        Button(GuideTexts.text(for: .retry)) { retry += 1 }.tint(CameraTokens.accent)
+                        Button(GuideTexts.text(for: .retry)) { model.prepareRetry(); retry += 1 }.tint(CameraTokens.accent)
                     }.padding().multilineTextAlignment(.center)
                 case .running: EmptyView()
                 }
@@ -360,7 +378,8 @@
                 if model.canFocus { FocusLayer(model: model).clipped().onDisappear { model.clearSelection() } }
             }
             .overlay(alignment: .bottom) {
-                if model.status == .running, !model.zoomSteps.isEmpty {
+                if model.status == .running,
+                   CameraSwitch.showsBar(demo: model.isDemo, hasZoom: !model.zoomSteps.isEmpty) {
                     zoomBar.padding(.bottom, 12)
                 }
             }
