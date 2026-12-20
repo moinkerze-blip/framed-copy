@@ -3,7 +3,7 @@
 Entscheidung: DECISIONS.md 2026-12-20 „Installation zum Testen“. Kein Apple-Entwicklerkonto, nur eine normale Apple-ID.
 
 ## Voraussetzungen
-- Mac mit Xcode (aktuelle Version) und diesem Repository.
+- Mac mit Xcode, das Swift 6 enthält und die auf dem iPhone installierte iOS-Version unterstützt (sonst meldet Xcode das iPhone als nicht unterstützt), und diesem Repository.
 - iPhone mit iOS 17 oder neuer (iPhone XS/XR und neuer).
 - Lightning- bzw. USB-C-Kabel.
 
@@ -26,7 +26,7 @@ Entscheidung: DECISIONS.md 2026-12-20 „Installation zum Testen“. Kein Apple-
 
 ## Grenzen der kostenlosen Variante
 - Die App läuft **7 Tage** ab dem Aufspielen. Danach startet sie nicht mehr und muss per Kabel neu aufgespielt werden (Schritte 1 und 3 genügen).
-- Für den Skiurlaub ab 25.12.: am **23. oder 24.12.** aufspielen.
+- Für einen geplanten Testzeitraum so kurz wie möglich vorher aufspielen; die 7 Tage zählen ab dem Aufspielen.
 - Pro Apple-ID höchstens 3 selbst aufgespielte Apps je Gerät.
 - Fotos bleiben beim erneuten Aufspielen in der Fotos-App erhalten.
 
@@ -34,4 +34,4 @@ Entscheidung: DECISIONS.md 2026-12-20 „Installation zum Testen“. Kein Apple-
 - „Failed to register bundle identifier“: Bundle Identifier ist schon vergeben → anderen Namen eintragen.
 - „Device is busy“ / „Preparing device“: warten, bis Xcode die Gerätedaten geladen hat (beim ersten Mal einige Minuten).
 - iPhone wird nicht angezeigt: Kabel prüfen, iPhone entsperren, Vertrauen bestätigen.
-- Fehlermeldung bitte mit Bildschirmfoto in CHAT.md oder an Codex/Claude geben.
+- Fehlermeldungen bitte nur bereinigt weitergeben (CHAT.md ist öffentlich): Text der Meldung und Schritte, aber keine Apple-ID, keine Team- oder Geräte-IDs, keine Seriennummern und keine privaten Fotos. Bildschirmfotos vorher entsprechend zuschneiden.
