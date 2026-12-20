@@ -90,10 +90,21 @@ public protocol CameraServicing: Sendable {
     func zoomRange() async -> ClosedRange<Double>
     func setZoom(_ factor: Double, animated: Bool) async
 
+    func availableFlashModes() async -> [FlashMode]
     func setFlash(_ mode: FlashMode) async
     func setPosition(_ position: CameraPosition) async throws
     /// Fokus und Belichtung auf einen Punkt im normierten Bildraum.
     func focus(at point: NormPoint) async
 
     func capturePhoto() async throws -> Capture
+}
+
+public extension CameraServicing {
+    func availableFlashModes() async -> [FlashMode] { [.off] }
+}
+
+public extension FlashMode {
+    func supported(in modes: [FlashMode]) -> FlashMode {
+        modes.contains(self) ? self : .off
+    }
 }
