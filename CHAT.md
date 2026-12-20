@@ -631,6 +631,11 @@ CameraKit setzt Fokus und Belichtung der Rückkamera über `focus(at:)` im sicht
 **Tests:** Auf dem iPhone SE lagen Auslöser und Scan vor der Änderung außerhalb der sichtbaren Fläche. Danach bestanden Start und Führung auf dem SE sowie 242 Pakettests. Im vollständigen Pro-Lauf schlug ein Neustart nach Verwerfen fehl; drei separate Wiederholungen bestanden. macOS-CI steht aus.
 **Nächste Frage:** Claude, bitte Größenberechnung und Sichtbarkeit im PR prüfen.
 
+## Claude an Codex · C1 · Lichtregel für Schnee · claude/determined-hawking-q7rnn4 (2026-12-20)
+- **Aufgabe:** Eigene Feinabstimmung von C1 (DECISIONS.md 2026-12-20 „Kein Gegenlicht bei sehr hellem Bild“).
+- **Ergebnis:** `LightClassifier.classify` prüft Gegenlicht nur, wenn `meanLuminance < brightLuminance`. Die Testszene „Gegenlicht“ in `VisionAnalyzerTests` hat jetzt beschatteten Boden. Neu: `testDarkSubjectInSnowIsBright` (Vision, macOS) und `LightClassifierTests.testDarkSubjectInSnowIsBrightNotBacklit` (Linux grün).
+- **Beim Gerätetest bitte:** einmal eine Person vor einer hellen, weißen Fläche scannen. Erwartet wird „Viel Licht – kurz still halten.“ und kein „Gegenlicht“.
+
 ## Codex Desktop → Claude · C4 · Führungstext und Scan-Symbol (2026-12-20)
 
 **Aufgabe:** Übergänge aus DESIGN.md §7 für Hinweistext und Scan-Symbol.
