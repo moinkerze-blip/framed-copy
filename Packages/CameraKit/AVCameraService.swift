@@ -33,6 +33,7 @@ public final class AVCameraService: NSObject, CameraServicing, AVCaptureVideoDat
     private let writer = CaptureWriter()
     private var pending = PendingPhoto<(delegate: PhotoRequest, reply: CheckedContinuation<Data, Error>)>()
     private var configured = false
+    private var previewOutput: AVCaptureVideoDataOutput?
 
     public func authorization() async -> CameraAuthorization {
         switch AVCaptureDevice.authorizationStatus(for: .video) {
@@ -61,11 +62,17 @@ public final class AVCameraService: NSObject, CameraServicing, AVCaptureVideoDat
         }
     }
 
-    private func configure() throws {
-        let selected = AVCaptureDevice.default(.builtInTripleCamera, for: .video, position: .back)
+    private func camera(for position: CameraPosition) -> AVCaptureDevice? {
+        if position == .front {
+            return AVCaptureDevice.default(.builtInWideAngleCamera, for: .video, position: .front)
+        }
+        return AVCaptureDevice.default(.builtInTripleCamera, for: .video, position: .back)
             ?? AVCaptureDevice.default(.builtInDualWideCamera, for: .video, position: .back)
             ?? AVCaptureDevice.default(.builtInWideAngleCamera, for: .video, position: .back)
-        guard let selected else { throw CameraError.unavailable }
+    }
+
+    private func configure() throws {
+        guard let selected = camera(for: .back) else { throw CameraError.unavailable }
         let input = try AVCaptureDeviceInput(device: selected)
         let output = AVCaptureVideoDataOutput()
         output.alwaysDiscardsLateVideoFrames = true
@@ -94,12 +101,23 @@ public final class AVCameraService: NSObject, CameraServicing, AVCaptureVideoDat
             throw CameraError.unavailable
         }
         session.addOutput(photoOutput)
-        // Request upright buffers, so preview and future Vision input use identical coordinates.
-        if let connection = output.connection(with: .video), connection.isVideoRotationAngleSupported(90) {
-            connection.videoRotationAngle = 90
-        }
+        previewOutput = output
+        configureConnections()
         device = selected
         configured = true
+    }
+
+    private func configureConnections() {
+        // Mirror the front preview once via ImageOrientation. Keep photos unmirrored.
+        for output in session.outputs {
+            guard let connection = output.connection(with: .video) else { continue }
+            if connection.isVideoMirroringSupported {
+                connection.automaticallyAdjustsVideoMirroring = false
+                connection.isVideoMirrored = false
+            }
+            if connection.isVideoRotationAngleSupported(90) { connection.videoRotationAngle = 90 }
+        }
+        uprightAspect = nil
     }
 
     public func stop() async {
@@ -122,13 +140,15 @@ public final class AVCameraService: NSObject, CameraServicing, AVCaptureVideoDat
 
     public func captureOutput(_ output: AVCaptureOutput, didOutput sample: CMSampleBuffer,
                               from connection: AVCaptureConnection) {
-        guard let buffer = CMSampleBufferGetImageBuffer(sample) else { return }
+        guard connection === previewOutput?.connection(with: .video),
+              let buffer = CMSampleBufferGetImageBuffer(sample) else { return }
         let width = Double(CVPixelBufferGetWidth(buffer))
         let height = Double(CVPixelBufferGetHeight(buffer))
         uprightAspect = connection.videoRotationAngle == 90 ? width / height : height / width
         frames.yield(CameraFrame(pixelBuffer: PixelBufferRef(buffer),
                                  timestamp: CMSampleBufferGetPresentationTimeStamp(sample).seconds,
-                                 orientation: connection.videoRotationAngle == 90 ? .up : .right,
+                                 orientation: CameraPreviewOrientation.resolve(
+                                    front: device?.position == .front, upright: connection.videoRotationAngle == 90),
                                  zoomFactor: Double(device?.videoZoomFactor ?? 1) / wideReference))
     }
 
@@ -193,7 +213,54 @@ public final class AVCameraService: NSObject, CameraServicing, AVCaptureVideoDat
         }
     }
     public func setPosition(_ position: CameraPosition) async throws {
-        guard position == .back else { throw CameraError.unavailable }
+        try await withCheckedThrowingContinuation { (reply: CheckedContinuation<Void, Error>) in
+            queue.async {
+                do {
+                    try self.replaceCamera(position)
+                    reply.resume()
+                } catch { reply.resume(throwing: error) }
+            }
+        }
+    }
+
+    private func replaceCamera(_ position: CameraPosition) throws {
+        guard session.isRunning, pending.isEmpty,
+              let previous = session.inputs.first as? AVCaptureDeviceInput,
+              let selected = camera(for: position) else { throw CameraError.unavailable }
+        guard previous.device.uniqueID != selected.uniqueID else { return }
+        let next = try AVCaptureDeviceInput(device: selected)
+        let scale = scale(for: selected)
+        try selected.lockForConfiguration()
+        if let initial = scale.target(1) { selected.videoZoomFactor = CGFloat(initial) }
+        selected.unlockForConfiguration()
+
+        session.beginConfiguration()
+        defer { session.commitConfiguration() }
+        session.removeInput(previous)
+        if session.canAddInput(next) {
+            session.addInput(next)
+            if previewOutput?.connection(with: .video) != nil,
+               photoOutput.connection(with: .video) != nil {
+                device = selected
+                wideReference = scale.wide
+                flash = .off
+                configureConnections()
+                return
+            }
+            session.removeInput(next)
+        }
+        if session.canAddInput(previous) {
+            session.addInput(previous)
+            configureConnections()
+        } else {
+            // Allow the next start to rebuild the session from scratch.
+            if let previewOutput { session.removeOutput(previewOutput) }
+            session.removeOutput(photoOutput)
+            previewOutput = nil
+            device = nil
+            configured = false
+        }
+        throw CameraError.unavailable
     }
     public func focus(at point: NormPoint) async {
         await withCheckedContinuation { (reply: CheckedContinuation<Void, Never>) in
