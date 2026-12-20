@@ -4,7 +4,7 @@ import Foundation
 /// Drag endpoints are relative to the visible portrait 3:4 preview.
 /// Equal normalized sides preserve the photo aspect ratio.
 struct ManualCrop {
-    // Provisional quality limit pending device comparisons. Steps use wide-relative units.
+    // Quality limit: twice the longest lens step (DECISIONS.md 2026-12-20). Steps use wide-relative units.
     static let digitalAllowance = 2.0
 
     static func limit(steps: [Double], hardware: Double) -> Double {

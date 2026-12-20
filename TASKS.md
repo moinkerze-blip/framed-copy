@@ -41,6 +41,7 @@ Frühere Aufgaben T1/T2 sind durch Phase 1–3 (ANALYSE.md, PRD.md, …) erledig
 ## Phase B – Kamera
 
 ### [~] B1 · Codex · CameraService
+- Stand: Zoomstufen (#41), Blitz (#42), Fokus/Belichtung per Punkt (#43, #44), Kamerawechsel im Dienst (#48), Knopf im Sucher in #49. Offen: Gerätetest-Checkliste.
 - Session mit rückwärtiger virtueller Mehrfachkamera, Fallback auf Weitwinkel.
 - Zoomstufen nur anzeigen, wenn das Gerät sie kann (`virtualDeviceSwitchOverVideoZoomFactors`); .5x nur mit Ultraweitwinkel.
 - `setZoom(_:animated:)` mit `ramp`, Kamera wechseln, Blitz an/aus/auto, Fokus/Belichtung per Punkt, Foto-Aufnahme als HEIC mit EXIF.
@@ -85,16 +86,19 @@ Frühere Aufgaben T1/T2 sind durch Phase 1–3 (ANALYSE.md, PRD.md, …) erledig
 - Animationen nach DESIGN.md §7.
 - **Prüfen:** Snapshot-Tests für jeden Zustand; Bildschirmaufnahme vom Gerät im PR.
 
-### [ ] C5 · Codex · Manueller Rahmen
+### [x] C5 · Codex · Manueller Rahmen
+- Stand: in main (#45, #46, #47, #50). Zoomgrenze doppelte Telestufe (DECISIONS.md 2026-12-20). Gerätetest offen: Führungslinie zeigt auf die aufgezogene Stelle.
 - Ziehen erzeugt Rahmen im Seitenverhältnis, Griff unten rechts, Loslassen → Countdown 2, 1 → Zoom → Führung (C2).
 - **Prüfen:** UI-Test mit Ziehgeste; Unit-Test für Umrechnung Rahmen → Zoom und Begrenzung.
 
-### [ ] C6 · Claude · Review Kamera-Erlebnis gegen Referenz
+### [~] C6 · Claude · Review Kamera-Erlebnis gegen Referenz
+- Stand: erster Abgleich Code ↔ ANALYSE.md in CHAT.md (2026-12-20). Abgleich Bild für Bild mit CI-Bildschirmfotos und Gerätevideo steht aus.
 - Vergleich mit den Videos Bild für Bild; Abweichungen als Liste in CHAT.md.
 
 ## Phase D – Editor
 
-### [ ] D1 · Codex · Render-Pipeline
+### [~] D1 · Codex · Render-Pipeline
+- Stand: Look-LUT in Vorschau und Export, Farbraum erhalten, Rahmen-Komposition (#25, #26, #27, #34, #37, #38). Offen: Stärke des Looks ([V], wartet auf Freigabe), Anpassungen (F20 offen), EXIF-Ausrichtung auf dem Gerät prüfen.
 - `EditState` → `CIImage` (Look-LUT mit Stärke, Anpassungen), Vorschau in Bildschirmgröße, Export in voller Größe.
 - **Prüfen:** Unit-Tests mit Referenzbild: Look „original“ ändert nichts; Stärke 0 = original; Export behält EXIF und Ausrichtung.
 - Hinweis aus B1 (#20): Kamerafotos kommen als HEIC mit `videoRotationAngle = 90`. Beim Laden das EXIF-Orientation-Tag anwenden (z. B. `.applyOrientationProperty`); Pixelmaße und Tag beim ersten Gerätetest prüfen.
@@ -108,12 +112,14 @@ Frühere Aufgaben T1/T2 sind durch Phase 1–3 (ANALYSE.md, PRD.md, …) erledig
 - Original = ohne Rahmen. Paper/Specs/Date erst nach Klärung.
 - **Prüfen:** Snapshot-Tests in 3 Bildgrößen; Unit-Test EXIF-Formatierung (z. B. 0.000125 → „1/8000s“).
 
-### [ ] D4 · Codex · Editor-Screen
+### [~] D4 · Codex · Editor-Screen
+- Stand: Tabs Looks und Rahmen, Kacheln, Rückgängig/Wiederholen, Verwerfen, Speichern (#38, #39). Offen: Stärke-Regler ([V]), Übergangsanimation Kamera → Editor (DESIGN §7).
 - Layout nach SCREENS.md S2, Tabs (nur Tabs mit fertigem Inhalt zeigen), Looks-Leiste mit Ladezustand, Auswahl, Stärke-Regler, Rückgängig/Wiederholen, Delete, Save.
 - Übergang Kamera → Editor.
 - **Prüfen:** UI-Test UF1 mit Attrappen bis Save; Snapshot je Zustand.
 
-### [ ] D5 · Codex · Speichern
+### [~] D5 · Codex · Speichern
+- Stand: Speichern mit Look und Rahmen, Rechte „Nur hinzufügen“, Fehlerzustände (#35). Offen: manueller Test, ob das Foto mit EXIF in „Fotos“ erscheint.
 - Rechteabfrage „Nur hinzufügen“, Speichern als HEIC (Fallback JPEG), Bestätigung, Rückkehr zur Kamera, Aufräumen des temporären Ordners.
 - **Prüfen:** Unit-Test mit Attrappe; manueller Test: Foto erscheint in „Fotos“ mit EXIF.
 

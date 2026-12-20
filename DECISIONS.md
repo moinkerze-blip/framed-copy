@@ -33,6 +33,10 @@ Für jede Entscheidung Datum, Begründung und Folgen festhalten.
 - **Begründung:** Auch mit zwei Messungen je Szene ist `testTwentyScenes` auf main und in PRs ohne Codeänderung immer wieder gescheitert. Einzelne Szenen lagen bei 306 bis 857 ms, während der Median desselben Laufs bei 120 bis 215 ms lag. Die Ausreißer kommen vom geteilten CI-Runner. Der Nutzer hat entschieden, den Median zu prüfen.
 - **Folgen:** Jede Szene wird weiter zweimal gemessen, die schnellere Messung zählt. Der Median dieser 20 Werte muss unter 300 ms liegen, und keine Szene darf 1000 ms oder mehr brauchen. Die Tabelle im Testlog nennt den Median. Ersetzt die Grenze „300 ms je Szene“ aus dem Eintrag vom 2026-12-18.
 
+## 2026-12-20 · Zoomgrenze beim manuellen Rahmen (C5)
+- **Begründung:** `maxAvailableVideoZoomFactor` reicht auf neueren iPhones weit in den rein digitalen Bereich. Ein kleiner aufgezogener Rahmen hätte bis etwa 30× gezoomt, und das Foto wäre unscharf geworden. Der Nutzer hat entschieden: höchstens doppelter Tele-Zoom.
+- **Folgen:** Der Zielzoom des manuellen Rahmens ist höchstens das Doppelte der größten auf Weitwinkel normierten Objektivstufe, bei reinem Weitwinkel 2×. Er liegt nie über dem Gerätelimit (`ManualCrop.limit`, `digitalAllowance = 2`). Der Wert gilt nicht mehr als vorläufig.
+
 ## Offen (Vorschläge, warten auf Team)
 - KI nur auf dem Gerät oder zusätzlich Cloud-Modell
 - App-Name, Bundle-ID, Sprachen, Monetarisierung
