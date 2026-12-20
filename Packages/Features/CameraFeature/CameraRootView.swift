@@ -125,7 +125,7 @@
         @State private var model = CameraViewModel()
         @State private var retry = 0
         @State private var finderBounds = CGRect.zero
-        @State private var lastThumbnail: CGImage?
+        @State private var lastThumbnail: (key: String, image: CGImage, look: String)?
         @ScaledMetric(relativeTo: .caption) private var hintSize = 13.0
         @Environment(\.scenePhase) private var scenePhase
         @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -174,13 +174,15 @@
             .task(id: "\(scenePhase == .active)-\(model.position.rawValue)-\(retry)-\(model.photo.capture == nil)") {
                 if scenePhase == .active, model.photo.capture == nil { await model.run() }
             }
-            .task(id: lastPhotoKey) {
+            .task(id: lastPhotoKey) { [key = lastPhotoKey] in
                 guard let last = model.photo.last, let state = model.photo.lastState else {
                     lastThumbnail = nil
                     return
                 }
                 let image = await lastPhotoThumbnail(last, state: state, size: 160)
-                if !Task.isCancelled { lastThumbnail = image }
+                guard !Task.isCancelled, key == lastPhotoKey else { return }
+                let look = LookCatalog.look(id: state.lookID) ?? Look.original
+                lastThumbnail = image.map { (key: key, image: $0, look: LookCatalog.displayName(of: look)) }
             }
             .onChange(of: scenePhase) { _, value in
                 if value != .active { model.suspend() }
@@ -243,9 +245,9 @@
                                     for: model.timerSeconds > 0 ? .timerCancel : .shutterAction))
                                 .accessibilityIdentifier("camera.shutter")
                                 HStack {
-                                    if model.photo.last != nil, let lastThumbnail {
+                                    if let lastThumbnail, lastThumbnail.key == lastPhotoKey {
                                         Button(action: model.openLast) {
-                                            Image(decorative: lastThumbnail, scale: 1).resizable().scaledToFill()
+                                            Image(decorative: lastThumbnail.image, scale: 1).resizable().scaledToFill()
                                                 .frame(width: CameraTokens.scanDiameter, height: CameraTokens.scanDiameter)
                                                 .clipShape(RoundedRectangle(cornerRadius: CameraTokens.frameRadius))
                                                 .frame(width: 56, height: 56)
@@ -254,6 +256,7 @@
                                         .buttonStyle(.plain)
                                         .disabled(!model.canOpenLast)
                                         .accessibilityLabel(GuideTexts.text(for: .lastPhoto))
+                                        .accessibilityValue(lastThumbnail.look)
                                         .accessibilityIdentifier("camera.lastPhoto")
                                     }
                                     Spacer()
