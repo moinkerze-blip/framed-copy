@@ -61,7 +61,7 @@ final class GuideTextsTests: XCTestCase {
         var state = GuideViewState(
             hintKey: .idle, lightHintKey: nil, direction: nil, tone: .neutral, button: .scan,
             frameRect: nil, subject: nil, showsReadyPill: false, isLevel: true)
-        XCTAssertEqual(GuideTexts.text(for: state.textKey), "Tippe ✦, um eine Szene zu scannen")
+        XCTAssertEqual(GuideTexts.text(for: state.textKey), "Tippe unten rechts, um eine Szene zu scannen")
         state.hintKey = .move
         state.direction = .downRight
         XCTAssertEqual(GuideTexts.text(for: state.textKey), "Schwenke nach rechts & unten")

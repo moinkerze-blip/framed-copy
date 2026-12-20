@@ -44,7 +44,7 @@ final class CameraUITests: XCTestCase {
         XCTAssertTrue(scan.waitForExistence(timeout: 10))
         scan.tap()
         let hint = app.staticTexts["guide.hint"]
-        let pending = ["Tippe ✦, um eine Szene zu scannen", "Suche dein Motiv…",
+        let pending = ["Tippe unten rechts, um eine Szene zu scannen", "Suche dein Motiv…",
                        "Halte still für das beste Ergebnis", ""]
         expectation(for: NSPredicate(format: "exists == true AND NOT (label IN %@)", pending as NSArray),
                     evaluatedWith: hint)
@@ -52,7 +52,7 @@ final class CameraUITests: XCTestCase {
         XCTAssertTrue(app.buttons["camera.shutter"].isEnabled)
         backgroundAndResume(app)
         XCTAssertTrue(scan.waitForExistence(timeout: 10))
-        XCTAssertEqual(hint.label, "Tippe ✦, um eine Szene zu scannen")
+        XCTAssertEqual(hint.label, "Tippe unten rechts, um eine Szene zu scannen")
     }
 
     @MainActor
@@ -91,7 +91,7 @@ final class CameraUITests: XCTestCase {
         // Leave the scan active. Scene deactivation itself must reset guidance.
         backgroundAndResume(app)
         XCTAssertTrue(scan.waitForExistence(timeout: 10))
-        XCTAssertEqual(app.staticTexts["guide.hint"].label, "Tippe ✦, um eine Szene zu scannen")
+        XCTAssertEqual(app.staticTexts["guide.hint"].label, "Tippe unten rechts, um eine Szene zu scannen")
         XCTAssertEqual(scan.label, "Szene scannen")
         XCTAssertFalse(app.staticTexts["guide.ready"].exists)
         snapshot(app, name: "Sucher – Wiederaufnahme")

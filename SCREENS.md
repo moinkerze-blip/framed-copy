@@ -33,7 +33,7 @@ Die Kamera ist der Start-Screen [V]. Der Editor ist ein Vollbild-Screen ohne eig
 
 | Zustand | Hinweistext (DE, Vorschlag) | ✦-Knopf | Overlay |
 |---|---|---|---|
-| `idle` | „Tippe ✦, um eine Szene zu scannen“ (grau) | ✦ | Raster, Wasserwaage |
+| `idle` | „Tippe unten rechts, um eine Szene zu scannen“ (grau) | ✦ | Raster, Wasserwaage |
 | `scanning` | „Suche dein Motiv…“ (gelb), nach 2 s „Halte still für das beste Ergebnis“ (gelb) | × | Raster |
 | `guiding` | Richtungstext, z. B. „Schwenke nach rechts & unten“ (gelb); nach Zentrierung „Zentriert – rahme ein…“ (gelb) | × | Zielrahmen, Linie, Label mit Pfeil |
 | `ready` | Lichttext, z. B. „Schönes Licht, bleib so.“ (grün) | ↻ | grünes Fadenkreuz, Pille „Motiv · Bereit“ |
@@ -52,7 +52,7 @@ Den Schlüssel liefert `GuideViewState.textKey`. Die Richtung zeigt vom Sucher z
 
 | Schlüssel | Text |
 |---|---|
-| `guide.idle` | „Tippe ✦, um eine Szene zu scannen“ |
+| `guide.idle` | „Tippe unten rechts, um eine Szene zu scannen“ |
 | `guide.scanning` | „Suche dein Motiv…“ |
 | `guide.scanning.hold` | „Halte still für das beste Ergebnis“ (nach 2 s Scan) |
 | `guide.move` | „Schwenke zum Rahmen“ (nur falls keine Richtung bekannt ist) |

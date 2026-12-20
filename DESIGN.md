@@ -17,7 +17,7 @@ Werte aus den Videos gemessen (888 px Bildbreite = 444 pt bei 2×; das Gerät is
 | `surface` | #1C1C1E | Tab-Leiste, Zoomleiste (mit 70 % Deckkraft über dem Bild) [S] |
 | `surfaceRaised` | #3A3A3C | aktiver Tab, Knopfkreise [S] |
 | `textPrimary` | #FFFFFF | Titel, aktiver Tab [S] |
-| `textSecondary` | #8E8E93 | inaktive Tabs, Look-Namen, „Tippe ✦ …“ [S] |
+| `textSecondary` | #8E8E93 | inaktive Tabs, Look-Namen, Hinweis im Leerlauf [S] |
 | `accent` | #F5D90A | Save, Auswahlrahmen, Zielrahmen, aktiver Zoom, Hinweistexte während der Führung [S, Wert genähert] |
 | `onAccent` | #1A1A00 | Text/Haken auf Save [S] |
 | `accentMuted` | `accent` 20 % | Hintergrund des ✦- und ↻-Knopfs [S] |
@@ -74,7 +74,7 @@ System-Schrift (SF Pro) [S]. Dynamic Type unterstützen, aber Layout bei „Gro�
 | Komponente | Zustände |
 |---|---|
 | `ZoomBar` | normal, aktiv (gelb), Zwischenwert (z. B. „1.8×“ in Gelb an der nächsten Stelle) |
-| `ScanButton` | idle (✦), scanning (×), ready (↻), disabled |
+| `ScanButton` | idle (eigener Scan-Marker `ScanMark`, Ecken mit Punkt), scanning (×), ready (↻), disabled |
 | `ShutterButton` | normal, gedrückt (innen 90 %), auslösend |
 | `LastPhotoThumb` | Bild 48 × 48 pt (wie `scanDiameter`), Radius 8, mit Look und Rahmen; Trefferfläche 56 × 56 pt; ausgeblendet ohne gespeichertes Foto, gesperrt während Countdown, Aufnahme und Rahmenziehen |
 | `TimerButton` | aus (Symbol `textPrimary`), an (Symbol und „3 s“ 13 / Semibold in `accent`), gesperrt während Countdown und Aufnahme; Trefferfläche 44 × 44 pt, 8 pt unter dem Hinweistext |
