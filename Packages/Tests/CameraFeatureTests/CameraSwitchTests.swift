@@ -2,6 +2,13 @@ import XCTest
 @testable import CameraFeature
 
 final class CameraSwitchTests: XCTestCase {
+    func testSwitchRemainsReachableWithoutZoomSteps() {
+        XCTAssertTrue(CameraSwitch.showsBar(demo: false, hasZoom: false))
+        XCTAssertTrue(CameraSwitch.showsBar(demo: false, hasZoom: true))
+        XCTAssertFalse(CameraSwitch.showsBar(demo: true, hasZoom: false))
+        XCTAssertTrue(CameraSwitch.showsBar(demo: true, hasZoom: true))
+    }
+
     func testRoundTrip() {
         XCTAssertEqual(CameraSwitch.other(.back), .front)
         XCTAssertEqual(CameraSwitch.other(.front), .back)

@@ -109,13 +109,13 @@ public enum CameraTextKey: String, CaseIterable, Sendable {
     case saveDenied = "camera.saveDenied"
     case saveFailed = "camera.saveFailed"
     case retry = "camera.retry"
-    /// Bedienungshilfe des ✦-Knopfs.
     case switchCamera = "camera.switch"
     case flashTitle = "camera.flash.title"
     case flashOff = "camera.flash.off"
     case flashOn = "camera.flash.on"
     case flashAuto = "camera.flash.auto"
     case levelAccessibility = "camera.level.accessibility"
+    /// Bedienungshilfe des ✦-Knopfs.
     case scanAction = "camera.scan.accessibility"
     /// Bedienungshilfe des ×-Knopfs.
     case cancelAction = "camera.cancel.accessibility"

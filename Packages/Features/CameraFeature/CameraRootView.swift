@@ -174,16 +174,6 @@
                         HStack {
                             Text("3:4").font(.system(size: 15, weight: .semibold))
                             Spacer()
-                            if model.status == .running && !model.isDemo {
-                                Button(action: model.switchCamera) {
-                                    Image(systemName: "camera.rotate")
-                                        .frame(width: 44, height: 44)
-                                }
-                                .foregroundStyle(CameraTokens.textPrimary)
-                                .accessibilityLabel(GuideTexts.text(for: .switchCamera))
-                                .accessibilityIdentifier("camera.switch")
-                                .disabled(!model.canSwitchCamera)
-                            }
                             if model.status == .running && model.flashModes.count > 1 {
                                 flashMenu
                             }
@@ -323,6 +313,24 @@
                     .accessibilityIdentifier("camera.zoom.\(step.id)")
                     .accessibilityAddTraits(step.selected ? .isSelected : [])
                 }
+                if !model.isDemo {
+                    if !model.zoomSteps.isEmpty {
+                        Rectangle().fill(CameraTokens.secondary).frame(width: 1, height: 20)
+                    }
+                    Button(action: model.switchCamera) {
+                        Image(systemName: "camera.rotate")
+                            .font(.system(size: 16, weight: .semibold))
+                            .foregroundStyle(CameraTokens.textPrimary)
+                            .frame(width: 34, height: 34)
+                            .background(CameraTokens.surfaceRaised, in: Circle())
+                            .frame(width: 44, height: 44)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(GuideTexts.text(for: .switchCamera))
+                    .accessibilityIdentifier("camera.switch")
+                    .disabled(!model.canSwitchCamera)
+                }
             }
             .background(CameraTokens.surface.opacity(0.7), in: Capsule())
         }
@@ -370,7 +378,8 @@
                 if model.canFocus { FocusLayer(model: model).clipped().onDisappear { model.clearSelection() } }
             }
             .overlay(alignment: .bottom) {
-                if model.status == .running, !model.zoomSteps.isEmpty {
+                if model.status == .running,
+                   CameraSwitch.showsBar(demo: model.isDemo, hasZoom: !model.zoomSteps.isEmpty) {
                     zoomBar.padding(.bottom, 12)
                 }
             }
