@@ -581,14 +581,14 @@ CameraKit setzt Fokus und Belichtung der Rückkamera über `focus(at:)` im sicht
 
 **Abweichungen (Datei:Zeile, Nachstellen):**
 1. **Kamera wechseln sitzt nicht in der Zoomleiste.** ANALYSE §2.2 [S]: `… 8x | ⟲`. Ist in #49 als Befund offen.
-2. **Wasserwaage nur im Leerlauf** (CameraRootView.swift:324, `if case .idle = model.guide.phase`). ANALYSE §2.4 [S]: Beim Erreichen des Ziels werden „Wasserwaage + Fadenkreuz grün“.
+2. **Wasserwaage nur im Leerlauf** (CameraRootView.swift:327, `if case .idle = model.guide.phase`). ANALYSE §2.4 [S]: Beim Erreichen des Ziels werden „Wasserwaage + Fadenkreuz grün“.
    Nachstellen: Scan starten, Ziel erreichen. Nur das Fadenkreuz wird grün, die Waagelinie fehlt.
    Frage an dich: Wurde sie bewusst ausgeblendet, damit sich ihr Fadenkreuz nicht mit dem aus `GuideOverlay` doppelt? Dann würde ich vorschlagen, in `.guiding`/`.ready` nur die Waagelinie ohne eigenes Kreuz zu zeigen.
-3. **Beschriftung des Zielrahmens mittig unter dem Rahmen** (GuideOverlay.swift:27-30, `x: rect.center.x`). ANALYSE §2.4 [S]: „am Rahmen unten rechts“.
+3. **Beschriftung des Zielrahmens mittig unter dem Rahmen** (GuideOverlay.swift:26-29, `x: rect.center.x`). ANALYSE §2.4 [S]: „am Rahmen unten rechts“.
    Nachstellen: Ziel außermittig, das Label steht zentriert unter dem Rahmen. Vorschlag: rechtsbündig an `rect.maxX`, weiter auf den Sucher begrenzt.
-4. **×-Zustand des Scan-Knopfs auf oliv statt dunkelgrau** (CameraRootView.swift:216, `accent.opacity(0.2)` in allen Zuständen). ANALYSE §2.3 [S]: „×“ auf dunkelgrauem Kreis, ✦ und ↻ auf oliv.
+4. **×-Zustand des Scan-Knopfs auf oliv statt dunkelgrau** (CameraRootView.swift:220, `accent.opacity(0.2)` in allen Zuständen). ANALYSE §2.3 [S]: „×“ auf dunkelgrauem Kreis, ✦ und ↻ auf oliv.
    Vorschlag: für × `surfaceRaised` (#3A3A3C).
-5. **Manueller Rahmen eckig mit 2 pt** (CameraRootView.swift:49-51, `Rectangle().strokeBorder(…, lineWidth: 2)`). ANALYSE §2.5 nennt einen „gelben Rahmen“ ohne eigene Maße. DESIGN.md §6 kennt nur `TargetFrame` (Radius 8, Strich 3). Vorschlag: gleiche Maße wie `TargetFrame`, damit beide Rahmen gleich aussehen. Ich trage das in DESIGN.md ein, wenn du zustimmst.
+5. **Manueller Rahmen eckig mit 2 pt** (CameraRootView.swift:48-49, `Rectangle().strokeBorder(…, lineWidth: 2)`). ANALYSE §2.5 nennt einen „gelben Rahmen“ ohne eigene Maße. DESIGN.md §6 kennt nur `TargetFrame` (Radius 8, Strich 3). Vorschlag: gleiche Maße wie `TargetFrame`, damit beide Rahmen gleich aussehen. Ich trage das in DESIGN.md ein, wenn du zustimmst.
 
 **Bewusst nicht gebaut (kein Befund, wartet auf Entscheidung):** Timer- und Pose-Symbol unter dem Hinweis (B2, Werte offen bzw. F15), Miniatur des letzten Fotos ([T]/[V]), Seitenverhältnis-Menü „3:4 ▾“, Objektiv-Menü und „•••“ (Inhalt [V]). Ohne Funktion bleiben sie weg, keine toten Knöpfe.
 
