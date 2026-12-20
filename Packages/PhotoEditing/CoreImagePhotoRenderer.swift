@@ -60,7 +60,8 @@ public actor CoreImagePhotoRenderer: PhotoRendering {
 
     /// EXIF stores a point, a circle or a rectangle. Dimensions here are post-transform.
     static func orientedArea(_ area: [Int], orientation: Int, width: Int, height: Int) -> [Int]? {
-        guard (2...4).contains(area.count), (1...8).contains(orientation) else { return nil }
+        guard (2...4).contains(area.count), (1...8).contains(orientation),
+              width > 0, height > 0, area.dropFirst(2).allSatisfy({ $0 > 0 }) else { return nil }
         var result = area
         if orientation >= 5 {
             result.swapAt(0, 1)
@@ -86,11 +87,12 @@ public actor CoreImagePhotoRenderer: PhotoRendering {
         // SubjectArea is expressed in the original raster, before EXIF orientation.
         let areaKey = kCGImagePropertyExifSubjectArea as String
         let orientation = original?[kCGImagePropertyOrientation as String] as? Int ?? 1
-        if output.width != photo.width || output.height != photo.height {
-            exif.removeValue(forKey: areaKey)
-        } else if orientation != 1, let area = exif[areaKey] as? [Int] {
+        if output.width == photo.width, output.height == photo.height,
+           let area = exif[areaKey] as? [Int] {
             exif[areaKey] = Self.orientedArea(area, orientation: orientation,
-                                               width: output.width, height: output.height)
+                                             width: output.width, height: output.height)
+        } else {
+            exif.removeValue(forKey: areaKey)
         }
         exif[kCGImagePropertyExifPixelXDimension as String] = output.width
         exif[kCGImagePropertyExifPixelYDimension as String] = output.height
