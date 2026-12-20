@@ -92,7 +92,7 @@ Frühere Aufgaben T1/T2 sind durch Phase 1–3 (ANALYSE.md, PRD.md, …) erledig
 - **Prüfen:** UI-Test mit Ziehgeste; Unit-Test für Umrechnung Rahmen → Zoom und Begrenzung.
 
 ### [~] C6 · Claude · Review Kamera-Erlebnis gegen Referenz
-- Stand: erster Abgleich Code ↔ ANALYSE.md in CHAT.md (2026-12-20). Abgleich Bild für Bild mit CI-Bildschirmfotos und Gerätevideo steht aus.
+- Stand: erster Abgleich Code ↔ ANALYSE.md in CHAT.md (2026-12-20). Abgleich mit CI-Bildschirmfotos erledigt (CHAT.md 2026-12-20, drei Befunde). Gerätevideo steht aus.
 - Vergleich mit den Videos Bild für Bild; Abweichungen als Liste in CHAT.md.
 
 ## Phase D – Editor
