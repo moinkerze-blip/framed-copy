@@ -191,7 +191,7 @@
         @State private var failed = false
         @State private var retry = 0
         @State private var loader = PhotoPreviewLoader()
-        @State private var history = EditHistory(initial: EditState(frame: .original))
+        @State private var history: EditHistory
         private var selection: String { history.current.lookID }
         @State private var thumbnailCaptureID: UUID?
         @State private var thumbnails: [String: CGImage] = [:]
@@ -308,8 +308,11 @@
 
         public init(
             capture: Capture, isDiscarding: Bool, errorMessage: String?,
-            copy: Copy, finderBounds: CGRect = .zero, onSaved: @escaping () -> Void, discard: @escaping () -> Void
+            copy: Copy, finderBounds: CGRect = .zero, recommendedLookID: String? = nil,
+            onSaved: @escaping () -> Void, discard: @escaping () -> Void
         ) {
+            let look = recommendedLookID.flatMap { LookCatalog.look(id: $0) } ?? Look.original
+            _history = State(initialValue: EditHistory(initial: EditState(lookID: look.id, frame: .original)))
             self.finderBounds = finderBounds
             self.onSaved = onSaved
             self.copy = copy

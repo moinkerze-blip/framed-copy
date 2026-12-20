@@ -220,6 +220,31 @@ final class CameraUITests: XCTestCase {
     }
 
     @MainActor
+    func testGuidedCaptureStartsWithRecommendationAndNextShotResets() {
+        let app = XCUIApplication()
+        app.launchArguments = ["--demo-camera", "--test-photo-library"]
+        app.launch()
+        let shutter = app.buttons["camera.shutter"]
+        XCTAssertTrue(shutter.waitForExistence(timeout: 30))
+        guard scanUntilReady(scan: app.buttons["camera.scan"], ready: app.staticTexts["guide.ready"])
+        else { return XCTFail("Demo wurde nicht bereit") }
+        shutter.tap()
+        let preview = app.descendants(matching: .any)["photo.preview"]
+        XCTAssertTrue(preview.waitForExistence(timeout: 15))
+        XCTAssertEqual(preview.value as? String, "Sommer")
+        XCTAssertTrue(app.buttons["look.sommer"].isSelected)
+        XCTAssertFalse(app.buttons["editor.undo"].isEnabled)
+        let save = app.buttons["photo.save"]
+        expectation(for: NSPredicate(format: "enabled == true"), evaluatedWith: save)
+        waitForExpectations(timeout: 15)
+        save.tap()
+        XCTAssertTrue(shutter.waitForExistence(timeout: 30))
+        shutter.tap()
+        XCTAssertTrue(preview.waitForExistence(timeout: 15))
+        XCTAssertEqual(preview.value as? String, "Original")
+    }
+
+    @MainActor
     func testSaveSelectedLookReturnsToCamera() {
         let app = XCUIApplication()
         app.launchArguments = ["--demo-camera", "--test-photo-library"]

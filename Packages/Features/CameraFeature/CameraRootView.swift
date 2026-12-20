@@ -148,7 +148,7 @@
                             frameWhite: GuideTexts.text(for: .frameWhite),
                             frameAccessibility: GuideTexts.text(for: .frameAccessibility),
                             retry: GuideTexts.text(for: .retry)),
-                        finderBounds: finderBounds,
+                        finderBounds: finderBounds, recommendedLookID: model.captureLookID,
                         onSaved: { model.photo.finishSaving(capture) }
                     ) {
                         Task { await model.photo.discard() }
