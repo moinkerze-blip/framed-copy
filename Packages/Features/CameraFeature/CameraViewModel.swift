@@ -72,7 +72,7 @@ final class CameraViewModel {
     private var maximumZoom = 1.0
 
     func manualPreview(_ start: CGPoint, _ end: CGPoint, _ size: CGSize) -> ManualCrop? {
-        guard canFocus, case .idle = guide.phase else { return nil }
+        guard canFocus, maximumZoom > currentZoom, case .idle = guide.phase else { return nil }
         return ManualCrop.drag(from: start, to: end, in: size,
                                currentZoom: currentZoom, maximumZoom: maximumZoom)
     }
@@ -310,7 +310,7 @@ final class CameraViewModel {
     }
 
     var canFocus: Bool {
-        status == .running && position == .back && !isDemo && image != nil && !shutterDimmed
+        status == .running && !isDemo && image != nil && !shutterDimmed
             && !photo.isCapturing && photo.capture == nil
     }
 

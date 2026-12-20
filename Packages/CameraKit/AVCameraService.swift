@@ -267,9 +267,11 @@ public final class AVCameraService: NSObject, CameraServicing, AVCaptureVideoDat
             queue.async {
                 defer { reply.resume() }
                 guard self.session.isRunning, self.pending.isEmpty,
-                      let device = self.device, device.position == .back,
+                      let device = self.device,
                       let aspect = self.uprightAspect,
-                      let target = FocusPoint.rear(point, uprightAspect: aspect) else { return }
+                      let target = FocusPoint.devicePoint(
+                        point, uprightAspect: aspect, mirrored: device.position == .front
+                      ) else { return }
                 do { try device.lockForConfiguration() } catch { return }
                 defer { device.unlockForConfiguration() }
                 if device.isFocusPointOfInterestSupported {
