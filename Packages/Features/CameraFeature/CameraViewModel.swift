@@ -226,6 +226,16 @@ final class CameraViewModel {
         await camera.stop()
     }
 
+    var canFocus: Bool {
+        status == .running && !isDemo && image != nil && !shutterDimmed
+            && !photo.isCapturing && photo.capture == nil
+    }
+
+    func focus(at point: NormPoint) async {
+        guard canFocus else { return }
+        await camera.focus(at: point)
+    }
+
     func takePhoto() async {
         guard status == .running, !shutterDimmed, !photo.isCapturing, photo.capture == nil else { return }
         let token = UUID()
