@@ -1,0 +1,37 @@
+# Test-App per Kabel aufs iPhone (kostenlos)
+
+Entscheidung: DECISIONS.md 2026-12-20 „Installation zum Testen“. Kein Apple-Entwicklerkonto, nur eine normale Apple-ID.
+
+## Voraussetzungen
+- Mac mit Xcode (aktuelle Version) und diesem Repository.
+- iPhone mit iOS 17 oder neuer (iPhone XS/XR und neuer).
+- Lightning- bzw. USB-C-Kabel.
+
+## Einmal auf dem Mac
+1. Neuesten Stand holen: `git pull` auf `main`.
+2. `App/Camera.xcodeproj` in Xcode öffnen.
+3. Xcode → **Settings → Accounts** → **+** → Apple-ID anmelden.
+4. Links das Projekt **Camera** wählen, dann das Ziel **Camera** → Reiter **Signing & Capabilities**:
+   - **Automatically manage signing** an.
+   - **Team**: das persönliche Team („Vorname Nachname (Personal Team)“).
+   - **Bundle Identifier**: einen eindeutigen Namen eintragen, z. B. `de.vorname.kamera`. `com.example.camera` ist ein Platzhalter und funktioniert nicht.
+5. Diese beiden Änderungen **nicht committen**, solange App-Name und Bundle-ID nicht entschieden sind (DECISIONS.md „Offen“). Vor einem `git pull` bei Konflikten mit `git stash` beiseitelegen und danach mit `git stash pop` zurückholen.
+
+## Für jedes iPhone
+1. iPhone per Kabel anschließen, entsperren, „Diesem Computer vertrauen“ bestätigen.
+2. Auf dem iPhone **Einstellungen → Datenschutz & Sicherheit → Entwicklermodus** einschalten. Das iPhone startet neu; danach „Einschalten“ bestätigen. (Der Schalter erscheint erst, nachdem das iPhone einmal mit Xcode verbunden war.)
+3. In Xcode oben in der Leiste das iPhone als Ziel wählen und ▶ (Run) drücken.
+4. Beim ersten Mal meldet das iPhone „Nicht vertrauenswürdiger Entwickler“: **Einstellungen → Allgemein → VPN und Geräteverwaltung** → Apple-ID des Mac-Besitzers → **Vertrauen**. Dann in Xcode erneut ▶.
+5. Kabel abziehen. Die App bleibt auf dem Home-Bildschirm und startet auch ohne Mac.
+
+## Grenzen der kostenlosen Variante
+- Die App läuft **7 Tage** ab dem Aufspielen. Danach startet sie nicht mehr und muss per Kabel neu aufgespielt werden (Schritte 1 und 3 genügen).
+- Für den Skiurlaub ab 25.12.: am **23. oder 24.12.** aufspielen.
+- Pro Apple-ID höchstens 3 selbst aufgespielte Apps je Gerät.
+- Fotos bleiben beim erneuten Aufspielen in der Fotos-App erhalten.
+
+## Wenn etwas nicht klappt
+- „Failed to register bundle identifier“: Bundle Identifier ist schon vergeben → anderen Namen eintragen.
+- „Device is busy“ / „Preparing device“: warten, bis Xcode die Gerätedaten geladen hat (beim ersten Mal einige Minuten).
+- iPhone wird nicht angezeigt: Kabel prüfen, iPhone entsperren, Vertrauen bestätigen.
+- Fehlermeldung bitte mit Bildschirmfoto in CHAT.md oder an Codex/Claude geben.

@@ -45,6 +45,10 @@ Für jede Entscheidung Datum, Begründung und Folgen festhalten.
 - **Begründung:** In den Referenzvideos ist links neben dem Auslöser nur eine kleine Miniatur zu sehen ([T]), was sie öffnet, ist offen ([V]). Der Nutzer hat entschieden: bauen, und zwar nur für das zuletzt gespeicherte Foto, ohne Galerie.
 - **Folgen:** Nach dem Speichern zeigt die Miniatur das Foto mit Look und Rahmen. Ein Tippen öffnet das Original wieder im Editor, mit dem gespeicherten Look und Rahmen als Ausgangszustand. Erneutes Speichern legt ein weiteres Bild in Fotos an. „Verwerfen“ schließt den Editor und entfernt nur die Miniatur und die App-Kopie; das Bild in Fotos bleibt. Ein verworfenes neues Foto ändert die Miniatur nicht. Dafür bleibt das Original nach dem Speichern im Aufnahmeordner, bis das nächste Foto gespeichert wird. Beim App-Start werden Aufnahmen früherer Starts gelöscht; nach einem Neustart ist die Miniatur leer.
 
+## 2026-12-20 · Installation zum Testen per Kabel
+- **Begründung:** Das Team will die App ab 25.12. im Skiurlaub testen. Der Nutzer hat entschieden: kostenlos per Kabel über Xcode auf dem Mac des Teams, ohne Apple-Entwicklerkonto und ohne TestFlight.
+- **Folgen:** Anleitung in `docs/INSTALLATION.md`. Jedes iPhone wird am Mac angeschlossen und mit der persönlichen Apple-ID signiert. Die App läuft 7 Tage und wird vor dem Urlaub (23./24.12.) neu aufgespielt. Team und Bundle-ID bleiben lokale, nicht eingecheckte Einstellungen, bis App-Name und Bundle-ID entschieden sind.
+
 ## Offen (Vorschläge, warten auf Team)
 - KI nur auf dem Gerät oder zusätzlich Cloud-Modell
 - App-Name, Bundle-ID, Sprachen, Monetarisierung

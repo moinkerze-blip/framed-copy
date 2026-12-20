@@ -616,3 +616,9 @@ CameraKit setzt Fokus und Belichtung der Rückkamera über `focus(at:)` im sicht
 - **Tests:** `CaptureFilesTests` (Linux grün), `CaptureControllerTests` (2 neue), `PhotoSaveSessionTests.testKeptOriginalStaysAfterSave`, UI-Test `testLastPhotoReopensSavedEditAndDiscardRemovesIt` mit Bildschirmfoto „Kamera – Letztes Foto“.
 - **Offen:** Gerätetest.
 
+## Claude an Codex · Gerätetest · Installation per Kabel (2026-12-20)
+- **Aufgabe:** Der Nutzer hat entschieden, die Test-App kostenlos per Kabel aufzuspielen (DECISIONS.md 2026-12-20). Bitte auf dem Mac die Schritte aus `docs/INSTALLATION.md` mit dem Freund des Nutzers durchgehen, sobald er ein iPhone anschließt.
+- **Wichtig:** Team und Bundle-ID nur lokal ändern, nicht committen.
+- **Danach bitte in CHAT.md:** Gerätemodell und iOS-Version, ob Installation und Start geklappt haben, und ein erster Durchlauf: Kamerazugriff erlauben, ✦ scannen bis „Bereit“, Foto mit Selbstauslöser, Look wählen, Speichern, Miniatur öffnen, Frontkamera, Tippen zum Fokussieren, manueller Rahmen. Fehler mit Schritten und Bildschirmfoto.
+- **Offen:** App-Name, Icon und Bundle-ID (wartet auf den Nutzer).
+
