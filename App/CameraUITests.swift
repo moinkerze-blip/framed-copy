@@ -56,6 +56,28 @@ final class CameraUITests: XCTestCase {
     }
 
     @MainActor
+    func testGuidanceToRightAndCancel() {
+        let app = XCUIApplication()
+        app.launchArguments = ["--demo-camera", "--hold-guidance-frame"]
+        app.launch()
+        let scan = app.buttons["camera.scan"]
+        XCTAssertTrue(scan.waitForExistence(timeout: 30))
+        let hint = app.staticTexts["guide.hint"]
+        let idle = hint.label
+        scan.tap()
+        expectation(for: NSPredicate(format: "label == %@", "Schwenke nach rechts"), evaluatedWith: hint)
+        waitForExpectations(timeout: 10)
+        XCTAssertEqual(scan.label, "Scan abbrechen")
+        XCTAssertFalse(app.staticTexts["guide.ready"].exists)
+        XCTAssertTrue(app.descendants(matching: .any)["camera.level"].exists)
+        snapshot(app, name: "Sucher – Führung nach rechts")
+        scan.tap()
+        expectation(for: NSPredicate(format: "label == %@", idle), evaluatedWith: hint)
+        waitForExpectations(timeout: 5)
+        XCTAssertEqual(scan.label, "Szene scannen")
+    }
+
+    @MainActor
     func testDemoReadyLossAndRescan() {
         let app = launchDemo()
         let scan = app.buttons["camera.scan"]
