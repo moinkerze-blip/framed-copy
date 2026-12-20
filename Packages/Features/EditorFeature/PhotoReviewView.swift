@@ -138,6 +138,9 @@
         private let capture: Capture
         private let isDiscarding: Bool
         private let errorMessage: String?
+        private let finderBounds: CGRect
+        @State private var entered = false
+        @State private var controlsVisible = false
         private let onSaved: () -> Void
         @State private var session: PhotoSaveSession?
         @State private var saving = false
@@ -305,8 +308,9 @@
 
         public init(
             capture: Capture, isDiscarding: Bool, errorMessage: String?,
-            copy: Copy, onSaved: @escaping () -> Void, discard: @escaping () -> Void
+            copy: Copy, finderBounds: CGRect = .zero, onSaved: @escaping () -> Void, discard: @escaping () -> Void
         ) {
+            self.finderBounds = finderBounds
             self.onSaved = onSaved
             self.copy = copy
             self.capture = capture
@@ -323,6 +327,22 @@
                 Spacer(minLength: 0)
                 if let image {
                     Image(image, scale: 1, label: Text(copy.photoLabel)).resizable().scaledToFit()
+                        .visualEffect { [entered, finderBounds, reduceMotion] content, proxy in
+                            let start = PreviewOrigin(source: finderBounds, destination: proxy.frame(in: .global),
+                                                      reduceMotion: reduceMotion)
+                            return content
+                                .scaleEffect(entered ? 1 : start.scale)
+                                .offset(x: entered ? 0 : start.dx, y: entered ? 0 : start.dy)
+                        }
+                        .opacity(entered ? 1 : 0)
+                        .task {
+                            guard !entered else { return }
+                            try? await Task.sleep(for: .milliseconds(16))
+                            guard !Task.isCancelled else { return }
+                            withAnimation(reduceMotion ? .easeOut(duration: 0.2) : .spring(duration: 0.45, bounce: 0)) {
+                                entered = true
+                            }
+                        }
                         .frame(maxWidth: .infinity)
                         .accessibilityLabel(copy.photoLabel)
                         .accessibilityIdentifier("photo.preview")
@@ -344,7 +364,9 @@
                 .padding(4)
                 .background(CameraTokens.surface, in: Capsule())
                 .disabled(saving || isDiscarding)
+                .opacity(controlsVisible ? 1 : 0)
                 tiles.disabled(saving || isDiscarding)
+                    .opacity(controlsVisible ? 1 : 0)
                 if let errorMessage = saveError ?? errorMessage {
                     Text(errorMessage).font(.caption).multilineTextAlignment(.center)
                         .accessibilityIdentifier(saveError == nil ? "photo.discardError" : "photo.saveError")
@@ -388,6 +410,12 @@
                     .disabled(saving || isDiscarding || image == nil || renderedID != selection || renderedFrame != frame || renderedCaptureID != capture.id)
                 }
                 .padding(.bottom, 20)
+                .opacity(controlsVisible ? 1 : 0)
+            }
+            .onAppear {
+                withAnimation(.easeOut(duration: reduceMotion ? 0.2 : 0.45)) {
+                    controlsVisible = true
+                }
             }
             .padding(.horizontal, 20)
             .foregroundStyle(.white)

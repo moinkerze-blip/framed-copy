@@ -116,6 +116,7 @@
     public struct CameraRootView: View {
         @State private var model = CameraViewModel()
         @State private var retry = 0
+        @State private var finderBounds = CGRect.zero
         @ScaledMetric(relativeTo: .caption) private var hintSize = 13.0
         @Environment(\.scenePhase) private var scenePhase
         @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -147,6 +148,7 @@
                             frameWhite: GuideTexts.text(for: .frameWhite),
                             frameAccessibility: GuideTexts.text(for: .frameAccessibility),
                             retry: GuideTexts.text(for: .retry)),
+                        finderBounds: finderBounds,
                         onSaved: { model.photo.finishSaving(capture) }
                     ) {
                         Task { await model.photo.discard() }
@@ -183,6 +185,13 @@
                         .frame(height: 44).padding(.bottom, 8)
                         viewfinder
                             .aspectRatio(3.0 / 4, contentMode: .fit)
+                            .background {
+                                GeometryReader { proxy in
+                                    Color.clear.onChange(of: proxy.frame(in: .global), initial: true) { _, bounds in
+                                        finderBounds = bounds
+                                    }
+                                }
+                            }
                         Text(hint)
                             .font(.system(size: hintSize)).foregroundStyle(
                                 model.isSizing ? CameraTokens.accent : model.guide.viewState.hintColor
