@@ -52,7 +52,7 @@ Frühere Aufgaben T1/T2 sind durch Phase 1–3 (ANALYSE.md, PRD.md, …) erledig
 - Layout nach SCREENS.md S1 mit Raster, Zoomleiste, Hinweistext, Timer-Symbol, Auslöser, Miniatur.
 - Berechtigungszustand `noPermission`.
 - Auslöse-Animation und Haptik (DESIGN.md §7).
-- Timer 3 s / 10 s [Werte bestätigen], Countdown-Anzeige.
+- Timer: nur 3 s (DECISIONS.md 2026-12-20), Countdown in der Suchermitte. Erledigt von Claude (`claude/determined-hawking-q7rnn4`), solange Codex pausiert.
 - Pose-Symbol **nicht anzeigen**, bis F15 geklärt ist.
 - **Prüfen:** UI-Test mit Attrappe: Auslöser → Editor öffnet sich; Snapshot des Layouts auf iPhone SE, 15, 15 Pro Max.
 

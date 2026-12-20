@@ -72,7 +72,7 @@ final class CameraViewModel {
     private var maximumZoom = 1.0
 
     func manualPreview(_ start: CGPoint, _ end: CGPoint, _ size: CGSize) -> ManualCrop? {
-        guard canFocus, maximumZoom > currentZoom, case .idle = guide.phase else { return nil }
+        guard canFocus, timerSeconds == 0, maximumZoom > currentZoom, case .idle = guide.phase else { return nil }
         return ManualCrop.drag(from: start, to: end, in: size,
                                currentZoom: currentZoom, maximumZoom: maximumZoom)
     }
@@ -187,6 +187,7 @@ final class CameraViewModel {
     }
 
     private func resetGuidance() {
+        cancelTimer()
         clearSelection()
         analysis?.cancel()
         captureToken = UUID()
@@ -205,7 +206,7 @@ final class CameraViewModel {
         guard case .idle = guide.phase else { return false }
         return CameraSwitch.allowed(live: status == .running && image != nil && !isDemo,
                                     takingPhoto: shutterDimmed || photo.isCapturing || photo.capture != nil,
-                                    framing: selection != nil || isSizing)
+                                    framing: selection != nil || isSizing || timerSeconds > 0)
     }
 
     func switchCamera() {
@@ -321,9 +322,52 @@ final class CameraViewModel {
 
     private(set) var captureLookID: String?
 
+    // Self-timer (DECISIONS.md 2026-12-20): off or 3 s, the shutter starts and cancels it.
+    private(set) var timerOn = false
+    private(set) var timerSeconds = 0
+    @ObservationIgnored private var timerTask: Task<Void, Never>?
+
+    private var canShoot: Bool {
+        selection == nil && status == .running && !shutterDimmed && !photo.isCapturing && photo.capture == nil
+    }
+
+    var canToggleTimer: Bool { canShoot && timerSeconds == 0 }
+
+    func toggleTimer() {
+        guard canToggleTimer else { return }
+        timerOn.toggle()
+    }
+
+    func shutterTapped() {
+        if timerSeconds > 0 { cancelTimer(); return }
+        guard timerOn else {
+            Task { await takePhoto() }
+            return
+        }
+        guard canShoot else { return }
+        timerSeconds = SelfTimer.delay
+        timerTask = Task { [weak self] in
+            for remaining in SelfTimer.remaining(after: SelfTimer.delay) {
+                do {
+                    try await Task.sleep(for: .seconds(1))
+                    try Task.checkCancellation()
+                } catch { return }
+                self?.timerSeconds = remaining
+            }
+            guard let self else { return }
+            self.timerTask = nil
+            await self.takePhoto()
+        }
+    }
+
+    func cancelTimer() {
+        timerTask?.cancel()
+        timerTask = nil
+        timerSeconds = 0
+    }
+
     func takePhoto() async {
-        guard selection == nil else { return }
-        guard status == .running, !shutterDimmed, !photo.isCapturing, photo.capture == nil else { return }
+        guard canShoot else { return }
         let token = UUID()
         captureToken = token
         analysis?.cancel()

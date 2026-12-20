@@ -6,13 +6,37 @@
     import SwiftUI
     import UIKit
 
+    /// Countdown digit of the manual frame and the self-timer (DESIGN.md §3 `countdown`, §7 Countdown).
+    private struct CountdownDigit: View {
+        let value: Int
+        @Environment(\.accessibilityReduceMotion) private var reduceMotion
+        @State private var digitScale = 1.2
+        @State private var opacity = 1.0
+
+        var body: some View {
+            Text(verbatim: String(value))
+                .font(.system(size: 40, weight: .bold))
+                .foregroundStyle(CameraTokens.textPrimary)
+                .fixedSize()
+                .scaleEffect(reduceMotion ? 1 : digitScale)
+                .opacity(opacity)
+                .task(id: value) {
+                    digitScale = 1.2
+                    opacity = 1
+                    try? await Task.sleep(for: .milliseconds(16))
+                    guard !Task.isCancelled else { return }
+                    withAnimation(.easeOut(duration: 0.984)) {
+                        digitScale = 1
+                        opacity = 0
+                    }
+                }
+        }
+    }
+
     private struct FocusLayer: View {
         let model: CameraViewModel
         @State private var tap: (id: UUID, location: CGPoint)?
 
-        @Environment(\.accessibilityReduceMotion) private var reduceMotion
-        @State private var digitScale = 1.2
-        @State private var opacity = 1.0
         @GestureState private var drag: DragGesture.Value?
 
         var body: some View {
@@ -52,24 +76,7 @@
                             Circle().fill(CameraTokens.accent).frame(width: 12, height: 12)
                         }
                         .overlay {
-                            if model.seconds > 0 {
-                                Text(verbatim: String(model.seconds))
-                                    .font(.system(size: 40, weight: .bold))
-                                    .foregroundStyle(CameraTokens.textPrimary)
-                                    .fixedSize()
-                                    .scaleEffect(reduceMotion ? 1 : digitScale)
-                                    .opacity(opacity)
-                                    .task(id: model.seconds) {
-                                        digitScale = 1.2
-                                        opacity = 1
-                                        try? await Task.sleep(for: .milliseconds(16))
-                                        guard !Task.isCancelled else { return }
-                                        withAnimation(.easeOut(duration: 0.984)) {
-                                            digitScale = 1
-                                            opacity = 0
-                                        }
-                                    }
-                            }
+                            if model.seconds > 0 { CountdownDigit(value: model.seconds) }
                         }
                         .position(x: rect.center.x * proxy.size.width, y: rect.center.y * proxy.size.height)
                         .allowsHitTesting(false)
@@ -201,15 +208,16 @@
                             )
                             .padding(.top, 14)
                             .accessibilityIdentifier("guide.hint")
+                        if model.status == .running {
+                            timerButton.padding(.top, 8)
+                        }
                         if let error = model.photo.errorMessage {
                             Text(error).font(.caption).foregroundStyle(.white)
                                 .accessibilityIdentifier("camera.captureError")
                         }
                         if model.status == .running {
                             ZStack {
-                                Button {
-                                    Task { await model.takePhoto() }
-                                } label: {
+                                Button(action: model.shutterTapped) {
                                     ZStack {
                                         Circle().stroke(.white, lineWidth: 4).frame(
                                             width: 72, height: 72)
@@ -218,7 +226,8 @@
                                     }.frame(width: 80, height: 80)
                                 }
                                 .disabled(model.photo.isCapturing || model.selection != nil)
-                                .accessibilityLabel(GuideTexts.text(for: .shutterAction))
+                                .accessibilityLabel(GuideTexts.text(
+                                    for: model.timerSeconds > 0 ? .timerCancel : .shutterAction))
                                 .accessibilityIdentifier("camera.shutter")
                                 HStack {
                                     Spacer()
@@ -302,6 +311,25 @@
             .accessibilityIdentifier("camera.flash")
             .accessibilityLabel(GuideTexts.text(for: .flashTitle))
             .accessibilityValue(flashName(model.flash))
+        }
+
+        private var timerButton: some View {
+            Button(action: model.toggleTimer) {
+                HStack(spacing: 4) {
+                    Image(systemName: "timer").font(.system(size: 18, weight: .medium))
+                    if model.timerOn {
+                        Text(GuideTexts.text(for: .timerOn)).font(.system(size: 13, weight: .semibold))
+                    }
+                }
+                .foregroundStyle(model.timerOn ? CameraTokens.accent : CameraTokens.textPrimary)
+                .frame(minWidth: 44, minHeight: 44)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .disabled(!model.canToggleTimer)
+            .accessibilityIdentifier("camera.timer")
+            .accessibilityLabel(GuideTexts.text(for: .timerTitle))
+            .accessibilityValue(GuideTexts.text(for: model.timerOn ? .timerOn : .timerOff))
         }
 
         private var zoomBar: some View {
@@ -393,6 +421,17 @@
             .clipped()
             .overlay {
                 if model.canFocus { FocusLayer(model: model).clipped().onDisappear { model.clearSelection() } }
+            }
+            .overlay {
+                if model.timerSeconds > 0 {
+                    // The digit fades out each second; the stable container keeps it findable for VoiceOver.
+                    Color.clear.frame(width: 60, height: 60)
+                        .overlay { CountdownDigit(value: model.timerSeconds) }
+                        .allowsHitTesting(false)
+                        .accessibilityElement(children: .ignore)
+                        .accessibilityLabel(String(model.timerSeconds))
+                        .accessibilityIdentifier("camera.timer.countdown")
+                }
             }
             .overlay(alignment: .bottom) {
                 if model.status == .running,

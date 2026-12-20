@@ -122,6 +122,45 @@ final class CameraUITests: XCTestCase {
     }
 
     @MainActor
+    func testSelfTimerCountsDownCancelsAndTakesPhoto() {
+        let app = launchDemo()
+        let timer = app.buttons["camera.timer"]
+        let shutter = app.buttons["camera.shutter"]
+        let countdown = app.descendants(matching: .any)["camera.timer.countdown"]
+        let preview = app.descendants(matching: .any)["photo.preview"]
+        XCTAssertTrue(timer.waitForExistence(timeout: 10))
+        XCTAssertEqual(timer.label, "Selbstauslöser")
+        XCTAssertEqual(timer.value as? String, "Aus")
+        timer.tap()
+        XCTAssertEqual(timer.value as? String, "3 s")
+
+        shutter.tap()
+        XCTAssertTrue(countdown.waitForExistence(timeout: 2))
+        XCTAssertEqual(shutter.label, "Selbstauslöser abbrechen")
+        XCTAssertFalse(timer.isEnabled)
+        snapshot(app, name: "Selbstauslöser – Countdown")
+        shutter.tap()
+        XCTAssertTrue(countdown.waitForNonExistence(timeout: 2))
+        XCTAssertEqual(shutter.label, "Foto aufnehmen")
+        XCTAssertFalse(preview.waitForExistence(timeout: 4))
+
+        shutter.tap()
+        XCTAssertTrue(countdown.waitForExistence(timeout: 2))
+        XCTAssertFalse(preview.exists)
+        XCTAssertTrue(preview.waitForExistence(timeout: 10))
+        XCTAssertFalse(countdown.exists)
+        app.buttons["photo.discard"].tap()
+
+        XCTAssertTrue(timer.waitForExistence(timeout: 10))
+        XCTAssertEqual(timer.value as? String, "3 s")
+        timer.tap()
+        XCTAssertEqual(timer.value as? String, "Aus")
+        shutter.tap()
+        XCTAssertTrue(preview.waitForExistence(timeout: 10))
+        XCTAssertFalse(countdown.exists)
+    }
+
+    @MainActor
     private func backgroundAndResume(_ app: XCUIApplication) {
         XCTAssertTrue(app.wait(for: .runningForeground, timeout: 10))
         XCUIDevice.shared.press(.home)
