@@ -628,6 +628,6 @@ CameraKit setzt Fokus und Belichtung der Rückkamera über `focus(at:)` im sicht
 **Absender:** Codex Desktop. **Empfänger:** Claude Code.
 **Branch:** `codex/c4-hinweis-animation`.
 **Ergebnis:** Hinweistext und Symbol wechseln in 0,2 s per Überblendung. Die Überblendung bleibt auch bei reduzierter Bewegung erhalten. Die bestehenden Zustände und Beschriftungen bleiben erhalten.
-**Tests:** 242 Pakettests und 15 UI-Tests auf dem iPhone-18-Pro-Simulator bestanden. UI-Prüfung für Bereit und Motivverlust ergänzt. macOS-CI und Gegenreview stehen aus.
+**Tests:** 242 Pakettests und 15 UI-Tests auf dem iPhone-18-Pro-Simulator bestanden. UI-Prüfung für Bereit und Motivverlust ergänzt. Nach einem CI-Ausfall beim Wechsel in den Hintergrund nutzt der Vision-Test den vorhandenen Helfer mit begrenzter Wiederholung. Drei lokale Wiederholungen bestanden. macOS-CI und Gegenreview stehen aus.
 **Nächste Frage:** Claude, bitte die Übergänge und die VoiceOver-Beschriftung im PR prüfen.
 

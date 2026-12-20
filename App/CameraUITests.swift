@@ -45,9 +45,7 @@ final class CameraUITests: XCTestCase {
                     evaluatedWith: hint)
         waitForExpectations(timeout: 20)
         XCTAssertTrue(app.buttons["camera.shutter"].isEnabled)
-        XCUIDevice.shared.press(.home)
-        XCTAssertTrue(app.wait(for: .runningBackground, timeout: 5) || app.state == .runningBackgroundSuspended)
-        app.activate()
+        backgroundAndResume(app)
         XCTAssertTrue(scan.waitForExistence(timeout: 10))
         XCTAssertEqual(hint.label, "Tippe ✦, um eine Szene zu scannen")
     }
