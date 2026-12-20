@@ -128,6 +128,31 @@
             XCTAssertLessThan(maxDeviation, 0.05)
         }
 
+        func testRearLandscapeBufferTracksNearTopOfPortraitCrop() async throws {
+            // 640 × 360 rotated right becomes 360 × 640. The 3:4 preview
+            // removes 80 pixels at either end of the original horizontal axis.
+            // A 96-pixel square starts at sensor (152, 234), upright (126, 152).
+            let tracker = VisionSceneTracker()
+            let start = NormRect(
+                center: NormPoint(x: 126.0 / 360, y: 72.0 / 480),
+                width: 96.0 / 360, height: 96.0 / 480)
+            await tracker.start(generation: 6, rect: start)
+            for step in 0..<24 {
+                let offset = Double(step * 3)
+                let sensor = try Self.frame(
+                    cx: (152 + offset) / 640, cy: 234.0 / 360, size: 96.0 / 640,
+                    time: Double(step) / 30, width: 640, height: 360)
+                let frame = CameraFrame(
+                    pixelBuffer: sensor.pixelBuffer, timestamp: sensor.timestamp,
+                    orientation: .right, zoomFactor: 1)
+                let sample = await tracker.track(frame)
+                let rect = try XCTUnwrap(sample?.rect, "Bild \(step)")
+                XCTAssertEqual(rect.center.x, start.center.x, accuracy: 0.05)
+                XCTAssertEqual(rect.center.y, (72 + offset) / 480, accuracy: 0.05)
+            }
+            await tracker.stop()
+        }
+
         func testStopEndsResults() async throws {
             let tracker = VisionSceneTracker()
             await tracker.start(generation: 1, rect: Self.box(cx: 0.5, cy: 0.5))
