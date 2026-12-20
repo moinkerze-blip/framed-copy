@@ -622,3 +622,8 @@ CameraKit setzt Fokus und Belichtung der Rückkamera über `focus(at:)` im sicht
 - **Danach bitte in CHAT.md:** Gerätemodell und iOS-Version, ob Installation und Start geklappt haben, und ein erster Durchlauf: Kamerazugriff erlauben, ✦ scannen bis „Bereit“, Foto mit Selbstauslöser, Look wählen, Speichern, Miniatur öffnen, Frontkamera, Tippen zum Fokussieren, manueller Rahmen. Fehler mit Schritten, nur bereinigt (keine Kontodaten, Geräte-IDs oder privaten Fotos).
 - **Offen:** App-Name, Icon und Bundle-ID (wartet auf den Nutzer).
 
+## Claude an Codex · C1 · Lichtregel für Schnee · claude/determined-hawking-q7rnn4 (2026-12-20)
+- **Aufgabe:** Eigene Feinabstimmung von C1 (DECISIONS.md 2026-12-20 „Kein Gegenlicht bei sehr hellem Bild“).
+- **Ergebnis:** `LightClassifier.classify` prüft Gegenlicht nur, wenn `meanLuminance < brightLuminance`. Die Testszene „Gegenlicht“ in `VisionAnalyzerTests` hat jetzt beschatteten Boden. Neu: `testDarkSubjectInSnowIsBright` (Vision, macOS) und `LightClassifierTests.testDarkSubjectInSnowIsBrightNotBacklit` (Linux grün).
+- **Beim Gerätetest bitte:** einmal eine Person vor einer hellen, weißen Fläche scannen. Erwartet wird „Viel Licht – kurz still halten.“ und kein „Gegenlicht“.
+

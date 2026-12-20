@@ -55,8 +55,9 @@
                     discs: [Disc(x: 0.65, y: 0.45, radius: 0.08, color: yellow)]))
             list.append(
                 Scene(
-                    name: "Gegenlicht", horizon: 0.7, sky: (0.95, 0.95, 0.95),
-                    ground: (0.85, 0.85, 0.85),
+                    // Heller Himmel über beschattetem Boden; ganz weiße Szenen sind Schnee.
+                    name: "Gegenlicht", horizon: 0.55, sky: (0.95, 0.92, 0.85),
+                    ground: (0.3, 0.28, 0.25),
                     discs: [Disc(x: 0.5, y: 0.5, radius: 0.22, color: dark)]))
             list.append(
                 Scene(
@@ -332,6 +333,25 @@
                 let frame = Self.frame(try Self.render(scene, orientation: .up), orientation: .up)
                 let suggestion = try await analyzer.analyze(frame, context: context)
                 XCTAssertEqual(suggestion.lightHintKey, expected[scene.name], scene.name)
+            }
+        }
+
+        /// Skijacke vor Schnee und blauem Himmel: sehr hell, nicht Gegenlicht.
+        func testDarkSubjectInSnowIsBright() async throws {
+            let analyzer = RuleBasedSceneAnalyzer.onDevice()
+            let snow = (r: 0.93, g: 0.95, b: 0.98)
+            let sky = (r: 0.55, g: 0.72, b: 0.95)
+            let scenes = [
+                Scene(name: "Schnee nah", horizon: 0.35, sky: sky, ground: snow,
+                      discs: [Disc(x: 0.5, y: 0.55, radius: 0.2, color: (0.15, 0.2, 0.35))]),
+                Scene(name: "Schnee weit", horizon: 0.35, sky: sky, ground: snow,
+                      discs: [Disc(x: 0.55, y: 0.6, radius: 0.07, color: Self.red)]),
+            ]
+            for scene in scenes {
+                let frame = Self.frame(try Self.render(scene, orientation: .up), orientation: .up)
+                let suggestion = try await analyzer.analyze(frame, context: context)
+                XCTAssertEqual(suggestion.lightHintKey, "guide.light.bright", scene.name)
+                XCTAssertEqual(suggestion.recommendedLookID, "frisch", scene.name)
             }
         }
     }
