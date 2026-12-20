@@ -13,6 +13,11 @@ final class CameraUITests: XCTestCase {
     @MainActor
     func testLaunchShowsCameraRoot() {
         let app = launchDemo()
+        let shutter = app.buttons["camera.shutter"]
+        XCTAssertTrue(shutter.waitForExistence(timeout: 10))
+        XCTAssertLessThanOrEqual(shutter.frame.maxY, app.frame.maxY - 8,
+                                 "Der Auslöser muss ohne Scrollen vollständig sichtbar sein.")
+        XCTAssertLessThanOrEqual(app.buttons["camera.scan"].frame.maxY, app.frame.maxY - 8)
         XCTAssertTrue(app.descendants(matching: .any)["camera.root"].waitForExistence(timeout: 10))
         XCTAssertTrue(app.buttons["camera.scan"].waitForExistence(timeout: 10))
         XCTAssertEqual(app.buttons["camera.scan"].label, "Szene scannen")
