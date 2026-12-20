@@ -33,6 +33,37 @@ final class CameraViewModel {
     private let usesVision: Bool
     @ObservationIgnored private var analysis: Task<Void, Never>?
     @ObservationIgnored private var zoomCommand: Task<Void, Never>?
+    private(set) var selection: ManualCrop?
+    private(set) var seconds = 0
+    @ObservationIgnored private var countdown: Task<Void, Never>?
+
+    func release(_ crop: ManualCrop) {
+        guard selection == nil, canFocus, case .idle = guide.phase else { return }
+        selection = crop
+        seconds = 2
+        countdown = Task { [weak self] in
+            do {
+                try await Task.sleep(for: .seconds(1))
+                try Task.checkCancellation()
+                self?.seconds = 1
+                try await Task.sleep(for: .seconds(1))
+                try Task.checkCancellation()
+            } catch { return }
+            guard let self else { return }
+            self.countdown = nil
+            self.clearSelection()
+            guard self.canFocus, case .idle = self.guide.phase else { return }
+            self.queueZoom(crop.targetZoom, animated: true)
+        }
+    }
+
+    func clearSelection() {
+        countdown?.cancel()
+        countdown = nil
+        seconds = 0
+        selection = nil
+    }
+
     private var maximumZoom = 1.0
 
     func manualPreview(_ start: CGPoint, _ end: CGPoint, _ size: CGSize) -> ManualCrop? {
@@ -49,7 +80,7 @@ final class CameraViewModel {
 
     var canSelectZoom: Bool {
         guard case .idle = guide.phase else { return false }
-        return factors.count > 1 && status == .running && !shutterDimmed && photo.capture == nil
+        return selection == nil && factors.count > 1 && status == .running && !shutterDimmed && photo.capture == nil
     }
 
     func selectZoom(_ factor: Double) {
@@ -145,6 +176,7 @@ final class CameraViewModel {
     }
 
     private func resetGuidance() {
+        clearSelection()
         analysis?.cancel()
         captureToken = UUID()
         shutterDimmed = false
@@ -202,7 +234,7 @@ final class CameraViewModel {
         do {
             try await camera.start()
             factors = await camera.availableZoomFactors()
-            maximumZoom = (await camera.zoomRange()).upperBound
+            maximumZoom = ManualCrop.limit(steps: factors, hardware: (await camera.zoomRange()).upperBound)
             flashModes = await camera.availableFlashModes()
             flash = flash.supported(in: flashModes)
             try Task.checkCancellation()
@@ -246,6 +278,7 @@ final class CameraViewModel {
     }
 
     func takePhoto() async {
+        guard selection == nil else { return }
         guard status == .running, !shutterDimmed, !photo.isCapturing, photo.capture == nil else { return }
         let token = UUID()
         captureToken = token
@@ -266,6 +299,7 @@ final class CameraViewModel {
     }
 
     func scan() {
+        if selection != nil { clearSelection(); return }
         guard status == .running, !shutterDimmed, !photo.isCapturing, photo.capture == nil else { return }
         switch guide.viewState.button {
         case .cancel:

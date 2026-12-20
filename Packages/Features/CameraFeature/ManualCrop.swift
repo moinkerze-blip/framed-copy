@@ -4,6 +4,14 @@ import Foundation
 /// Drag endpoints are relative to the visible portrait 3:4 preview.
 /// Equal normalized sides preserve the photo aspect ratio.
 struct ManualCrop {
+    // Provisional quality limit pending device comparisons. Steps use wide-relative units.
+    static let digitalAllowance = 2.0
+
+    static func limit(steps: [Double], hardware: Double) -> Double {
+        let highest = steps.filter { $0.isFinite && $0 >= 1 }.max() ?? 1
+        return min(hardware, highest * digitalAllowance)
+    }
+
     static let dragThreshold: CGFloat = 12
 
     static func drag(from start: CGPoint, to end: CGPoint, in size: CGSize,

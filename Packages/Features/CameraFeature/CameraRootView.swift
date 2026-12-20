@@ -10,6 +10,8 @@
         let model: CameraViewModel
         @State private var tap: (id: UUID, location: CGPoint)?
 
+        @Environment(\.accessibilityReduceMotion) private var reduceMotion
+        @State private var digitScale = 1.0
         @GestureState private var drag: DragGesture.Value?
 
         var body: some View {
@@ -24,6 +26,11 @@
                                 if case .first(let value) = event { state = value }
                             }
                             .onEnded { result in
+                                if case .first(let value) = result,
+                                   let crop = model.manualPreview(value.startLocation, value.location, proxy.size) {
+                                    model.release(crop)
+                                    return
+                                }
                                 guard case .second(let event) = result,
                                       let point = ViewfinderTap.normalized(event.location, in: proxy.size)
                                 else { return }
@@ -31,7 +38,9 @@
                                 Task { await model.focus(at: point) }
                             }
                     )
-                if let drag, let crop = model.manualPreview(drag.startLocation, drag.location, proxy.size) {
+                    .allowsHitTesting(model.selection == nil)
+                let preview = drag.flatMap { model.manualPreview($0.startLocation, $0.location, proxy.size) }
+                if let crop = model.selection ?? preview {
                     let rect = crop.rect
                     Rectangle()
                         .strokeBorder(CameraTokens.accent, lineWidth: 2)
@@ -39,8 +48,30 @@
                         .overlay(alignment: .bottomTrailing) {
                             Circle().fill(CameraTokens.accent).frame(width: 12, height: 12)
                         }
+                        .overlay {
+                            if model.seconds > 0 {
+                                Text(verbatim: String(model.seconds))
+                                    .font(.system(size: 40, weight: .bold))
+                                    .foregroundStyle(CameraTokens.accent)
+                                    .fixedSize()
+                                    .scaleEffect(reduceMotion ? 1 : digitScale)
+                                    .onChange(of: model.seconds, initial: true) { _, _ in
+                                        digitScale = 1.2
+                                        withAnimation(reduceMotion ? nil : .easeOut(duration: 1)) {
+                                            digitScale = 1
+                                        }
+                                    }
+                            }
+                        }
                         .position(x: rect.center.x * proxy.size.width, y: rect.center.y * proxy.size.height)
                         .allowsHitTesting(false)
+                    if model.selection == nil {
+                        Text(GuideTexts.manualSizing)
+                            .foregroundStyle(CameraTokens.accent)
+                            .padding(8).background(.black.opacity(0.7), in: Capsule())
+                            .frame(maxWidth: .infinity)
+                            .allowsHitTesting(false)
+                    }
                 } else if let tap {
                     RoundedRectangle(cornerRadius: 6)
                         .stroke(CameraTokens.accent, lineWidth: 2)
@@ -177,7 +208,7 @@
                                             .scaleEffect(model.photo.isCapturing ? 0.9 : 1)
                                     }.frame(width: 80, height: 80)
                                 }
-                                .disabled(model.photo.isCapturing)
+                                .disabled(model.photo.isCapturing || model.selection != nil)
                                 .accessibilityLabel(GuideTexts.text(for: .shutterAction))
                                 .accessibilityIdentifier("camera.shutter")
                                 HStack {
@@ -185,14 +216,13 @@
                                     Button(action: model.scan) {
                                         ZStack {
                                             Circle().fill(CameraTokens.accent.opacity(0.2))
-                                            if model.guide.viewState.button == .scan {
+                                            if model.selection == nil && model.guide.viewState.button == .scan {
                                                 ScanMark().stroke(
                                                     CameraTokens.accent, lineWidth: 2
                                                 ).padding(14)
                                             } else {
                                                 Image(
-                                                    systemName: model.guide.viewState.button
-                                                        == .cancel ? "xmark" : "arrow.clockwise"
+                                                    systemName: (model.selection != nil || model.guide.viewState.button == .cancel) ? "xmark" : "arrow.clockwise"
                                                 )
                                                 .font(.system(size: 20, weight: .medium))
                                                 .foregroundStyle(CameraTokens.accent)
@@ -202,7 +232,7 @@
                                             height: CameraTokens.scanDiameter)
                                     }
                                     .accessibilityLabel(
-                                        model.guide.viewState.button == .cancel
+                                        (model.selection != nil || model.guide.viewState.button == .cancel)
                                             ? GuideTexts.text(for: .cancelAction) : GuideTexts.text(for: .scanAction)
                                     )
                                     .accessibilityIdentifier("camera.scan")
@@ -225,6 +255,7 @@
         }
 
         private var hint: String {
+            if model.selection != nil { return "" }
             if model.status == .running {
                 return model.guide.viewState.germanHint
             }
@@ -323,7 +354,7 @@
             }
             .clipped()
             .overlay {
-                if model.canFocus { FocusLayer(model: model).clipped() }
+                if model.canFocus { FocusLayer(model: model).clipped().onDisappear { model.clearSelection() } }
             }
             .overlay(alignment: .bottom) {
                 if model.status == .running, !model.zoomSteps.isEmpty {
