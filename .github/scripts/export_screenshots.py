@@ -54,7 +54,8 @@ for item in attachments(manifest):
     if item.get("isAssociatedWithFailure"):
         continue
     label = item.get("suggestedHumanReadableName", "")
-    name = next((n for n in expected if label.startswith(n)), None)
+    # Longest match, so "A" never takes the image of a longer name "A B".
+    name = max((n for n in expected if label.startswith(n)), key=len, default=None)
     if name is None or name in found:
         continue
     path = png_file(item["exportedFileName"])
