@@ -112,6 +112,20 @@ final class CameraUITests: XCTestCase {
         let hint = app.staticTexts["guide.hint"]
         let idle = hint.label
         scan.tap()
+        let accept = app.buttons["proposal.accept"]
+        XCTAssertTrue(accept.waitForExistence(timeout: 10))
+        XCTAssertNotEqual(hint.label, "Schwenke nach rechts")
+        XCTAssertFalse(app.staticTexts["guide.ready"].exists)
+        snapshot(app, name: "Sucher – Motivvorschlag")
+        app.buttons["proposal.reject"].tap()
+        XCTAssertEqual(hint.label, idle)
+        XCTAssertFalse(accept.exists)
+        scan.tap()
+        let rescan = app.buttons["proposal.rescan"]
+        XCTAssertTrue(rescan.waitForExistence(timeout: 10))
+        rescan.tap()
+        XCTAssertTrue(accept.waitForExistence(timeout: 10))
+        accept.tap()
         expectation(for: NSPredicate(format: "label == %@", "Schwenke nach rechts"), evaluatedWith: hint)
         waitForExpectations(timeout: 10)
         XCTAssertEqual(scan.label, "Scan abbrechen")
@@ -130,7 +144,7 @@ final class CameraUITests: XCTestCase {
         let scan = app.buttons["camera.scan"]
         XCTAssertTrue(scan.waitForExistence(timeout: 10))
         let ready = app.staticTexts["guide.ready"]
-        XCTAssertTrue(scanUntilReady(scan: scan, ready: ready))
+        XCTAssertTrue(scanUntilReady(app: app, scan: scan, ready: ready))
         XCTAssertTrue(ready.label.hasSuffix(" · Bereit"))
         XCTAssertEqual(scan.label, "Szene scannen")
         // Scanning may finish before XCTest can observe the hidden level.
@@ -148,7 +162,7 @@ final class CameraUITests: XCTestCase {
         XCTAssertEqual(scan.label, "Szene scannen")
         XCTAssertFalse(level.exists, "Nach Motivverlust muss die Wasserwaage ausgeblendet sein.")
         snapshot(app, name: "Sucher – Motiv verloren")
-        XCTAssertTrue(scanUntilReady(scan: scan, ready: ready))
+        XCTAssertTrue(scanUntilReady(app: app, scan: scan, ready: ready))
     }
 
     @MainActor
@@ -444,7 +458,7 @@ final class CameraUITests: XCTestCase {
         app.launch()
         let shutter = app.buttons["camera.shutter"]
         XCTAssertTrue(shutter.waitForExistence(timeout: 30))
-        guard scanUntilReady(scan: app.buttons["camera.scan"], ready: app.staticTexts["guide.ready"])
+        guard scanUntilReady(app: app, scan: app.buttons["camera.scan"], ready: app.staticTexts["guide.ready"])
         else { return XCTFail("Demo wurde nicht bereit") }
         shutter.tap()
         let preview = app.descendants(matching: .any)["photo.preview"]
@@ -613,11 +627,13 @@ final class CameraUITests: XCTestCase {
     /// The video loops independently of UI-test launch timing. Only retry a scan
     /// after a real analysis failure, never cancel a guide that is in progress.
     @MainActor
-    private func scanUntilReady(scan: XCUIElement, ready: XCUIElement) -> Bool {
+    private func scanUntilReady(app: XCUIApplication, scan: XCUIElement, ready: XCUIElement) -> Bool {
         let deadline = Date().addingTimeInterval(24)
         while Date() < deadline {
             if ready.exists { return true }
-            if scan.exists, scan.label == "Szene scannen" { scan.tap() }
+            let accept = app.buttons["proposal.accept"]
+            if accept.exists { accept.tap() }
+            else if scan.exists, scan.label == "Szene scannen" { scan.tap() }
             if ready.waitForExistence(timeout: 1) { return true }
         }
         return false

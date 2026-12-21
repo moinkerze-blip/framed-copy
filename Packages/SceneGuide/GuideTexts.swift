@@ -68,6 +68,9 @@ public enum GuideTexts {
         .flashOn: "An",
         .flashAuto: "Automatisch",
         .levelAccessibility: "Wasserwaage",
+        .acceptProposal: "Annehmen",
+        .rejectProposal: "Ablehnen",
+        .rescanProposal: "Neu scannen",
         .scanAction: "Szene scannen",
         .cancelAction: "Scan abbrechen",
         .subjectFallback: "Motiv",
@@ -146,6 +149,9 @@ public enum CameraTextKey: String, CaseIterable, Sendable {
     case flashAuto = "camera.flash.auto"
     case levelAccessibility = "camera.level.accessibility"
     /// Bedienungshilfe des ✦-Knopfs.
+    case acceptProposal = "camera.proposal.accept"
+    case rejectProposal = "camera.proposal.reject"
+    case rescanProposal = "camera.proposal.rescan"
     case scanAction = "camera.scan.accessibility"
     /// Bedienungshilfe des ×-Knopfs.
     case cancelAction = "camera.cancel.accessibility"

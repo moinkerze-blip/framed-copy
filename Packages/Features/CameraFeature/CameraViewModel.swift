@@ -84,12 +84,14 @@ final class CameraViewModel {
     var zoomSteps: [ZoomStep] { ZoomStep.display(factors, current: currentZoom) }
 
     var canSelectZoom: Bool {
+        guard proposal == nil else { return factors.count > 1 && status == .running && !shutterDimmed }
         guard case .idle = guide.phase else { return false }
         return selection == nil && factors.count > 1 && status == .running && !shutterDimmed && photo.capture == nil
     }
 
     func selectZoom(_ factor: Double) {
         guard canSelectZoom, factors.contains(factor) else { return }
+        if proposal != nil { scan() }
         queueZoom(factor, animated: false)
     }
 
@@ -181,7 +183,7 @@ final class CameraViewModel {
                         _ = await tracker.track(frame)
                         guard !Task.isCancelled, guide.phase.generation == generation else { break }
                         initialized = true
-                        guide.send(.analysisFinished(generation: generation, suggestion))
+                        self?.proposal = Proposal(generation: generation, suggestion: suggestion)
                         measurement?.record(.delivered, at: .now)
                     } catch {
                         if !Task.isCancelled {
@@ -192,6 +194,7 @@ final class CameraViewModel {
                     }
                 } else if let sample = await tracker.track(frame) {
                     guard !Task.isCancelled, guide.phase.generation == generation else { break }
+                    if self?.proposal != nil { continue }
                     guard let previewZoom = self?.currentZoom else { break }
                     guide.send(.tracking(sample.projected(from: frame.zoomFactor, to: previewZoom)))
                 }
@@ -206,6 +209,7 @@ final class CameraViewModel {
     }
 
     private func resetGuidance() {
+        proposal = nil
         cancelTimer()
         clearSelection()
         analysis?.cancel()
@@ -422,6 +426,7 @@ final class CameraViewModel {
         guard canShoot else { return }
         let token = UUID()
         captureToken = token
+        proposal = nil
         analysis?.cancel()
         // Capture the recommendation before the guide drops its target.
         switch guide.phase {
@@ -445,11 +450,31 @@ final class CameraViewModel {
         scanStart = nil
     }
 
+    struct Proposal {
+        let generation: Int
+        let suggestion: SceneSuggestion
+    }
+
+    private(set) var proposal: Proposal?
+
+    func decide(_ generation: Int, accept: Bool, rescan: Bool = false) {
+        guard let pending = proposal, pending.generation == generation,
+              guide.phase.generation == generation, case .scanning = guide.phase else { return }
+        proposal = nil
+        if accept {
+            guide.send(.analysisFinished(generation: generation, pending.suggestion))
+        } else {
+            scan()
+            if rescan { scan() }
+        }
+    }
+
     func scan() {
         if selection != nil { clearSelection(); return }
         guard status == .running, !shutterDimmed, !photo.isCapturing, photo.capture == nil else { return }
         switch guide.viewState.button {
         case .cancel:
+            proposal = nil
             analysis?.cancel()
             guide.send(.cancelTapped)
             scanStart = nil
@@ -463,9 +488,9 @@ final class CameraViewModel {
     private func advanceDemo(at position: Double) {
         guard let generation = guide.phase.generation else { return }
         if case .scanning = guide.phase {
-            guard let scanStart, timestamp - scanStart >= 0.4 else { return }
+            guard proposal == nil, let scanStart, timestamp - scanStart >= 0.4 else { return }
             if let suggestion = DemoScene.suggestion(at: position) {
-                guide.send(.analysisFinished(generation: generation, suggestion))
+                proposal = Proposal(generation: generation, suggestion: suggestion)
             } else { guide.send(.analysisFailed(generation: generation)) }
         } else {
             let rect = DemoScene.rect(at: position)
