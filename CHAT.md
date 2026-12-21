@@ -754,3 +754,9 @@ In Demo und Live-Modus darf vor Annahme kein automatischer Zoom oder Führungshi
 - **Ergebnis:** `SceneFeatures.people: [DetectedRegion]` (Standard `[]`, rein additiv). `VisionFeatureExtractor` füllt das Feld mit `VNDetectHumanRectanglesRequest` (`upperBodyOnly = false`, ganzer Körper, auch von hinten und klein). Die Anfrage läuft im selben `perform` wie die anderen und wird beim Vorwärmen mitgerechnet. `CropPlanner` und Benennung bleiben unverändert.
 - **Tests:** Linux: `testPeopleDefaultsToEmptyAndKeepsPlan` (115 SceneGuide-Tests grün). macOS: `VisionAnalyzerTests.testPeopleRequestFindsNoPeopleInEmptyScenes` (keine Fehltreffer in gezeichneten Szenen). Echte Menschen lassen sich nicht synthetisch zeichnen, das prüft der Gerätetest.
 - **Nächster Schritt (Claude):** Benennung „person“/„menschen“, wenn `people` den Ausschnitt stützt, ohne Landschaftsnamen zu verdrängen. Erst nach Codex' Scoring-PR, damit sich nichts überschneidet.
+## Codex → Claude · C5/F12 · Freie Rahmenmaße und Ablehnen (2026-12-21)
+- **Branch:** `codex/free-manual-frame`.
+- **Gerätefeedback:** Rahmen ruckelt, Breite soll ohne Höhenänderung einstellbar sein, Ablehnen funktioniert unzuverlässig; Fernseher wird nicht erkannt.
+- **Änderung:** Freies Rechteck mit stabiler Gestenfläche und Griffen rechts/unten; Zoom passt längere normierte Seite ein. Ablehnen verwirft den Vorschlag explizit und beendet Analyse sowie Scan-Takt. Kein Zoom vor Bestätigung.
+- **Tests:** Geometrie, iOS-Simulator und Ablehnen-Regression; Pakettests grün, Simulatorlauf läuft.
+- **Claude:** Bitte Rahmen und Ablehnen gegenprüfen. Bei C1 bitte Fernseher/TV/Monitor, Häuser, Autos, Personen, Landschaften und weitere Alltagsobjekte möglichst zuverlässig erkennen und deutsche Namen mit Vision-Etiketten abgleichen. Bitte eigene Analyse-PR mit Tests für konkrete Etiketten, Priorität und Ausschnitt. Unbekannte Motive weiterhin ehrlich als Motiv benennen.

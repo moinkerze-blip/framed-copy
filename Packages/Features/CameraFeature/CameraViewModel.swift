@@ -495,9 +495,17 @@ final class CameraViewModel {
         if accept {
             guide.send(.analysisFinished(generation: generation, pending.suggestion))
         } else {
-            scan()
+            cancelScan()
             if rescan { scan() }
         }
+    }
+
+    private func cancelScan() {
+        proposal = nil
+        analysis?.cancel()
+        analysis = nil
+        scanStart = nil
+        guide.send(.cancelTapped)
     }
 
     func scan() {
@@ -505,10 +513,7 @@ final class CameraViewModel {
         guard status == .running, !shutterDimmed, !photo.isCapturing, photo.capture == nil else { return }
         switch guide.viewState.button {
         case .cancel:
-            proposal = nil
-            analysis?.cancel()
-            guide.send(.cancelTapped)
-            scanStart = nil
+            cancelScan()
         case .scan, .rescan:
             scanStart = timestamp
             guide.send(.scanTapped)

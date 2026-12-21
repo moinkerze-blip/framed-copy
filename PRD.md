@@ -73,8 +73,8 @@ Zielgruppe [V]: Menschen, die mit dem Handy fotografieren, aber keine Fotokenntn
 - Ohne Netz muss der Scan funktionieren (Grundfunktion auf dem Gerät). Ob für Motivname und Lichttext zusätzlich ein Cloud-Modell genutzt wird, ist eine offene Entscheidung (siehe ARCHITECTURE.md).
 
 ### F12 Manueller Rahmen
-- Finger auf dem Sucher ziehen → gelber Rahmen im Seitenverhältnis des Fotos mit Griff unten rechts. Text „Rahmen aufziehen.“
-- Loslassen → Rahmen verschieben oder am Griff anpassen → Annehmen → Countdown 2, 1 → Kamera zoomt auf den Ausschnitt und führt wie bei F8.
+- Finger auf dem Sucher ziehen → gelber frei rechteckiger Motivrahmen mit Griffen rechts und unten. Text „Rahmen aufziehen.“
+- Loslassen → Rahmen verschieben oder Breite und Höhe unabhängig anpassen → Annehmen → Countdown 2, 1 → Kamera zoomt so, dass der gesamte Ausschnitt im 3:4-Foto bleibt, und führt wie bei F8.
 - Zu kleiner Rahmen (größer als maximaler Zoom) → Rahmen wird auf das Maximum begrenzt.
 
 ### F17–F25 Editor

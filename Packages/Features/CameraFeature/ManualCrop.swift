@@ -2,7 +2,7 @@ import CameraKit
 import Foundation
 
 /// Drag endpoints are relative to the visible portrait 3:4 preview.
-/// Equal normalized sides preserve the photo aspect ratio.
+/// The selection may have independent sides; optical zoom fits the entire selection.
 struct ManualCrop {
     // Quality limit: twice the longest lens step (DECISIONS.md 2026-12-20). Steps use wide-relative units.
     static let digitalAllowance = 2.0
@@ -39,13 +39,24 @@ struct ManualCrop {
                                         width: rect.width, height: rect.height), targetZoom: targetZoom)
     }
 
+    func resizeAxes(at point: CGPoint, in size: CGSize) -> (horizontal: Bool, vertical: Bool) {
+        let margin = 22.0
+        let left = rect.minX * size.width
+        let right = rect.maxX * size.width
+        let top = rect.minY * size.height
+        let bottom = rect.maxY * size.height
+        return (abs(point.x - right) <= margin && point.y >= top - margin && point.y <= bottom + margin,
+                abs(point.y - bottom) <= margin && point.x >= left - margin && point.x <= right + margin)
+    }
+
     func resized(dx: Double, dy: Double, maximumZoom: Double) -> ManualCrop {
         guard dx.isFinite, dy.isFinite, maximumZoom.isFinite, maximumZoom >= targetZoom else { return self }
-        let currentZoom = targetZoom * rect.width
-        let delta = abs(dx) >= abs(dy) ? dx : dy
-        let side = min(1 - max(rect.x, rect.y), max(currentZoom / maximumZoom, rect.width + delta))
-        return ManualCrop(rect: NormRect(x: rect.x, y: rect.y, width: side, height: side),
-                          targetZoom: min(maximumZoom, currentZoom / side))
+        let currentZoom = targetZoom * max(rect.width, rect.height)
+        let minimum = currentZoom / maximumZoom
+        let width = min(1 - rect.x, max(minimum, rect.width + dx))
+        let height = min(1 - rect.y, max(minimum, rect.height + dy))
+        return ManualCrop(rect: NormRect(x: rect.x, y: rect.y, width: width, height: height),
+                          targetZoom: min(maximumZoom, currentZoom / max(width, height)))
     }
 
     init?(from start: NormPoint, to end: NormPoint, currentZoom: Double, maximumZoom: Double) {
@@ -59,13 +70,14 @@ struct ManualCrop {
         let span = max(abs(dx), abs(dy))
         guard span > 0 else { return nil }
 
-        let side = max(span, currentZoom / maximumZoom)
-        // Keep the starting corner fixed until the frame reaches an edge.
-        func origin(_ anchor: Double, _ delta: Double) -> Double {
-            min(1 - side, max(0, delta < 0 ? anchor - side : anchor))
+        let minimum = currentZoom / maximumZoom
+        let width = max(abs(dx), minimum)
+        let height = max(abs(dy), minimum)
+        func origin(_ anchor: Double, _ delta: Double, _ length: Double) -> Double {
+            min(1 - length, max(0, delta < 0 ? anchor - length : anchor))
         }
-        rect = NormRect(x: origin(start.x, dx), y: origin(start.y, dy),
-                        width: side, height: side)
-        targetZoom = min(maximumZoom, currentZoom / side)
+        rect = NormRect(x: origin(start.x, dx, width), y: origin(start.y, dy, height),
+                        width: width, height: height)
+        targetZoom = min(maximumZoom, currentZoom / max(width, height))
     }
 }

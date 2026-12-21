@@ -114,9 +114,21 @@ final class CameraUITests: XCTestCase {
         start.press(forDuration: 0.1, thenDragTo: end)
         let accept = app.buttons["manual.accept"]
         XCTAssertTrue(accept.waitForExistence(timeout: 5))
-        let middle = finder.coordinate(withNormalizedOffset: CGVector(dx: 0.42, dy: 0.35))
-        middle.press(forDuration: 0.1, thenDragTo: finder.coordinate(withNormalizedOffset: CGVector(dx: 0.50, dy: 0.40)))
+        func dimensions() -> [Double] {
+            (accept.value as? String ?? "").components(separatedBy: " × ").compactMap(Double.init)
+        }
+        let before = dimensions()
+        XCTAssertEqual(before.count, 2)
+        let right = finder.coordinate(withNormalizedOffset: CGVector(dx: 0.60, dy: 0.35))
+        right.press(forDuration: 0.1, thenDragTo: finder.coordinate(withNormalizedOffset: CGVector(dx: 0.54, dy: 0.35)))
+        let after = dimensions()
+        guard before.count == 2, after.count == 2 else { return XCTFail("Rahmenmaße fehlen") }
+        XCTAssertLessThan(after[0], before[0])
+        XCTAssertEqual(after[1], before[1], accuracy: 0.01)
         XCTAssertTrue(accept.exists)
+        let middle = finder.coordinate(withNormalizedOffset: CGVector(dx: 0.39, dy: 0.35))
+        middle.press(forDuration: 0.1, thenDragTo: finder.coordinate(withNormalizedOffset: CGVector(dx: 0.47, dy: 0.40)))
+        XCTAssertEqual(dimensions(), after)
         snapshot(app, name: "Sucher – Manueller Rahmen bearbeitbar")
         app.buttons["manual.reject"].tap()
         XCTAssertTrue(accept.waitForNonExistence(timeout: 5))
@@ -141,6 +153,7 @@ final class CameraUITests: XCTestCase {
         app.buttons["proposal.reject"].tap()
         XCTAssertEqual(hint.label, idle)
         XCTAssertFalse(accept.exists)
+        XCTAssertFalse(accept.waitForExistence(timeout: 2), "Abgelehnter Vorschlag darf nicht zurückkehren")
         scan.tap()
         let rescan = app.buttons["proposal.rescan"]
         XCTAssertTrue(rescan.waitForExistence(timeout: 10))

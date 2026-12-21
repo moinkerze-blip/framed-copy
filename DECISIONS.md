@@ -83,3 +83,5 @@ Für jede Entscheidung Datum, Begründung und Folgen festhalten.
 
 ## 2026-12-21 · Lokale ästhetische Zweitbewertung auf dem iPhone
 - Der Projektinhaber bestätigt allgemeine Erkennung attraktiver Bildausschnitte, unabhängig von den Beispielmotiven. Das Apple-Vision-Framework ist bereits Bestandteil der iPhone-App. Auf iOS 18+ kann dessen lokale Ästhetikbewertung zwei geometrisch zulässige Kandidaten vergleichen; iOS 17 behält die lokale regelbasierte Auswahl. Keine neue Abhängigkeit, kein Server und keine Vision-Pro-App.
+## 2026-12-21 · Frei rechteckiger manueller Motivrahmen
+- Der Projektinhaber wünscht unabhängige Breite und Höhe. Der Rahmen markiert das Motiv; der optische Zoom richtet sich nach der längeren normierten Seite, sodass das ganze Motiv im unveränderten 3:4-Foto bleibt.
