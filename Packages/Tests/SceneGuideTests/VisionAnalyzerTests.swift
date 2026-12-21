@@ -2,7 +2,7 @@
     import CameraKit
     import CoreVideo
     import Foundation
-    import SceneGuide
+    @testable import SceneGuide
     import Vision
     import XCTest
 
