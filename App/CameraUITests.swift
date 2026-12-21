@@ -288,7 +288,8 @@ final class CameraUITests: XCTestCase {
     @MainActor
     func testDeniedSaveKeepsPreviewAndAllowsDiscard() {
         let app = XCUIApplication()
-        app.launchArguments = ["--demo-camera", "--test-photo-denied"]
+        app.launchArguments = ["--demo-camera", "--test-photo-denied",
+                               "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryL"]
         app.launch()
         let shutter = app.buttons["camera.shutter"]
         XCTAssertTrue(shutter.waitForExistence(timeout: 30))
@@ -314,6 +315,15 @@ final class CameraUITests: XCTestCase {
             XCTAssertTrue(preview.exists)
             XCTAssertTrue(save.isEnabled)
             XCTAssertTrue(white.isSelected)
+            if attempt == 1 {
+                let discard = app.buttons["photo.discard"]
+                XCTAssertTrue(save.isHittable)
+                XCTAssertTrue(discard.isHittable)
+                XCTAssertTrue(app.frame.contains(message.frame))
+                XCTAssertFalse(message.frame.intersects(save.frame))
+                XCTAssertFalse(message.frame.intersects(discard.frame))
+                snapshot(app, name: "Editor – Fotozugriff verweigert – Groß")
+            }
         }
 
         // A failed save must not append a history entry or reset the edit.
