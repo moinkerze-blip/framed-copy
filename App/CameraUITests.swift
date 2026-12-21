@@ -51,6 +51,7 @@ final class CameraUITests: XCTestCase {
             let row = app.descendants(matching: .any)[id]
             XCTAssertTrue(row.exists)
             XCTAssertTrue(row.isHittable)
+            XCTAssertEqual((row.value as? String) == "Simuliert", id == "settings.cameraAccess")
         }
         XCTAssertEqual(app.alerts.count, 0)
         XCTAssertEqual(done.label, "Fertig")
@@ -60,6 +61,19 @@ final class CameraUITests: XCTestCase {
         done.tap()
         XCTAssertTrue(done.waitForNonExistence(timeout: 5))
         XCTAssertTrue(app.buttons["camera.shutter"].isHittable)
+    }
+
+    @MainActor
+    func testSimulatedLibraryIsMarkedInSettings() {
+        let app = XCUIApplication()
+        app.launchArguments = ["--demo-camera", "--test-photo-denied"]
+        app.launch()
+        let settings = app.buttons["camera.settings"]
+        XCTAssertTrue(settings.waitForExistence(timeout: 30))
+        settings.tap()
+        let photos = app.descendants(matching: .any)["settings.photoAddAccess"]
+        XCTAssertTrue(photos.waitForExistence(timeout: 5))
+        XCTAssertEqual(photos.value as? String, "Simuliert")
     }
 
     @MainActor

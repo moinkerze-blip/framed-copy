@@ -27,6 +27,20 @@
     }
     #endif
 
+    #if targetEnvironment(simulator)
+    public enum SimulatorPhotoLibrary: Sendable {
+        case retry, denied, allowed
+
+        public static var current: Self? {
+            let args = ProcessInfo.processInfo.arguments
+            if args.contains("--test-photo-retry") { return .retry }
+            if args.contains("--test-photo-denied") { return .denied }
+            if args.contains("--test-photo-library") { return .allowed }
+            return nil
+        }
+    }
+    #endif
+
     private actor PhotoPreviewLoader {
         func preview(_ capture: Capture, look: String, frame: FrameStyle, size: Int = 2048) -> CGImage? {
             guard let photo = render(capture.originalURL, lookID: look, size: size),
@@ -174,14 +188,11 @@
 
         private func makeLibrary() -> any PhotoLibrarySaving {
             #if targetEnvironment(simulator)
-            if ProcessInfo.processInfo.arguments.contains("--test-photo-retry") {
-                return RetryPhotoLibrary()
-            }
-            if ProcessInfo.processInfo.arguments.contains("--test-photo-denied") {
-                return FakePhotoLibrary(authorization: .denied)
-            }
-            if ProcessInfo.processInfo.arguments.contains("--test-photo-library") {
-                return FakePhotoLibrary()
+            switch SimulatorPhotoLibrary.current {
+            case .retry: return RetryPhotoLibrary()
+            case .denied: return FakePhotoLibrary(authorization: .denied)
+            case .allowed: return FakePhotoLibrary()
+            case nil: break
             }
             #endif
             return SystemPhotoLibrary()
