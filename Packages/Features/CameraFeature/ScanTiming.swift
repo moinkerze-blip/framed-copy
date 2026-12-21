@@ -8,6 +8,16 @@ struct ScanTiming: Sendable {
         case waitingForFrame, analyzing, startingTracker, delivered, failed
     }
 
+    // Owned by the main actor for the lifetime of the app process.
+    struct Sequence: Sendable {
+        private var isFirst = true
+
+        mutating func begin(at start: ContinuousClock.Instant) -> ScanTiming {
+            defer { isFirst = false }
+            return ScanTiming(first: isFirst, start: start)
+        }
+    }
+
     let first: Bool
     private let start: ContinuousClock.Instant
     private var previous: ContinuousClock.Instant
