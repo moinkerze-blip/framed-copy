@@ -331,11 +331,29 @@ final class CameraUITests: XCTestCase {
         XCTAssertEqual(save.label, "Erneut versuchen")
         let last = app.buttons["camera.lastPhoto"]
         XCTAssertFalse(last.exists)
+
+        // Changing access in Settings takes the editor through the background.
+        backgroundAndResume(app)
+        XCTAssertTrue(white.waitForExistence(timeout: 15))
+        XCTAssertTrue(white.isSelected)
+        XCTAssertEqual(save.label, "Erneut versuchen")
+        app.buttons["editor.looks"].tap()
+        XCTAssertTrue(summer.isSelected)
+
+        // The retry must save the current edit, not the failed attempt's snapshot.
+        let fresh = app.buttons["look.frisch"]
+        fresh.tap()
+        let preview = app.descendants(matching: .any)["photo.preview"]
+        expectation(for: NSPredicate(format: "value == %@", "Frisch"), evaluatedWith: preview)
+        waitForExpectations(timeout: 15)
+        XCTAssertTrue(save.isEnabled)
         save.tap()
         guard last.waitForExistence(timeout: 30) else { return XCTFail("Erneutes Speichern fehlgeschlagen") }
+        XCTAssertEqual(last.value as? String, "Frisch")
         last.tap()
-        XCTAssertTrue(summer.waitForExistence(timeout: 15))
-        XCTAssertTrue(summer.isSelected)
+        XCTAssertTrue(fresh.waitForExistence(timeout: 15))
+        XCTAssertTrue(fresh.isSelected)
+        XCTAssertFalse(summer.isSelected)
         app.buttons["editor.frames"].tap()
         XCTAssertTrue(white.isSelected)
         XCTAssertFalse(error.exists)
