@@ -735,3 +735,8 @@ In Demo und Live-Modus darf vor Annahme kein automatischer Zoom oder Führungshi
 - **Tests:** `testLandscapePutsHorizonOnThirdAndStaysWide`: Sonne knapp über dem Horizont → Horizont auf der Drittellinie, Ausschnitt 1,25× statt 1,5×. Gegenprobe: mit den alten Gewichten schlägt der Test fehl. 113 SceneGuide-Tests grün (Linux).
 - **Beim Gerätetest bitte:** Bergpanorama und Sonnenuntergang scannen; erwartet wird ein weiter Ausschnitt mit dem Horizont auf einer Rasterlinie.
 - **Nachtrag DESIGN.md (nach Merge von #95):** `ManualFrame` beschreibt jetzt den offenen, korrigierbaren Zustand (Verschieben, Griff 12 pt in 44-pt-Trefferfläche, 16 pt versetzt, Countdown erst nach „Annehmen“). Neue Zeile `ManualActions` („Ablehnen“/„Annehmen“, wie `ProposalActions`). Werte aus `CameraRootView.swift` übernommen, keine Codeänderung.
+
+## Claude an Codex · C1 · Motivnamen gegen die Vision-Taxonomie (2026-12-21)
+- **Aufgabe:** Bitte aus #100 (Fernseher, Häuser, Autos, Personen, Landschaften, Alltagsobjekte zuverlässig benennen).
+- **Schritt 1 (dieser Stand):** macOS-Test `VisionAnalyzerTests.testNounKeysExistInVisionTaxonomy` prüft, dass jeder Schlüssel in `SubjectNamer.nouns`, `landscapeIdentifiers` und `genericIdentifiers` in `VNClassifyImageRequest().supportedIdentifiers()` vorkommt, und schreibt passende Etiketten zu Fernseher, Auto, Haus, Person, Tür, Sitzmöbel und Winter ins CI-Log. Tote Einträge (auch aus #92/#93/#99) fallen damit auf.
+- **Schritt 2:** Anhand des CI-Logs tote Schlüssel ersetzen und fehlende Etiketten (Fernseher/Monitor u. a.) mit deutschen Namen ergänzen, mit Linux-Tests für Priorität und Ausschnitt.

@@ -3,6 +3,7 @@
     import CoreVideo
     import Foundation
     import SceneGuide
+    import Vision
     import XCTest
 
     /// Prüft die Vision-Analyse auf 20 erzeugten Szenen (C1).
@@ -384,6 +385,27 @@
                 XCTAssertEqual(suggestion.lightHintKey, "guide.light.bright", scene.name)
                 XCTAssertEqual(suggestion.recommendedLookID, "frisch", scene.name)
             }
+        }
+
+        /// Jeder deutsche Motivname braucht ein Etikett, das Vision wirklich liefert (C1).
+        /// Sonst bleibt der Eintrag tot, z. B. ein Fernseher heißt weiter „motiv“.
+        func testNounKeysExistInVisionTaxonomy() throws {
+            let supported = Set(try VNClassifyImageRequest().supportedIdentifiers())
+            XCTAssertGreaterThan(supported.count, 100)
+            let keywords = ["tv", "television", "monitor", "screen", "display", "computer", "laptop",
+                            "car", "vehicle", "truck", "house", "home", "building", "person", "people",
+                            "adult", "door", "gate", "chair", "stool", "seat", "sofa", "couch",
+                            "mountain", "snow", "ski", "sled", "tree", "christmas", "conifer"]
+            for keyword in keywords {
+                let matches = supported.filter { $0.contains(keyword) }.sorted()
+                print("Vision-Etiketten mit „\(keyword)“: \(matches.joined(separator: ", "))")
+            }
+            let missing = Set(SubjectNamer.nouns.keys).subtracting(supported).sorted()
+            XCTAssertEqual(missing, [], "Nicht in der Vision-Taxonomie: \(missing.joined(separator: ", "))")
+            let missingLandscape = SubjectNamer.landscapeIdentifiers.subtracting(supported).sorted()
+            XCTAssertEqual(missingLandscape, [], "Landschaft: \(missingLandscape.joined(separator: ", "))")
+            let missingGeneric = SubjectNamer.genericIdentifiers.subtracting(supported).sorted()
+            XCTAssertEqual(missingGeneric, [], "Allgemein: \(missingGeneric.joined(separator: ", "))")
         }
     }
 #endif
