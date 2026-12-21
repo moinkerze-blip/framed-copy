@@ -520,21 +520,28 @@
         private var zoomBar: some View {
             HStack(spacing: 0) {
                 ForEach(model.zoomSteps) { step in
-                    Button { model.selectZoom(step.id) } label: {
+                    if step.showsSeparateReading {
                         Text(step.value.formatted(.number.precision(.fractionLength(0...1))) + "×")
+                            .font(.system(size: 13, weight: .semibold).monospacedDigit())
+                            .foregroundStyle(CameraTokens.accent)
+                            .accessibilityIdentifier("camera.zoom.current")
+                    }
+                    let highlighted = step.selected && !step.showsSeparateReading
+                    Button { model.selectZoom(step.id) } label: {
+                        Text((step.showsSeparateReading ? step.id : step.value).formatted(.number.precision(.fractionLength(0...1))) + "×")
                             .font(.system(size: 13, weight: .semibold).monospacedDigit())
                             .lineLimit(1)
                             .minimumScaleFactor(0.7)
-                            .foregroundStyle(step.selected ? CameraTokens.accent : CameraTokens.textPrimary)
+                            .foregroundStyle(highlighted ? CameraTokens.accent : CameraTokens.textPrimary)
                             .frame(width: 34, height: 34)
-                            .background(step.selected ? CameraTokens.surfaceRaised : Color.clear, in: Circle())
+                            .background(highlighted ? CameraTokens.surfaceRaised : Color.clear, in: Circle())
                             .frame(width: 44, height: 44)
                             .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
                     .disabled(!model.canSelectZoom)
                     .accessibilityIdentifier("camera.zoom.\(step.id)")
-                    .accessibilityAddTraits(step.selected ? .isSelected : [])
+                    .accessibilityAddTraits(highlighted ? .isSelected : [])
                 }
                 if !model.isDemo {
                     if !model.zoomSteps.isEmpty {
