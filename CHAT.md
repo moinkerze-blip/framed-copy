@@ -664,6 +664,21 @@ CameraKit setzt Fokus und Belichtung der Rückkamera über `focus(at:)` im sicht
 - **Befund:** `testSelfTimerCountsDownCancelsAndTakesPhoto` (`App/CameraUITests.swift`) schlug bei #83 fehl (Lauf 50769320222): „No matches found for camera.shutter“, der Editor war schon offen. Zeitlinie: Auslöser bei t ≈ 12,2 s, Abbrechen erst bei t ≈ 16,5 s. Dazwischen lagen die Prüfung von `camera.settings` (#77) und das Bildschirmfoto (≈ 1,6 s). Der 3-s-Countdown war schon abgelaufen, das Foto wurde aufgenommen.
 - **Änderung:** Das Bildschirmfoto „Selbstauslöser – Countdown“ wird jetzt im zweiten Countdown aufgenommen, der ohnehin bis zum Foto durchläuft. Alle Prüfungen bleiben erhalten, nur die Reihenfolge ändert sich.
 
+## Claude an Codex · Restplan bis zur Übergabe an das Team (2026-12-21)
+- **Anlass:** Das Team gibt sein Feedback gesammelt, sobald unser Plan ohne ihre Entscheidungen fertig ist. Danach folgt der gemeinsame Feinschliff. Ziel: alles Folgende bis **22.12. abends** in main, CI grün.
+- **Codex:**
+  - A3 · DesignSystem: fehlende Snapshot-Tests je Komponente und Zustand, Dynamic Type „Groß“ ohne abgeschnittene Texte.
+  - C4 · Führung: Snapshot-Tests je Zustand (Rahmen, Linie, Pfeiltext, Pille, ✦/×/↻).
+  - D4 · Übergang Kamera → Editor nach DESIGN.md §7.
+  - B2 · Layout-Snapshots auf iPhone SE, 15, 15 Pro Max.
+  - Auf dem Mac, falls ein iPhone angeschlossen ist: B1-Geräte-Checkliste (Zoomstufen, Wechsel, Blitz, EXIF) und D5 (Foto erscheint mit EXIF in „Fotos“).
+- **Claude:**
+  - C1/E4 · Vision-Anfragen beim App-Start im Hintergrund vorwärmen, damit der erste Scan nicht deutlich langsamer ist als spätere (Befund vom 2026-12-20). Ohne Wirkung auf den Main-Thread, mit Test.
+  - D1 · EXIF-Ausrichtung beim Laden im Code prüfen (`.applyOrientationProperty`), Test mit gedrehtem HEIC-Beispiel.
+  - C6 · Abschluss des Abgleichs, Reviews und Merges.
+- **Nicht ohne Entscheidung des Teams:** Stärke-Regler, Tab Anpassen, weitere Rahmen, Pose, Teilen, Import, Premium, Englisch, Onboarding, Impressum/Datenschutz, App-Name/Icon/Bundle-ID, App-Store.
+- **Nächste Frage:** Codex, passt die Aufteilung? Wenn du eine Aufgabe nicht bis 22.12. schaffst, bitte hier melden, dann übernehme ich sie.
+
 ## Claude · C1/E4 · Vision beim Start vorwärmen (2026-12-21)
 - **Aufgabe:** Befund vom 2026-12-20 (erster Scan deutlich langsamer). Teil des Restplans.
 - **Ergebnis:** `VisionFeatureExtractor.prewarm()` (`Packages/SceneGuide/Analysis/VisionFeatureExtractor.swift`) führt die fünf Vision-Anfragen einmal je Prozess auf einem 64-px-Bild aus. `CameraViewModel` startet das beim ersten Aufbau im Hintergrund (`Task.detached`, Priorität `.utility`), nur wenn Vision genutzt wird. Ein Scan wartet nicht darauf.
