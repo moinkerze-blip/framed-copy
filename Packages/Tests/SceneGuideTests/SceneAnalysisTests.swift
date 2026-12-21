@@ -292,6 +292,23 @@ final class SubjectNamerTests: XCTestCase {
             "palmen im goldenen licht")
     }
 
+    func testEverydaySubjectsAndScenes() {
+        for (identifier, noun) in [
+            ("Chair", "stuhl"), ("armchair", "sessel"), ("door", "tür"),
+            ("person", "person"), ("mountain", "berge"), ("sunset_sunrise", "sonnenuntergang"),
+            ("backpack", "rucksack"), ("umbrella", "regenschirm")
+        ] {
+            XCTAssertEqual(namer.name(labels: [ClassificationLabel(identifier, 0.8)], light: .neutral),
+                           noun + " im fokus", identifier)
+        }
+    }
+
+    func testWeakFurnitureLabelDoesNotReplaceKnownSubject() {
+        let labels = [ClassificationLabel("chair", 0.1), ClassificationLabel("door", 0.7)]
+        XCTAssertEqual(namer.noun(for: labels), "tür")
+        XCTAssertEqual(namer.noun(for: [labels[0]]), SubjectNamer.fallbackNoun)
+    }
+
     func testEveryNounIsOneLowercaseWord() {
         for (key, noun) in SubjectNamer.nouns {
             XCTAssertEqual(noun.split(separator: " ").count, 1, key)

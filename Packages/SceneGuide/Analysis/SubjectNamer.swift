@@ -28,7 +28,11 @@ public struct SubjectNamer: Sendable {
         // Dinge
         "food": "essen", "coffee": "kaffee", "cake": "kuchen", "fruit": "obst",
         "dessert": "dessert", "car": "auto", "bicycle": "fahrrad", "boat": "boot",
-        "book": "buch",
+        "book": "buch", "person": "person",
+        "chair": "stuhl", "armchair": "sessel", "bench": "bank",
+        "sofa": "sofa", "couch": "sofa", "table": "tisch", "desk": "schreibtisch",
+        "lamp": "lampe", "vase": "vase", "bottle": "flasche", "cup": "tasse",
+        "backpack": "rucksack", "umbrella": "regenschirm", "guitar": "gitarre",
     ]
 
     /// Allgemeine Etiketten, die nur gewählt werden, wenn kein genaueres passt.
