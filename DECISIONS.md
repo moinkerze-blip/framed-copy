@@ -71,9 +71,14 @@ Für jede Entscheidung Datum, Begründung und Folgen festhalten.
 - **Begründung:** PRD.md F29 lässt den Inhalt von S4 offen. Codex hat zwei Statuszeilen für Kamera und „Fotos hinzufügen“ vorgeschlagen (#79). Sie helfen beim Gerätetest, eine fehlende Freigabe sofort zu erkennen. Der Nutzer hat entschieden: behalten.
 - **Folgen:** S4 zeigt „Kamera“ und „Fotos hinzufügen“ mit „Erlaubt“, „Nicht erlaubt“, „Eingeschränkt“, „Noch nicht angefragt“ oder „Unbekannt“. Die Anzeige fragt keine Berechtigung an und aktualisiert sich bei der Rückkehr in die App.
 
-## 2026-12-21 · Vorschlag nach dem Scan erst bestätigen (F7–F11)
+## 2026-12-21 · Vorschlag nach dem Scan erst bestätigen (F7–F11) – ersetzt
+- **Ersetzt** durch „Scan führt wieder direkt“ (2026-12-21, unten).
 - **Begründung:** Codex hat in #86 vorgeschlagen, den Vorschlag nach dem Scan erst annehmen zu lassen. Der Nutzer hat zuerst „wie bisher“ gesagt, nach Abstimmung im Team dann entschieden: **mit Bestätigung**. Dieser Eintrag ersetzt den früheren Eintrag „Kein Bestätigungsschritt nach dem Scan“ vom selben Tag.
 - **Folgen:** Nach einem erfolgreichen Scan zeigt der Sucher den Motivnamen und den vorgeschlagenen Rahmen; Zoom und Führung starten noch nicht. „Annehmen“ startet Führung und Auto-Zoom für genau diesen Vorschlag. „Ablehnen“ verwirft ihn, die Kamera bleibt beim bisherigen Zoom. „Neu scannen“ sucht erneut, auch das neue Ergebnis braucht eine eigene Zustimmung. Manueller Zoom, Aufnahme und Wechsel in den Hintergrund verwerfen den Vorschlag. Umsetzung im Sucher: Codex (#89). Motivname passend zum Rahmen: Claude (SceneGuide).
 
 ## 2026-12-21 · Manueller Rahmen korrigierbar (F12)
 - Der Projektinhaber wünscht, den aufgezogenen Rahmen verschieben sowie vergrößern und verkleinern zu können. Nach dem Aufziehen bleibt er bearbeitbar. Annehmen startet den bestehenden Countdown; Ablehnen verwirft den Rahmen. Das Fotoformat und die Zoomgrenze bleiben erhalten.
+
+## 2026-12-21 · Scan führt wieder direkt (F7–F11)
+- **Begründung:** Beim Gerätetest hat der Bestätigungsschritt den Ablauf gebremst, und der Vorschlag war oft derselbe große Rahmen. Der Projektinhaber hat entschieden: **ohne Bestätigung**. Dieser Eintrag ersetzt „Vorschlag nach dem Scan erst bestätigen“.
+- **Folgen:** Nach einem erfolgreichen Scan startet die Führung sofort mit Zielrahmen, Motivname und Auto-Zoom (`scanning` → `guiding`), wie in PRD.md F7–F10. Der Zustand `proposal` und die Knöpfe „Annehmen“, „Ablehnen“ und „Neu scannen“ nach dem Scan entfallen. × bricht ab und setzt den Zoom zurück, ↻ scannt neu. Der manuelle Rahmen (F12) bleibt unverändert mit Annehmen/Ablehnen. Umsetzung im Sucher: Codex. Bessere Ausschnittwahl (nicht immer derselbe große Rahmen): Codex mit Claude (SceneGuide).
