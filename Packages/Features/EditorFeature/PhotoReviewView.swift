@@ -8,6 +8,25 @@
     import PhotoEditing
     import Storage
 
+    #if targetEnvironment(simulator)
+    /// Simulate a permission change between attempts without touching the device library.
+    private actor RetryPhotoLibrary: PhotoLibrarySaving {
+        private var firstCheck = true
+        private let library = FakePhotoLibrary()
+
+        func authorization() async -> PhotoLibraryAuthorization {
+            defer { firstCheck = false }
+            return firstCheck ? .denied : .authorized
+        }
+
+        func requestAuthorization() async -> PhotoLibraryAuthorization { .denied }
+
+        func save(_ data: Data, as fileType: SavedFileType) async throws {
+            try await library.save(data, as: fileType)
+        }
+    }
+    #endif
+
     private actor PhotoPreviewLoader {
         func preview(_ capture: Capture, look: String, frame: FrameStyle, size: Int = 2048) -> CGImage? {
             guard let photo = render(capture.originalURL, lookID: look, size: size),
@@ -155,6 +174,9 @@
 
         private func makeLibrary() -> any PhotoLibrarySaving {
             #if targetEnvironment(simulator)
+            if ProcessInfo.processInfo.arguments.contains("--test-photo-retry") {
+                return RetryPhotoLibrary()
+            }
             if ProcessInfo.processInfo.arguments.contains("--test-photo-denied") {
                 return FakePhotoLibrary(authorization: .denied)
             }

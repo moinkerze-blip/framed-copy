@@ -307,6 +307,41 @@ final class CameraUITests: XCTestCase {
     }
 
     @MainActor
+    func testRetryAfterPermissionChangeReopensEditedPhoto() {
+        let app = XCUIApplication()
+        app.launchArguments = ["--demo-camera", "--test-photo-retry"]
+        app.launch()
+        let shutter = app.buttons["camera.shutter"]
+        XCTAssertTrue(shutter.waitForExistence(timeout: 30))
+        shutter.tap()
+        let summer = app.buttons["look.sommer"]
+        XCTAssertTrue(summer.waitForExistence(timeout: 15))
+        summer.tap()
+        app.buttons["editor.frames"].tap()
+        let white = app.buttons["frame.white"]
+        white.tap()
+
+        let save = app.buttons["photo.save"]
+        expectation(for: NSPredicate(format: "enabled == true"), evaluatedWith: save)
+        waitForExpectations(timeout: 15)
+        save.tap()
+        let error = app.staticTexts["photo.saveError"]
+        guard error.waitForExistence(timeout: 30) else { return XCTFail("Erste Ablehnung fehlt") }
+        XCTAssertTrue(error.label.contains("Einstellungen"))
+        XCTAssertEqual(save.label, "Erneut versuchen")
+        let last = app.buttons["camera.lastPhoto"]
+        XCTAssertFalse(last.exists)
+        save.tap()
+        guard last.waitForExistence(timeout: 30) else { return XCTFail("Erneutes Speichern fehlgeschlagen") }
+        last.tap()
+        XCTAssertTrue(summer.waitForExistence(timeout: 15))
+        XCTAssertTrue(summer.isSelected)
+        app.buttons["editor.frames"].tap()
+        XCTAssertTrue(white.isSelected)
+        XCTAssertFalse(error.exists)
+    }
+
+    @MainActor
     func testHistoryRevealsOffscreenLookAfterTabSwitch() {
         let app = launchDemo()
         app.buttons["camera.shutter"].tap()
