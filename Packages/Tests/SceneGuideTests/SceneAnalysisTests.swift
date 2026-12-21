@@ -311,6 +311,19 @@ final class SubjectNamerTests: XCTestCase {
         XCTAssertEqual(namer.noun(for: [ClassificationLabel("snowman", 0.7)]), "schneemann")
     }
 
+    func testEntranceAndSeatingLabels() {
+        for (key, noun) in [
+            ("doorway", "türöffnung"), ("front_door", "haustür"), ("gate", "tor"),
+            ("rocking_chair", "schaukelstuhl"), ("Office_Chair", "bürostuhl"),
+            ("folding_chair", "klappstuhl"), ("stool", "hocker"), ("wheelchair", "rollstuhl"),
+        ] {
+            let labels = [ClassificationLabel("building", 0.8), ClassificationLabel(key, 0.7)]
+            XCTAssertEqual(namer.name(labels: labels, light: .neutral), "\(noun) im fokus", key)
+            XCTAssertFalse(namer.isLandscape(labels), key)
+            XCTAssertEqual(namer.noun(for: [ClassificationLabel(key, 0.1)]), SubjectNamer.fallbackNoun, key)
+        }
+    }
+
     func testWeakFurnitureLabelDoesNotReplaceKnownSubject() {
         let labels = [ClassificationLabel("chair", 0.1), ClassificationLabel("door", 0.7)]
         XCTAssertEqual(namer.noun(for: labels), "tür")
