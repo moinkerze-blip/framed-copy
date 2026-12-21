@@ -5,6 +5,11 @@ struct ZoomStep: Identifiable, Equatable {
     let value: Double
     let selected: Bool
 
+    // Keep the wide-lens shortcut visible when the current reading rounds away from 1×.
+    var showsSeparateReading: Bool {
+        selected && id == 1 && (value * 10).rounded(.toNearestOrEven) != 10
+    }
+
     static func display(_ factors: [Double], current: Double) -> [ZoomStep] {
         let valid = Set(factors.filter { $0.isFinite && $0 > 0 }).sorted()
         guard current.isFinite, current > 0,
