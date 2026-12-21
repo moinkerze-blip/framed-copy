@@ -149,14 +149,20 @@ final class CameraViewModel {
         }
     }
 
+    private var hasStartedVisionScan = false
+
     private func startVision(_ generation: Int, manualRect: NormRect? = nil) {
         analysis?.cancel()
+        let timing = manualRect == nil ? ScanTiming(first: !hasStartedVisionScan, start: .now) : nil
+        if timing != nil { hasStartedVisionScan = true }
         analysis = Task { [weak self, camera, guide] in
+            var measurement = timing
             let tracker = VisionSceneTracker()
             let analyzer = RuleBasedSceneAnalyzer.onDevice()
             let range = await camera.zoomRange()
             let context = AnalysisContext(aspectRatio: 0.75, zoomRange: range)
             var initialized = false
+            measurement?.record(.waitingForFrame, at: .now)
             for await frame in camera.makeFrameStream() {
                 guard !Task.isCancelled, guide.phase.generation == generation else { break }
                 if !initialized, let manualRect {
@@ -167,7 +173,9 @@ final class CameraViewModel {
                 }
                 if !initialized {
                     do {
+                        measurement?.record(.analyzing, at: .now)
                         let suggestion = try await analyzer.analyze(frame, context: context)
+                        measurement?.record(.startingTracker, at: .now)
                         try Task.checkCancellation()
                         await tracker.start(generation: generation, rect: suggestion.rect)
                         // Seed tracking with the same full sensor frame used for analysis.
@@ -175,8 +183,12 @@ final class CameraViewModel {
                         guard !Task.isCancelled, guide.phase.generation == generation else { break }
                         initialized = true
                         guide.send(.analysisFinished(generation: generation, suggestion))
+                        measurement?.record(.delivered, at: .now)
                     } catch {
-                        if !Task.isCancelled { guide.send(.analysisFailed(generation: generation)) }
+                        if !Task.isCancelled {
+                            guide.send(.analysisFailed(generation: generation))
+                            measurement?.record(.failed, at: .now)
+                        }
                         break
                     }
                 } else if let sample = await tracker.track(frame) {
