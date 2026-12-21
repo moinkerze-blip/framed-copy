@@ -148,10 +148,11 @@ public enum CameraTextKey: String, CaseIterable, Sendable {
     case flashOn = "camera.flash.on"
     case flashAuto = "camera.flash.auto"
     case levelAccessibility = "camera.level.accessibility"
-    /// Bedienungshilfe des ✦-Knopfs.
+    /// Knöpfe unter dem Vorschlag nach dem Scan (DECISIONS.md 2026-12-21).
     case acceptProposal = "camera.proposal.accept"
     case rejectProposal = "camera.proposal.reject"
     case rescanProposal = "camera.proposal.rescan"
+    /// Bedienungshilfe des ✦-Knopfs.
     case scanAction = "camera.scan.accessibility"
     /// Bedienungshilfe des ×-Knopfs.
     case cancelAction = "camera.cancel.accessibility"
