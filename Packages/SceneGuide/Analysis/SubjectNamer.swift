@@ -10,34 +10,37 @@ public struct SubjectNamer: Sendable {
     public static let nouns: [String: String] = [
         // Natur und Landschaft
         "sunset_sunrise": "sonnenuntergang", "sky": "himmel", "cloudy": "wolken",
-        "beach": "strand", "ocean": "meer", "sea": "meer", "lake": "see", "river": "fluss",
+        "beach": "strand", "ocean": "meer", "lake": "see", "river": "fluss",
         "waterfall": "wasserfall", "water_body": "wasser", "mountain": "berge",
         "hill": "hügel", "forest": "wald", "tree": "baum", "palm_tree": "palmen",
-        "flower": "blüte", "plant": "pflanze", "grass": "wiese", "field": "feld",
+        "oak_tree": "eiche", "maple_tree": "ahorn",
+        "flower": "blüte", "plant": "pflanze", "grass": "wiese",
         "snow": "schnee", "desert": "wüste", "rocks": "felsen", "moon": "mond",
         "night_sky": "nachthimmel", "rainbow": "regenbogen",
         // Winter (Gerätetest 2026-12-21: Weihnachtsbaum hieß „pflanze“)
-        "christmas_tree": "weihnachtsbaum", "conifer": "tanne", "snowman": "schneemann",
-        "ski": "ski", "skiing": "ski", "snowboard": "snowboard", "snowboarding": "snowboard",
-        "sled": "schlitten",
+        "christmas_tree": "weihnachtsbaum", "christmas_decoration": "weihnachtsschmuck",
+        "snowman": "schneemann", "snowball": "schneeball",
+        "skiing": "ski", "ski_equipment": "ski", "ski_boot": "skischuh",
+        "snowboard": "snowboard", "snowboarding": "snowboard", "chairlift": "sessellift",
+        "sled": "schlitten", "sledding": "schlitten", "snowmobile": "schneemobil", "snowshoe": "schneeschuh",
         // Stadt und Bauwerke
         "cityscape": "stadtbild", "skyscraper": "hochhaus", "building": "gebäude",
-        "bridge": "brücke", "street": "straße", "road": "straße", "house": "haus",
-        "roof": "dächer", "tower": "turm", "church": "kirche", "castle": "burg",
+        "bridge": "brücke", "street": "straße", "road": "straße", "house_single": "haus",
+        "roof": "dächer", "tower": "turm", "castle": "burg", "lighthouse": "leuchtturm",
         "window": "fenster", "door": "tür", "stairs": "treppe",
-        "doorway": "türöffnung", "front_door": "haustür", "gate": "tor",
         // Menschen und Tiere
         "people": "menschen", "adult": "person", "child": "kind", "baby": "baby",
-        "portrait": "porträt", "animal": "tier", "dog": "hund", "cat": "katze",
+        "animal": "tier", "dog": "hund", "cat": "katze",
         "bird": "vogel", "horse": "pferd",
         // Dinge
         "food": "essen", "coffee": "kaffee", "cake": "kuchen", "fruit": "obst",
-        "dessert": "dessert", "car": "auto", "bicycle": "fahrrad", "boat": "boot",
-        "book": "buch", "person": "person",
+        "dessert": "dessert", "car": "auto", "sportscar": "sportwagen", "truck": "lastwagen",
+        "bicycle": "fahrrad", "boat": "boot",
+        "book": "buch",
+        "television": "fernseher", "computer_monitor": "monitor", "laptop": "laptop",
         "chair": "stuhl", "armchair": "sessel", "bench": "bank",
-        "rocking_chair": "schaukelstuhl", "office_chair": "bürostuhl",
-        "folding_chair": "klappstuhl", "stool": "hocker", "wheelchair": "rollstuhl",
-        "sofa": "sofa", "couch": "sofa", "table": "tisch", "desk": "schreibtisch",
+        "swivel_chair": "bürostuhl", "folding_chair": "klappstuhl", "high_chair": "hochstuhl", "stool": "hocker", "wheelchair": "rollstuhl",
+        "sofa": "sofa", "table": "tisch", "desk": "schreibtisch",
         "lamp": "lampe", "vase": "vase", "bottle": "flasche", "cup": "tasse",
         "backpack": "rucksack", "umbrella": "regenschirm", "guitar": "gitarre",
     ]
@@ -51,8 +54,8 @@ public struct SubjectNamer: Sendable {
     /// Etiketten für Landschaften und weite Szenen. Ist eines davon das stärkste Etikett,
     /// bleibt der Ausschnitt weit, damit der Kontext erhalten bleibt (F7–F11).
     public static let landscapeIdentifiers: Set<String> = [
-        "sunset_sunrise", "sky", "cloudy", "beach", "ocean", "sea", "lake", "river",
-        "waterfall", "water_body", "mountain", "hill", "forest", "field", "grass", "snow",
+        "sunset_sunrise", "sky", "cloudy", "beach", "ocean", "lake", "river",
+        "waterfall", "water_body", "mountain", "hill", "forest", "grass", "snow",
         "desert", "night_sky", "rainbow", "cityscape",
     ]
 
