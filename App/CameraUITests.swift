@@ -166,6 +166,37 @@ final class CameraUITests: XCTestCase {
     }
 
     @MainActor
+    func testBackgroundClearsUnconfirmedProposalAndAllowsFreshScan() {
+        let app = XCUIApplication()
+        app.launchArguments = ["--demo-camera", "--hold-guidance-frame"]
+        app.launch()
+        let scan = app.buttons["camera.scan"]
+        let accept = app.buttons["proposal.accept"]
+        let hint = app.staticTexts["guide.hint"]
+        XCTAssertTrue(scan.waitForExistence(timeout: 30))
+        let idle = hint.label
+        scan.tap()
+        guard accept.waitForExistence(timeout: 10) else {
+            XCTFail("Expected a pending proposal before leaving the app")
+            return
+        }
+
+        backgroundAndResume(app)
+        XCTAssertTrue(scan.waitForExistence(timeout: 30))
+        XCTAssertEqual(scan.label, "Szene scannen")
+        XCTAssertEqual(hint.label, idle)
+        XCTAssertFalse(accept.exists)
+        XCTAssertFalse(app.buttons["proposal.rescan"].exists)
+
+        scan.tap()
+        XCTAssertTrue(accept.waitForExistence(timeout: 10))
+        XCTAssertNotEqual(hint.label, "Schwenke nach rechts")
+        app.buttons["proposal.reject"].tap()
+        XCTAssertEqual(hint.label, idle)
+        XCTAssertFalse(accept.exists)
+    }
+
+    @MainActor
     func testCancelAndReturnFromBackground() {
         let app = launchDemo()
         let scan = app.buttons["camera.scan"]
