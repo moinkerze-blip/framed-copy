@@ -77,3 +77,6 @@ Für jede Entscheidung Datum, Begründung und Folgen festhalten.
 
 ## 2026-12-21 · Manueller Rahmen korrigierbar (F12)
 - Der Projektinhaber wünscht, den aufgezogenen Rahmen verschieben sowie vergrößern und verkleinern zu können. Nach dem Aufziehen bleibt er bearbeitbar. Annehmen startet den bestehenden Countdown; Ablehnen verwirft den Rahmen. Das Fotoformat und die Zoomgrenze bleiben erhalten.
+
+## 2026-12-21 · Frei rechteckiger manueller Motivrahmen
+- Der Projektinhaber wünscht unabhängige Breite und Höhe. Der Rahmen markiert das Motiv; der optische Zoom richtet sich nach der längeren normierten Seite, sodass das ganze Motiv im unveränderten 3:4-Foto bleibt.

@@ -2,11 +2,11 @@ import XCTest
 @testable import CameraFeature
 
 final class ManualCropTests: XCTestCase {
-    func testReverseDragUsesLongerAxisAndCurrentZoom() throws {
+    func testReverseDragPreservesIndependentAxesAndCurrentZoom() throws {
         let crop = try XCTUnwrap(ManualCrop(from: .init(x: 0.75, y: 0.75),
                                             to: .init(x: 0.25, y: 0.5),
                                             currentZoom: 2, maximumZoom: 8))
-        XCTAssertEqual(crop.rect, .init(x: 0.25, y: 0.25, width: 0.5, height: 0.5))
+        XCTAssertEqual(crop.rect, .init(x: 0.25, y: 0.5, width: 0.5, height: 0.25))
         XCTAssertEqual(crop.targetZoom, 4)
     }
 
@@ -30,13 +30,20 @@ final class ManualCropTests: XCTestCase {
         XCTAssertNil(ManualCrop(from: .center, to: .init(x: .nan, y: 0), currentZoom: 1, maximumZoom: 2))
         XCTAssertNil(ManualCrop(from: .center, to: .init(x: 0, y: 0), currentZoom: 2, maximumZoom: 1))
     }
-    func testAdjustmentsPreserveAspectAndZoomLimits() throws {
+    func testAdjustmentsPreserveIndependentAxesAndZoomLimits() throws {
         let crop = try XCTUnwrap(ManualCrop(from: .init(x: 0.2, y: 0.2),
                                             to: .init(x: 0.7, y: 0.7), currentZoom: 1, maximumZoom: 4))
         let moved = crop.moved(dx: 2, dy: -2)
         XCTAssertEqual(moved.rect.maxX, 1, accuracy: 0.0001)
         XCTAssertEqual(moved.rect.minY, 0, accuracy: 0.0001)
         XCTAssertEqual(moved.targetZoom, crop.targetZoom)
+        let narrower = crop.resized(dx: -0.2, dy: 0, maximumZoom: 4)
+        XCTAssertEqual(narrower.rect.width, 0.3, accuracy: 0.0001)
+        XCTAssertEqual(narrower.rect.height, 0.5, accuracy: 0.0001)
+        XCTAssertEqual(narrower.targetZoom, 2, accuracy: 0.0001)
+        let shorter = narrower.resized(dx: 0, dy: -0.1, maximumZoom: 4)
+        XCTAssertEqual(shorter.rect.width, 0.3, accuracy: 0.0001)
+        XCTAssertEqual(shorter.rect.height, 0.4, accuracy: 0.0001)
         let smaller = crop.resized(dx: -1, dy: -1, maximumZoom: 4)
         XCTAssertEqual(smaller.rect.width, 0.25, accuracy: 0.0001)
         XCTAssertEqual(smaller.targetZoom, 4, accuracy: 0.0001)

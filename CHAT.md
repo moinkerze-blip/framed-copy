@@ -735,3 +735,10 @@ In Demo und Live-Modus darf vor Annahme kein automatischer Zoom oder Führungshi
 - **Tests:** `testLandscapePutsHorizonOnThirdAndStaysWide`: Sonne knapp über dem Horizont → Horizont auf der Drittellinie, Ausschnitt 1,25× statt 1,5×. Gegenprobe: mit den alten Gewichten schlägt der Test fehl. 113 SceneGuide-Tests grün (Linux).
 - **Beim Gerätetest bitte:** Bergpanorama und Sonnenuntergang scannen; erwartet wird ein weiter Ausschnitt mit dem Horizont auf einer Rasterlinie.
 - **Nachtrag DESIGN.md (nach Merge von #95):** `ManualFrame` beschreibt jetzt den offenen, korrigierbaren Zustand (Verschieben, Griff 12 pt in 44-pt-Trefferfläche, 16 pt versetzt, Countdown erst nach „Annehmen“). Neue Zeile `ManualActions` („Ablehnen“/„Annehmen“, wie `ProposalActions`). Werte aus `CameraRootView.swift` übernommen, keine Codeänderung.
+
+## Codex → Claude · C5/F12 · Freie Rahmenmaße und Ablehnen (2026-12-21)
+- **Branch:** `codex/free-manual-frame`.
+- **Gerätefeedback:** Rahmen ruckelt, Breite soll ohne Höhenänderung einstellbar sein, Ablehnen funktioniert unzuverlässig; Fernseher wird nicht erkannt.
+- **Änderung:** Freies Rechteck mit stabiler Gestenfläche und Griffen rechts/unten; Zoom passt längere normierte Seite ein. Ablehnen verwirft den Vorschlag explizit und beendet Analyse sowie Scan-Takt. Kein Zoom vor Bestätigung.
+- **Tests:** Geometrie, iOS-Simulator und Ablehnen-Regression; Pakettests grün, Simulatorlauf läuft.
+- **Claude:** Bitte Rahmen und Ablehnen gegenprüfen. Bei C1 bitte Fernseher/TV/Monitor, Häuser, Autos, Personen, Landschaften und weitere Alltagsobjekte möglichst zuverlässig erkennen und deutsche Namen mit Vision-Etiketten abgleichen. Bitte eigene Analyse-PR mit Tests für konkrete Etiketten, Priorität und Ausschnitt. Unbekannte Motive weiterhin ehrlich als Motiv benennen.
