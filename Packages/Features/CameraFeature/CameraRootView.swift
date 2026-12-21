@@ -92,6 +92,7 @@
         @State private var tap: (id: UUID, location: CGPoint)?
 
         @GestureState private var drag: DragGesture.Value?
+        @State private var adjustmentStart: ManualCrop?
 
         var body: some View {
             GeometryReader { proxy in
@@ -126,14 +127,20 @@
                     RoundedRectangle(cornerRadius: CameraTokens.frameRadius)
                         .strokeBorder(CameraTokens.accent, lineWidth: CameraTokens.frameStroke)
                         .frame(width: rect.width * proxy.size.width, height: rect.height * proxy.size.height)
+                        .contentShape(Rectangle())
+                        .gesture(adjustmentGesture(size: proxy.size, resize: false))
                         .overlay(alignment: .bottomTrailing) {
                             Circle().fill(CameraTokens.accent).frame(width: 12, height: 12)
+                                .frame(width: 44, height: 44)
+                                .offset(x: 16, y: 16)
+                                .contentShape(Rectangle())
+                                .highPriorityGesture(adjustmentGesture(size: proxy.size, resize: true))
                         }
                         .overlay {
                             if model.seconds > 0 { CountdownDigit(value: model.seconds) }
                         }
                         .position(x: rect.center.x * proxy.size.width, y: rect.center.y * proxy.size.height)
-                        .allowsHitTesting(false)
+                        .allowsHitTesting(model.canAdjustSelection)
 
                 } else if let tap {
                     RoundedRectangle(cornerRadius: 6)
@@ -148,6 +155,20 @@
                 }
             }
             .accessibilityHidden(true)
+        }
+
+        private func adjustmentGesture(size: CGSize, resize: Bool) -> some Gesture {
+            DragGesture(coordinateSpace: .global)
+                .onChanged { value in
+                    guard model.canAdjustSelection, let crop = adjustmentStart ?? model.selection,
+                          size.width > 0, size.height > 0 else { return }
+                    adjustmentStart = crop
+                    let dx = value.translation.width / size.width
+                    let dy = value.translation.height / size.height
+                    model.adjustSelection(resize ? model.resizedSelection(crop, dx: dx, dy: dy)
+                                          : crop.moved(dx: dx, dy: dy))
+                }
+                .onEnded { _ in adjustmentStart = nil }
         }
     }
 
@@ -310,7 +331,7 @@
                             .contentTransition(.opacity)
                             .animation(.easeInOut(duration: 0.2), value: hint)
                             .font(.system(size: hintSize)).foregroundStyle(
-                                model.isSizing ? CameraTokens.accent : model.guide.viewState.hintColor
+                                (model.isSizing || model.canAdjustSelection) ? CameraTokens.accent : model.guide.viewState.hintColor
                             )
                             .multilineTextAlignment(.center).fixedSize(
                                 horizontal: false, vertical: true
@@ -334,6 +355,16 @@
                                 }
                                 .font(.subheadline.bold())
                                 .foregroundStyle(CameraTokens.textPrimary)
+                                .frame(minHeight: 44)
+                            } else if model.canAdjustSelection {
+                                HStack(spacing: 12) {
+                                    Button(GuideTexts.text(for: .rejectProposal)) { model.clearSelection() }
+                                        .accessibilityIdentifier("manual.reject")
+                                    Button(GuideTexts.text(for: .acceptProposal)) { model.confirmSelection() }
+                                        .foregroundStyle(CameraTokens.accent)
+                                        .accessibilityIdentifier("manual.accept")
+                                }
+                                .font(.subheadline.bold())
                                 .frame(minHeight: 44)
                             } else {
                                 timerButton.padding(.top, 8)
@@ -425,6 +456,7 @@
 
         private var hint: String {
             if model.isSizing { return GuideTexts.manualSizing }
+            if model.canAdjustSelection { return GuideTexts.manualAdjusting }
             if model.selection != nil { return "" }
             if model.status == .running {
                 return model.proposal?.suggestion.subject ?? model.guide.viewState.germanHint

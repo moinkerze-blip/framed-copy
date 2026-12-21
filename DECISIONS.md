@@ -74,3 +74,6 @@ Für jede Entscheidung Datum, Begründung und Folgen festhalten.
 ## 2026-12-21 · Vorschlag nach dem Scan erst bestätigen (F7–F11)
 - **Begründung:** Codex hat in #86 vorgeschlagen, den Vorschlag nach dem Scan erst annehmen zu lassen. Der Nutzer hat zuerst „wie bisher“ gesagt, nach Abstimmung im Team dann entschieden: **mit Bestätigung**. Dieser Eintrag ersetzt den früheren Eintrag „Kein Bestätigungsschritt nach dem Scan“ vom selben Tag.
 - **Folgen:** Nach einem erfolgreichen Scan zeigt der Sucher den Motivnamen und den vorgeschlagenen Rahmen; Zoom und Führung starten noch nicht. „Annehmen“ startet Führung und Auto-Zoom für genau diesen Vorschlag. „Ablehnen“ verwirft ihn, die Kamera bleibt beim bisherigen Zoom. „Neu scannen“ sucht erneut, auch das neue Ergebnis braucht eine eigene Zustimmung. Manueller Zoom, Aufnahme und Wechsel in den Hintergrund verwerfen den Vorschlag. Umsetzung im Sucher: Codex (#89). Motivname passend zum Rahmen: Claude (SceneGuide).
+
+## 2026-12-21 · Manueller Rahmen korrigierbar (F12)
+- Der Projektinhaber wünscht, den aufgezogenen Rahmen verschieben sowie vergrößern und verkleinern zu können. Nach dem Aufziehen bleibt er bearbeitbar. Annehmen startet den bestehenden Countdown; Ablehnen verwirft den Rahmen. Das Fotoformat und die Zoomgrenze bleiben erhalten.

@@ -4,7 +4,8 @@
 /// eine zweite Sprache entschieden ist (PRD: Englisch [V]), wandern die Texte in einen
 /// String Catalog; die Schlüssel bleiben gleich.
 public enum GuideTexts {
-    public static let manualSizing = "Rahmen aufziehen. Er rastet beim Loslassen ein."
+    public static let manualSizing = "Rahmen aufziehen."
+    public static let manualAdjusting = "Rahmen verschieben oder am Griff anpassen."
     public static let german: [String: String] = [
         "guide.idle": "Tippe unten rechts, um eine Szene zu scannen",
         "guide.scanning": "Suche dein Motiv…",

@@ -41,6 +41,21 @@ final class CameraViewModel {
     func release(_ crop: ManualCrop) {
         guard selection == nil, canFocus, case .idle = guide.phase else { return }
         selection = crop
+    }
+
+    var canAdjustSelection: Bool { selection != nil && seconds == 0 }
+
+    func adjustSelection(_ crop: ManualCrop) {
+        guard canAdjustSelection else { return }
+        selection = crop
+    }
+
+    func resizedSelection(_ crop: ManualCrop, dx: Double, dy: Double) -> ManualCrop {
+        crop.resized(dx: dx, dy: dy, maximumZoom: maximumZoom)
+    }
+
+    func confirmSelection() {
+        guard canAdjustSelection, let crop = selection, canFocus, case .idle = guide.phase else { return }
         seconds = 2
         countdown = Task { [weak self] in
             do {
@@ -308,6 +323,7 @@ final class CameraViewModel {
             let stream = demoStream ?? camera.makeFrameStream()
             factors = await camera.availableZoomFactors()
             maximumZoom = ManualCrop.limit(steps: factors, hardware: (await camera.zoomRange()).upperBound)
+            if manualFrameDemo { maximumZoom = 4 }
             flashModes = await camera.availableFlashModes()
             flash = flash.supported(in: flashModes)
             try Task.checkCancellation()
@@ -365,8 +381,16 @@ final class CameraViewModel {
         await camera.stop()
     }
 
+    private var manualFrameDemo: Bool {
+        #if targetEnvironment(simulator)
+        isDemo && ProcessInfo.processInfo.arguments.contains("--test-manual-frame")
+        #else
+        false
+        #endif
+    }
+
     var canFocus: Bool {
-        status == .running && !isDemo && image != nil && !shutterDimmed
+        status == .running && (!isDemo || manualFrameDemo) && image != nil && !shutterDimmed
             && !photo.isCapturing && photo.capture == nil
     }
 

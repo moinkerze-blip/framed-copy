@@ -103,6 +103,27 @@ final class CameraUITests: XCTestCase {
     }
 
     @MainActor
+    func testManualFrameWaitsForConfirmationAndCanBeAdjusted() {
+        let app = XCUIApplication()
+        app.launchArguments = ["--demo-camera", "--test-manual-frame"]
+        app.launch()
+        let finder = app.descendants(matching: .any)["camera.preview"]
+        XCTAssertTrue(finder.waitForExistence(timeout: 30))
+        let start = finder.coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: 0.2))
+        let end = finder.coordinate(withNormalizedOffset: CGVector(dx: 0.6, dy: 0.6))
+        start.press(forDuration: 0.1, thenDragTo: end)
+        let accept = app.buttons["manual.accept"]
+        XCTAssertTrue(accept.waitForExistence(timeout: 5))
+        let middle = finder.coordinate(withNormalizedOffset: CGVector(dx: 0.4, dy: 0.4))
+        middle.press(forDuration: 0.1, thenDragTo: finder.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)))
+        XCTAssertTrue(accept.exists)
+        snapshot(app, name: "Sucher – Manueller Rahmen bearbeitbar")
+        app.buttons["manual.reject"].tap()
+        XCTAssertTrue(accept.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["camera.shutter"].isEnabled)
+    }
+
+    @MainActor
     func testGuidanceToRightAndCancel() {
         let app = XCUIApplication()
         app.launchArguments = ["--demo-camera", "--hold-guidance-frame"]
