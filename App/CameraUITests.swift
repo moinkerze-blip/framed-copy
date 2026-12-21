@@ -195,6 +195,11 @@ final class CameraUITests: XCTestCase {
         let accept = app.buttons["proposal.accept"]
         let hint = app.staticTexts["guide.hint"]
         XCTAssertTrue(scan.waitForExistence(timeout: 30))
+        // In-memory setting distinguishes resume from a fresh launch with an idle camera.
+        let timer = app.buttons["camera.timer"]
+        XCTAssertTrue(timer.waitForExistence(timeout: 10))
+        timer.tap()
+        XCTAssertEqual(timer.value as? String, "3 s")
         let idle = hint.label
         scan.tap()
         guard accept.waitForExistence(timeout: 10) else {
@@ -204,6 +209,8 @@ final class CameraUITests: XCTestCase {
 
         backgroundAndResume(app)
         XCTAssertTrue(scan.waitForExistence(timeout: 30))
+        XCTAssertTrue(timer.waitForExistence(timeout: 10))
+        XCTAssertEqual(timer.value as? String, "3 s")
         XCTAssertEqual(scan.label, "Szene scannen")
         XCTAssertEqual(hint.label, idle)
         XCTAssertFalse(accept.exists)
