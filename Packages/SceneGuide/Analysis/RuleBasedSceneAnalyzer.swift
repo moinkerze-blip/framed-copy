@@ -17,6 +17,10 @@ public struct RuleBasedSceneAnalyzer: SceneAnalyzing {
     /// Bis zu dieser Fläche (Anteil am Sucher) wird der Name aus dem Ausschnitt gebildet.
     /// Größere Ausschnitte zeigen fast das ganze Bild, dort reicht die Gesamtklassifikation.
     public var regionLabelMaximumArea: Double = 0.6
+    /// Bei Landschaften zählt die Fläche weniger (weiterer Ausschnitt) …
+    public var landscapeAreaWeightFactor: Double = 0.5
+    /// … und ein Horizont auf einer Drittellinie mehr.
+    public var landscapeHorizonWeight: Double = 0.35
 
     public init(
         extractor: any SceneFeatureExtracting,
@@ -64,8 +68,12 @@ public struct RuleBasedSceneAnalyzer: SceneAnalyzing {
     ) throws -> SceneSuggestion {
         guard analysisZoom > 0 else { throw SceneAnalysisError.failed("Zoomfaktor ≤ 0") }
         var maximumMagnification = context.zoomRange.upperBound / analysisZoom
+        var planner = self.planner
         if features.faces.isEmpty, namer.isLandscape(features.labels) {
             maximumMagnification = min(maximumMagnification, landscapeMaximumMagnification)
+            planner.configuration.areaWeight *= landscapeAreaWeightFactor
+            planner.configuration.horizonWeight = max(
+                planner.configuration.horizonWeight, landscapeHorizonWeight)
         }
         guard
             let plan = planner.plan(
