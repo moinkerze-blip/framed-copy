@@ -245,7 +245,18 @@
         private var inBackground: Bool { phase == .background }
 
         @State private var showingFrames = false
-        @State private var frameTiles: [String: CGImage] = [:]
+        private struct FrameTile {
+            let captureID: UUID
+            let lookID: String
+            let image: CGImage
+        }
+
+        @State private var frameTiles: [String: FrameTile] = [:]
+
+        private func currentFrameTile(_ id: String) -> FrameTile? {
+            guard let tile = frameTiles[id], tile.captureID == capture.id, tile.lookID == selection else { return nil }
+            return tile
+        }
 
         private func tab(_ title: String, frames: Bool) -> some View {
             let active = showingFrames == frames
@@ -269,6 +280,8 @@
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 16) {
                         ForEach(options, id: \.self) { id in
+                            let tileForFrame = showingFrames ? currentFrameTile(id) : nil
+                            let tileLook = tileForFrame.flatMap { LookCatalog.look(id: $0.lookID) }
                             let name = showingFrames
                                 ? (id == FrameStyle.white.rawValue ? copy.frameWhite : copy.frameOriginal)
                                 : (LookCatalog.look(id: id).map { LookCatalog.displayName(of: $0) } ?? id)
@@ -282,7 +295,7 @@
                             } label: {
                                 VStack(spacing: 6) {
                                     ZStack {
-                                        if let tile = showingFrames ? frameTiles[id] : thumbnails[id] {
+                                        if let tile = showingFrames ? tileForFrame?.image : thumbnails[id] {
                                             Image(decorative: tile, scale: 1).resizable().aspectRatio(contentMode: showingFrames ? .fit : .fill)
                                         } else {
                                             Color.gray.opacity(0.25)
@@ -306,6 +319,7 @@
                             }
                             .buttonStyle(.plain)
                             .accessibilityLabel(name)
+                            .accessibilityValue(tileLook.map { LookCatalog.displayName(of: $0) } ?? "")
                             .accessibilityIdentifier((showingFrames ? "frame." : "look.") + id)
                             .accessibilityAddTraits(selected == id ? .isSelected : [])
                             .id(id)
@@ -322,14 +336,17 @@
                 }
             }
             .id(showingFrames)
-            .task(id: inBackground ? nil : (showingFrames ? "frames-" + selection : "looks")) {
+            .task(id: inBackground ? nil : capture.id.uuidString + (showingFrames ? "frames-" + selection : "looks")) {
                 guard !inBackground else { return }
                 if showingFrames {
+                    let requestedLook = selection
                     frameTiles.removeAll()
                     for style in [FrameStyle.original, .white] {
-                        let tile = await loader.preview(capture, look: selection, frame: style, size: 300)
+                        let tile = await loader.preview(capture, look: requestedLook, frame: style, size: 300)
                         guard !Task.isCancelled else { return }
-                        frameTiles[style.rawValue] = tile
+                        frameTiles[style.rawValue] = tile.map {
+                            FrameTile(captureID: capture.id, lookID: requestedLook, image: $0)
+                        }
                     }
                     return
                 }

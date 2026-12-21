@@ -416,6 +416,8 @@ final class CameraUITests: XCTestCase {
         summer.tap()
         app.buttons["editor.frames"].tap()
         let white = app.buttons["frame.white"]
+        expectation(for: NSPredicate(format: "value == %@", "Sommer"), evaluatedWith: white)
+        waitForExpectations(timeout: 15)
         white.tap()
         undo.tap()
         XCTAssertTrue(app.buttons["frame.original"].isSelected)
@@ -430,6 +432,9 @@ final class CameraUITests: XCTestCase {
         XCTAssertTrue(redo.isEnabled)
         app.buttons["look.frisch"].tap()
         XCTAssertFalse(redo.isEnabled)
+        app.buttons["editor.frames"].tap()
+        expectation(for: NSPredicate(format: "value == %@", "Frisch"), evaluatedWith: white)
+        waitForExpectations(timeout: 15)
     }
 
     @MainActor
