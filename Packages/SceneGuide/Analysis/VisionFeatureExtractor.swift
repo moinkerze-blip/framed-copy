@@ -62,6 +62,14 @@
                     VNDetectHorizonRequest(),
                     VNClassifyImageRequest(),
                 ])
+                #if os(iOS) && !targetEnvironment(simulator)
+                if #available(iOS 18, *) {
+                    // Einmal im bestehenden Hintergrund-Warmup, damit der erste Scan
+                    // auf dem iPhone möglichst nicht auf das Laden des Modells wartet.
+                    let aesthetics = VNCalculateImageAestheticsScoresRequest()
+                    try? handler.perform([aesthetics])
+                }
+                #endif
                 return true
             } catch {
                 return false
@@ -77,7 +85,11 @@
         }
 
         public var supportsAestheticRanking: Bool {
-            if #available(iOS 18, macOS 15, *) { return true }
+            // Das zusätzliche Modell ist für die physische iPhone-Kamera gedacht.
+            // Mac und Simulator behalten die schnelle Kandidatensuche ohne das Modell.
+            #if os(iOS) && !targetEnvironment(simulator)
+            if #available(iOS 18, *) { return true }
+            #endif
             return false
         }
 

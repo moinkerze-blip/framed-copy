@@ -153,7 +153,9 @@ public struct CropPlanner: Sendable {
     ) -> CropPlan {
         let rangeX = max(0, 1 - width)
         let rangeY = max(0, 1 - height)
-        let steps = max(2, configuration.positionSteps)
+        // Bei fotografischer Zusatzbewertung reicht ein etwas gröberes Raster.
+        // Drei Feinsuchschritte bleiben erhalten; die Basislinie bleibt unverändert.
+        let steps = max(2, aesthetics == nil ? configuration.positionSteps : min(configuration.positionSteps, 9))
 
         var bestRect = NormRect(x: rangeX / 2, y: rangeY / 2, width: width, height: height)
         var bestScore = -Double.infinity

@@ -222,7 +222,10 @@
 
         func testLocalAestheticRatingsUseTwoActualCrops() async throws {
             let extractor = VisionFeatureExtractor()
-            guard extractor.supportsAestheticRanking else { throw XCTSkip("Image aesthetics requires iOS 18/macOS 15") }
+            guard #available(iOS 18, macOS 15, *) else { throw XCTSkip("Image aesthetics requires iOS 18/macOS 15") }
+            #if os(macOS) || targetEnvironment(simulator)
+            XCTAssertFalse(extractor.supportsAestheticRanking, "Production ranking is for the physical iPhone")
+            #endif
             let scene = try XCTUnwrap(Self.scenes.first)
             let frame = Self.frame(try Self.render(scene, orientation: .up), orientation: .up)
             let crops = [NormRect(x: 0.1, y: 0.1, width: 0.7, height: 0.7),
