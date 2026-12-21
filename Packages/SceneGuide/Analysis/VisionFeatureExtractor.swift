@@ -58,7 +58,7 @@
                     VNGenerateAttentionBasedSaliencyImageRequest(),
                     VNGenerateObjectnessBasedSaliencyImageRequest(),
                     VNDetectFaceRectanglesRequest(),
-                    Self.peopleRequest(),
+                    VisionFeatureExtractor.peopleRequest(),
                     VNDetectHorizonRequest(),
                     VNClassifyImageRequest(),
                 ])
