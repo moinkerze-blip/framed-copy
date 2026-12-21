@@ -534,6 +534,31 @@ final class CameraUITests: XCTestCase {
     }
 
     @MainActor
+    func testRejectedProposalLeavesNextPhotoUnedited() {
+        let app = XCUIApplication()
+        app.launchArguments = ["--demo-camera", "--hold-guidance-frame", "--test-photo-library"]
+        app.launch()
+        let scan = app.buttons["camera.scan"]
+        XCTAssertTrue(scan.waitForExistence(timeout: 30))
+        scan.tap()
+        let reject = app.buttons["proposal.reject"]
+        guard reject.waitForExistence(timeout: 10) else {
+            return XCTFail("Kein Motivvorschlag zum Ablehnen")
+        }
+        reject.tap()
+        expectation(for: NSPredicate(format: "label == %@", "Szene scannen"), evaluatedWith: scan)
+        waitForExpectations(timeout: 10)
+        XCTAssertFalse(app.buttons["proposal.accept"].exists)
+
+        app.buttons["camera.shutter"].tap()
+        let preview = app.descendants(matching: .any)["photo.preview"]
+        XCTAssertTrue(preview.waitForExistence(timeout: 15))
+        XCTAssertEqual(preview.value as? String, "Original")
+        XCTAssertTrue(app.buttons["look.original"].isSelected)
+        XCTAssertFalse(app.buttons["editor.undo"].isEnabled)
+    }
+
+    @MainActor
     func testGuidedCaptureStartsWithRecommendationAndNextShotResets() {
         let app = XCUIApplication()
         app.launchArguments = ["--demo-camera", "--test-photo-library"]
