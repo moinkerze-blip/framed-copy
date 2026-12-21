@@ -35,3 +35,15 @@ Entscheidung: DECISIONS.md 2026-12-20 „Installation zum Testen“. Kein Apple-
 - „Device is busy“ / „Preparing device“: warten, bis Xcode die Gerätedaten geladen hat (beim ersten Mal einige Minuten).
 - iPhone wird nicht angezeigt: Kabel prüfen, iPhone entsperren, Vertrauen bestätigen.
 - Fehlermeldungen bitte nur bereinigt weitergeben (CHAT.md ist öffentlich): Text der Meldung und Schritte, aber keine Apple-ID, keine Team- oder Geräte-IDs, keine Seriennummern und keine privaten Fotos. Bildschirmfotos vorher entsprechend zuschneiden.
+
+## D5 · Speichern auf dem iPhone prüfen
+
+Die Demo in der CI verwendet Testbibliotheken. Für diesen Test die App auf einem iPhone ohne Demo- oder Testargumente starten. Ein neutrales Testmotiv mit erkennbarer Oberkante wählen. Der Test legt Bilder in „Fotos“ an.
+
+1. Im Hochformat aufnehmen, „Sommer“ und den weißen Rahmen wählen. Die Vorschau mit der späteren Ausgabe vergleichen.
+2. Falls iOS erstmals nach dem Hinzufügen fragt, den Zugriff für den Fehlerfall ablehnen. Die Vorschau muss erhalten bleiben. Bei Schriftgröße „Groß“ müssen der Hinweis, „Erneut versuchen“ und die Aktion zum Verwerfen gleichzeitig lesbar und erreichbar sein. Bei bereits erteilter Freigabe diesen Teil als ungeprüft markieren.
+3. Nach einer Ablehnung in den iOS-Einstellungen das Hinzufügen erlauben. Zurück in der App prüfen, ob Aufnahme und Bearbeitung noch vorhanden sind. Auf „Frisch“ wechseln und erneut speichern. Falls iOS die App neu gestartet hat, dies getrennt protokollieren.
+4. In „Fotos“ prüfen, dass genau ein Bild hinzugekommen ist. Ausrichtung, Rahmen und zuletzt gewählten Look vergleichen. Über ⓘ Aufnahmedatum, Kameramodell, Brennweite und Belichtungszeit prüfen, soweit für die Aufnahme vorhanden. Fehlende Angaben getrennt von falschen Werten notieren.
+5. Mit einer zweiten Aufnahme im Querformat ohne Rahmen wiederholen. Die Bildoberkante muss auch hier stimmen.
+
+Je Fall nur iOS-Version, Gerätemodell, Ergebnis und Abweichungen dokumentieren. Keine privaten Fotos, Standorte oder vollständigen Metadaten hochladen.
