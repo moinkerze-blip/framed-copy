@@ -27,6 +27,27 @@ struct ManualCrop {
     let rect: NormRect
     let targetZoom: Double
 
+    private init(rect: NormRect, targetZoom: Double) {
+        self.rect = rect
+        self.targetZoom = targetZoom
+    }
+
+    func moved(dx: Double, dy: Double) -> ManualCrop {
+        guard dx.isFinite, dy.isFinite else { return self }
+        return ManualCrop(rect: NormRect(x: min(1 - rect.width, max(0, rect.x + dx)),
+                                        y: min(1 - rect.height, max(0, rect.y + dy)),
+                                        width: rect.width, height: rect.height), targetZoom: targetZoom)
+    }
+
+    func resized(dx: Double, dy: Double, maximumZoom: Double) -> ManualCrop {
+        guard dx.isFinite, dy.isFinite, maximumZoom.isFinite, maximumZoom >= targetZoom else { return self }
+        let currentZoom = targetZoom * rect.width
+        let delta = abs(dx) >= abs(dy) ? dx : dy
+        let side = min(1 - max(rect.x, rect.y), max(currentZoom / maximumZoom, rect.width + delta))
+        return ManualCrop(rect: NormRect(x: rect.x, y: rect.y, width: side, height: side),
+                          targetZoom: min(maximumZoom, currentZoom / side))
+    }
+
     init?(from start: NormPoint, to end: NormPoint, currentZoom: Double, maximumZoom: Double) {
         guard currentZoom.isFinite, maximumZoom.isFinite,
               currentZoom > 0, maximumZoom >= currentZoom,
