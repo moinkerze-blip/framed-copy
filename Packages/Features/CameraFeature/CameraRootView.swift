@@ -203,6 +203,8 @@
                             .accessibilityIdentifier("settings.version")
                     }
                 }
+                .scrollContentBackground(.hidden)
+                .background(CameraTokens.background)
                 .navigationTitle(GuideTexts.text(for: .settingsTitle))
                 .toolbar {
                     ToolbarItem(placement: .confirmationAction) {
@@ -211,6 +213,8 @@
                     }
                 }
             }
+            .preferredColorScheme(.dark)
+            .tint(CameraTokens.accent)
         }
 
         private var cameraBody: some View {
