@@ -295,7 +295,7 @@ final class SubjectNamerTests: XCTestCase {
     func testEverydaySubjectsAndScenes() {
         for (identifier, noun) in [
             ("Chair", "stuhl"), ("armchair", "sessel"), ("door", "tür"),
-            ("person", "person"), ("mountain", "berge"), ("sunset_sunrise", "sonnenuntergang"),
+            ("adult", "person"), ("mountain", "berge"), ("sunset_sunrise", "sonnenuntergang"),
             ("backpack", "rucksack"), ("umbrella", "regenschirm")
         ] {
             XCTAssertEqual(namer.name(labels: [ClassificationLabel(identifier, 0.8)], light: .neutral),
@@ -313,14 +313,30 @@ final class SubjectNamerTests: XCTestCase {
 
     func testEntranceAndSeatingLabels() {
         for (key, noun) in [
-            ("doorway", "türöffnung"), ("front_door", "haustür"), ("gate", "tor"),
-            ("rocking_chair", "schaukelstuhl"), ("Office_Chair", "bürostuhl"),
-            ("folding_chair", "klappstuhl"), ("stool", "hocker"), ("wheelchair", "rollstuhl"),
+            ("swivel_chair", "bürostuhl"), ("Folding_Chair", "klappstuhl"), ("high_chair", "hochstuhl"),
+            ("stool", "hocker"), ("wheelchair", "rollstuhl"),
         ] {
             let labels = [ClassificationLabel("building", 0.8), ClassificationLabel(key, 0.7)]
             XCTAssertEqual(namer.name(labels: labels, light: .neutral), "\(noun) im fokus", key)
             XCTAssertFalse(namer.isLandscape(labels), key)
             XCTAssertEqual(namer.noun(for: [ClassificationLabel(key, 0.1)]), SubjectNamer.fallbackNoun, key)
+        }
+    }
+
+    /// Etiketten, die Vision wirklich liefert (CI-Abgleich 2026-12-21): Fernseher, Monitor,
+    /// Haus, Fahrzeuge und Wintersport statt toter Schlüssel wie „house“ oder „ski“.
+    func testVisionLabelsForEverydayAndWinterSubjects() {
+        for (key, noun) in [
+            ("television", "fernseher"), ("computer_monitor", "monitor"), ("laptop", "laptop"),
+            ("house_single", "haus"), ("lighthouse", "leuchtturm"), ("sportscar", "sportwagen"),
+            ("truck", "lastwagen"), ("chairlift", "sessellift"), ("ski_equipment", "ski"),
+            ("sledding", "schlitten"), ("christmas_decoration", "weihnachtsschmuck"),
+        ] {
+            let labels = [ClassificationLabel("building", 0.8), ClassificationLabel(key, 0.6)]
+            XCTAssertEqual(namer.noun(for: labels), noun, key)
+        }
+        for dead in ["house", "person", "couch", "gate", "ski", "conifer", "sea", "field"] {
+            XCTAssertNil(SubjectNamer.nouns[dead], dead)
         }
     }
 

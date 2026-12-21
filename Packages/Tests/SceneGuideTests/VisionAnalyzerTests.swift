@@ -395,7 +395,12 @@
             let keywords = ["tv", "television", "monitor", "screen", "display", "computer", "laptop",
                             "car", "vehicle", "truck", "house", "home", "building", "person", "people",
                             "adult", "door", "gate", "chair", "stool", "seat", "sofa", "couch",
-                            "mountain", "snow", "ski", "sled", "tree", "christmas", "conifer"]
+                            "mountain", "snow", "ski", "sled", "tree", "christmas", "conifer",
+                            "pine", "fir", "spruce", "evergreen", "church", "chapel", "cathedral",
+                            "field", "meadow", "sea", "ocean", "portrait", "selfie", "face", "fence",
+                            "entrance", "hut", "cabin", "chalet", "glacier", "slope", "ice", "lift",
+                            "sunset", "sun", "cloud", "lake", "rock", "cliff", "palm", "guitar",
+                            "music", "reflection", "glass", "skyscraper", "city", "boat", "water"]
             for keyword in keywords {
                 let matches = supported.filter { $0.contains(keyword) }.sorted()
                 print("Vision-Etiketten mit „\(keyword)“: \(matches.joined(separator: ", "))")
