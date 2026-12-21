@@ -83,6 +83,13 @@ Den Schlüssel liefert `GuideViewState.textKey`. Die Richtung zeigt vom Sucher z
 | `camera.demoBadge` | „Simulator · Demo“ | obere Leiste, nur mit Demovideo |
 | `camera.settings.title` | „Einstellungen“ | Titel von S4; VoiceOver-Name des •••-Knopfs |
 | `camera.settings.done` | „Fertig“ | schließt S4 |
+| `camera.settings.cameraAccess` | „Kamera“ | S4 · Zugriffsstatus |
+| `camera.settings.photoAddAccess` | „Fotos hinzufügen“ | S4 · Zugriffsstatus |
+| `camera.settings.accessPending` | „Noch nicht angefragt“ | S4 · Zugriffsstatus |
+| `camera.settings.accessAllowed` | „Erlaubt“ | S4 · Zugriffsstatus |
+| `camera.settings.accessDenied` | „Nicht erlaubt“ | S4 · Zugriffsstatus |
+| `camera.settings.accessRestricted` | „Eingeschränkt“ | S4 · Zugriffsstatus |
+| `camera.settings.accessUnknown` | „Unbekannt“ | S4 · Zugriffsstatus |
 | `camera.settings.version` | „Version“ | Zeile in S4 mit Versionsnummer (ersatzweise Buildnummer) |
 | `camera.starting` | „Kamera wird gestartet…“ | Zustand `starting` |
 | `camera.permission.explanation` | „Erlaube den Kamerazugriff, um dein Motiv im Sucher zu sehen.“ | Zustand `noPermission` |
@@ -187,6 +194,7 @@ Minimal nötig: Erklärung, warum die Kamera gebraucht wird, dann Systemabfrage.
 ## S4 Einstellungen [V – nicht gesehen]
 Mindestens nötig: Sprache folgt System, Datenschutz, Impressum (Pflicht in Deutschland), Version. Weitere Punkte warten auf Aufnahmen.
 - Stand (#77): Blatt über ••• oben rechts mit „Einstellungen öffnen“ (`camera.permission.openSettings`, öffnet die iOS-Einstellungen der App) und Version. ••• ist gesperrt, solange auch der Timer-Umschalter gesperrt ist (Countdown, Aufnahme, Rahmenziehen, Kamera nicht bereit).
+- S4 zeigt die Kamerafreigabe und die Berechtigung zum Hinzufügen von Fotos. Beim Zurückkehren aus iOS werden beide Werte ohne Freigabeanfrage aktualisiert.
 - Offen: Datenschutz und Impressum (Inhalte fehlen noch), Sprache folgt ohnehin dem System.
 
 ## User Flows

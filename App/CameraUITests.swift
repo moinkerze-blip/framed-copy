@@ -47,6 +47,12 @@ final class CameraUITests: XCTestCase {
         XCTAssertTrue(done.waitForExistence(timeout: 5))
         XCTAssertTrue(app.descendants(matching: .any)["settings.permissions"].exists)
         XCTAssertTrue(app.descendants(matching: .any)["settings.version"].exists)
+        for id in ["settings.cameraAccess", "settings.photoAddAccess"] {
+            let row = app.descendants(matching: .any)[id]
+            XCTAssertTrue(row.exists)
+            XCTAssertTrue(row.isHittable)
+        }
+        XCTAssertEqual(app.alerts.count, 0)
         XCTAssertEqual(done.label, "Fertig")
         XCTAssertTrue(done.isHittable)
         XCTAssertTrue(app.navigationBars["Einstellungen"].exists)
