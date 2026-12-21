@@ -42,17 +42,25 @@ final class CameraUITests: XCTestCase {
         let app = launchDemo(vision: true)
         let scan = app.buttons["camera.scan"]
         XCTAssertTrue(scan.waitForExistence(timeout: 10))
-        scan.tap()
         let hint = app.staticTexts["guide.hint"]
-        let pending = ["Tippe unten rechts, um eine Szene zu scannen", "Suche dein Motiv…",
-                       "Halte still für das beste Ergebnis", ""]
-        expectation(for: NSPredicate(format: "exists == true AND NOT (label IN %@)", pending as NSArray),
-                    evaluatedWith: hint)
-        waitForExpectations(timeout: 20)
-        XCTAssertTrue(app.buttons["camera.shutter"].isEnabled)
-        backgroundAndResume(app)
-        XCTAssertTrue(scan.waitForExistence(timeout: 10))
-        XCTAssertEqual(hint.label, "Tippe unten rechts, um eine Szene zu scannen")
+        let idle = "Tippe unten rechts, um eine Szene zu scannen"
+        let pending = [idle, "Suche dein Motiv…", "Halte still für das beste Ergebnis", ""]
+        let finished = NSPredicate(format: "exists == true AND NOT (label IN %@)", pending as NSArray)
+
+        for attempt in 1...2 {
+            if attempt == 2 {
+                backgroundAndResume(app)
+                guard scan.waitForExistence(timeout: 10), hint.label == idle else {
+                    return XCTFail("Der Sucher ist nach der Rückkehr nicht im Leerlauf.")
+                }
+            }
+            scan.tap()
+            let result = XCTNSPredicateExpectation(predicate: finished, object: hint)
+            guard XCTWaiter.wait(for: [result], timeout: 20) == .completed else {
+                return XCTFail("Vision-Scan \(attempt) blieb ohne Ergebnis.")
+            }
+            XCTAssertTrue(app.buttons["camera.shutter"].isEnabled)
+        }
     }
 
     @MainActor
