@@ -117,6 +117,12 @@ final class CameraViewModel {
         Task.detached(priority: .utility) { CaptureFiles().removeStale(before: launch) }
     }()
 
+    /// Runs once per process: loads the Vision models in the background so the first scan
+    /// is not slower than later ones (E4). A scan started meanwhile does not wait for it.
+    private static let visionWarmup: Void = {
+        Task.detached(priority: .utility) { VisionFeatureExtractor.prewarm() }
+    }()
+
     init() {
         #if targetEnvironment(simulator)
         let demo = true
@@ -134,6 +140,7 @@ final class CameraViewModel {
         }
         photo = CaptureController(camera: camera)
         _ = Self.launchCleanup
+        if usesVision { _ = Self.visionWarmup }
         guide.onEffect = { [weak self] effect in
             if effect == .hapticSuccess { UINotificationFeedbackGenerator().notificationOccurred(.success) }
             guard let self, self.usesVision else { return }
