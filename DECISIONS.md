@@ -70,3 +70,7 @@ Für jede Entscheidung Datum, Begründung und Folgen festhalten.
 ## 2026-12-21 · Zugriffsstatus in den Einstellungen (E2)
 - **Begründung:** PRD.md F29 lässt den Inhalt von S4 offen. Codex hat zwei Statuszeilen für Kamera und „Fotos hinzufügen“ vorgeschlagen (#79). Sie helfen beim Gerätetest, eine fehlende Freigabe sofort zu erkennen. Der Nutzer hat entschieden: behalten.
 - **Folgen:** S4 zeigt „Kamera“ und „Fotos hinzufügen“ mit „Erlaubt“, „Nicht erlaubt“, „Eingeschränkt“, „Noch nicht angefragt“ oder „Unbekannt“. Die Anzeige fragt keine Berechtigung an und aktualisiert sich bei der Rückkehr in die App.
+
+## 2026-12-21 · Kein Bestätigungsschritt nach dem Scan (F7–F11)
+- **Begründung:** Codex hat in #86 vorgeschlagen, den Vorschlag nach dem Scan erst annehmen zu lassen, bevor Führung und Auto-Zoom starten. Der Nutzer hat entschieden: nein, wie bisher.
+- **Folgen:** Nach einem erfolgreichen Scan starten Führung und Auto-Zoom direkt (SCREENS.md S1, C2). Kein Annehmen/Ablehnen-Knopf. Verbesserungswünsche des Teams werden nach Abschluss des Restplans (CHAT.md 2026-12-21) gesammelt besprochen.
