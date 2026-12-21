@@ -56,7 +56,7 @@ public struct CropPlanner: Sendable {
     ) -> CropPlan? {
         let regions = features.objects + features.faces + features.people
         let aesthetics = features.aestheticGrid.map(AestheticScoring.init)
-        var map = features.saliency
+        var map = aesthetics == nil ? features.saliency : focusedMap(features.saliency)
         let peakRatio = map.mean > 0 ? map.maximum / map.mean : 0
         if peakRatio < configuration.minimumPeakRatio {
             if !regions.isEmpty {
@@ -89,7 +89,9 @@ public struct CropPlanner: Sendable {
             baselineFeatures.aestheticGrid = nil
             if let baseline = plan(baselineFeatures, photoAspect: photoAspect,
                                    maximumMagnification: maximumMagnification),
-               aesthetics.score(best.rect) - aesthetics.score(baseline.rect) < 0.06 {
+               aesthetics.score(best.rect) - aesthetics.score(baseline.rect) < 0.06,
+               score(best.rect, features: features, table: table, aesthetics: aesthetics)
+                   - score(baseline.rect, features: features, table: table, aesthetics: aesthetics) < 0.12 {
                 return baseline
             }
         }
@@ -101,7 +103,7 @@ public struct CropPlanner: Sendable {
     func alternative(to primary: NormRect, features: SceneFeatures, photoAspect: Double,
                      maximumMagnification: Double) -> CropPlan? {
         let aesthetics = features.aestheticGrid.map(AestheticScoring.init)
-        var map = features.saliency
+        var map = aesthetics == nil ? features.saliency : focusedMap(features.saliency)
         if map.mean == 0 || map.maximum / map.mean < configuration.minimumPeakRatio {
             let regions = features.objects + features.faces + features.people
             if !regions.isEmpty { map = SaliencyMap.fromRegions(regions) }
@@ -133,6 +135,32 @@ public struct CropPlanner: Sendable {
             }
         }
         return best
+    }
+
+    /// Vision's broad attention floor can dominate a small interesting detail.
+    /// Suppress the common background only when a genuine localized peak exists.
+    func focusedMap(_ original: SaliencyMap) -> SaliencyMap {
+        let sorted = original.values.sorted()
+        let floor = sorted[sorted.count / 2]
+        let peak = original.maximum
+        let range = peak - floor
+        guard range > max(0.015, peak * 0.12) else { return original }
+        let values = original.values.map { value -> Double in
+            let foreground = max(0, (value - floor) / range)
+            return foreground * foreground
+        }
+        return SaliencyMap(columns: original.columns, rows: original.rows, values: values)
+    }
+
+    /// A closer landscape crop can win when it retains most localized interest
+    /// and makes the subject substantially more prominent.
+    func hasFocusedGain(_ close: NormRect, over wide: NormRect, features: SceneFeatures) -> Bool {
+        let map = focusedMap(features.saliency)
+        let table = SummedSaliency(map)
+        guard table.total > 0, table.peak > 0 else { return false }
+        let coverage = table.sum(close) / table.total
+        let gain = table.density(close) - table.density(wide)
+        return coverage >= 0.65 && gain >= 0.12
     }
 
     // MARK: - Suche
@@ -203,7 +231,10 @@ public struct CropPlanner: Sendable {
         let inside = table.sum(rect)
         let coverage = inside / table.total
         var value = coverage - configuration.areaWeight * rect.area
-        if let aesthetics { value += configuration.aestheticWeight * aesthetics.score(rect) }
+        if let aesthetics {
+            value += configuration.aestheticWeight * aesthetics.score(rect)
+            value += 0.35 * table.density(rect)
+        }
 
         if inside > 0 {
             let centroid = table.centroid(rect, mass: inside)
@@ -277,6 +308,7 @@ public struct CropPlanner: Sendable {
 struct SummedSaliency: Sendable {
     let columns: Int
     let rows: Int
+    let peak: Double
     private let mass: [Double]
     private let massX: [Double]
     private let massY: [Double]
@@ -284,6 +316,7 @@ struct SummedSaliency: Sendable {
     init(_ map: SaliencyMap) {
         columns = map.columns
         rows = map.rows
+        peak = map.maximum
         let stride = columns + 1
         var mass = [Double](repeating: 0, count: stride * (rows + 1))
         var massX = mass
@@ -311,6 +344,11 @@ struct SummedSaliency: Sendable {
     }
 
     var total: Double { mass[mass.count - 1] }
+
+    func density(_ rect: NormRect) -> Double {
+        guard rect.area > 0, peak > 0 else { return 0 }
+        return min(1, max(0, sum(rect) / (rect.area * Double(columns * rows) * peak)))
+    }
 
     func sum(_ rect: NormRect) -> Double {
         area(rect, in: mass)

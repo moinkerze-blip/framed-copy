@@ -81,9 +81,7 @@ System-Schrift (SF Pro) [S]. Dynamic Type unterstützen, aber Layout bei „Gro�
 | `HintLabel` | neutral (grau/weiß), Führung (gelb), Erfolg (grün) – Text wechselt mit Überblendung |
 | `TargetFrame` | sichtbar, bewegt, Treffer (ausblenden) |
 | `ManualFrame` | beim Ziehen; danach offen zur Korrektur (DECISIONS.md „Manueller Rahmen korrigierbar (F12)“): Rahmen verschieben, Griffe rechts und unten ändern Breite bzw. Höhe unabhängig, Griff unten rechts beide; nach „Annehmen“ eingerastet mit Countdown. Maße wie `TargetFrame` (Radius 8, Strich 3, `accent`), Griffe als Kreise 12 pt in `accent`, Trefferbereich 44 pt um die jeweilige Kante |
-| `ManualActions` | solange der gezogene Rahmen offen ist: „Ablehnen“ (`textPrimary`), „Annehmen“ (`accent`); Subheadline Bold, Abstand 12, Höhe ≥ 44 pt; ersetzt den `TimerButton` wie `ProposalActions` |
-| `ProposalFrame` | Vorschlag nach dem Scan (DECISIONS.md 2026-12-21): Rahmen des Ausschnitts, Radius 8, Strich 2, `accent`, steht still bis zur Entscheidung; keine Linie, kein Pfeil |
-| `ProposalActions` | „Ablehnen“, „Neu scannen“ (`textPrimary`), „Annehmen“ (`accent`); Subheadline Bold, Abstand 12, Höhe ≥ 44 pt; ersetzt den `TimerButton` unter dem Hinweistext, solange der Vorschlag offen ist |
+| `ManualActions` | solange der gezogene Rahmen offen ist: „Ablehnen“ (`textPrimary`), „Annehmen“ (`accent`); Subheadline Bold, Abstand 12, Höhe ≥ 44 pt; ersetzt den `TimerButton` |
 | `GuideLine` | gestrichelt, `accent`, 2 pt, Strichlänge 6/4 |
 | `LevelIndicator` | schief (gelb), gerade (grün), mit Fadenkreuz |
 | `FocusMarker` | Quadrat 60 × 60 pt, Radius 6, Kontur `accent` 2 pt, am Tippunkt; nur bei laufender Rückkamera, nicht in Demo, Aufnahme oder Fotovorschau |

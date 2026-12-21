@@ -145,21 +145,8 @@ final class CameraUITests: XCTestCase {
         let hint = app.staticTexts["guide.hint"]
         let idle = hint.label
         scan.tap()
-        let accept = app.buttons["proposal.accept"]
-        XCTAssertTrue(accept.waitForExistence(timeout: 10))
-        XCTAssertNotEqual(hint.label, "Schwenke nach rechts")
-        XCTAssertFalse(app.staticTexts["guide.ready"].exists)
-        snapshot(app, name: "Sucher – Motivvorschlag")
-        app.buttons["proposal.reject"].tap()
-        XCTAssertEqual(hint.label, idle)
-        XCTAssertFalse(accept.exists)
-        XCTAssertFalse(accept.waitForExistence(timeout: 2), "Abgelehnter Vorschlag darf nicht zurückkehren")
-        scan.tap()
-        let rescan = app.buttons["proposal.rescan"]
-        XCTAssertTrue(rescan.waitForExistence(timeout: 10))
-        rescan.tap()
-        XCTAssertTrue(accept.waitForExistence(timeout: 10))
-        accept.tap()
+        XCTAssertFalse(app.buttons["proposal.accept"].exists)
+        XCTAssertFalse(app.buttons["proposal.reject"].exists)
         expectation(for: NSPredicate(format: "label == %@", "Schwenke nach rechts"), evaluatedWith: hint)
         waitForExpectations(timeout: 10)
         XCTAssertEqual(scan.label, "Scan abbrechen")
@@ -200,12 +187,11 @@ final class CameraUITests: XCTestCase {
     }
 
     @MainActor
-    func testBackgroundClearsUnconfirmedProposalAndAllowsFreshScan() {
+    func testBackgroundClearsAutomaticGuidanceAndAllowsFreshScan() {
         let app = XCUIApplication()
         app.launchArguments = ["--demo-camera", "--hold-guidance-frame"]
         app.launch()
         let scan = app.buttons["camera.scan"]
-        let accept = app.buttons["proposal.accept"]
         let hint = app.staticTexts["guide.hint"]
         XCTAssertTrue(scan.waitForExistence(timeout: 30))
         // In-memory setting distinguishes resume from a fresh launch with an idle camera.
@@ -215,10 +201,8 @@ final class CameraUITests: XCTestCase {
         XCTAssertEqual(timer.value as? String, "3 s")
         let idle = hint.label
         scan.tap()
-        guard accept.waitForExistence(timeout: 10) else {
-            XCTFail("Expected a pending proposal before leaving the app")
-            return
-        }
+        expectation(for: NSPredicate(format: "label == %@", "Schwenke nach rechts"), evaluatedWith: hint)
+        waitForExpectations(timeout: 10)
 
         backgroundAndResume(app)
         XCTAssertTrue(scan.waitForExistence(timeout: 30))
@@ -226,15 +210,13 @@ final class CameraUITests: XCTestCase {
         XCTAssertEqual(timer.value as? String, "3 s")
         XCTAssertEqual(scan.label, "Szene scannen")
         XCTAssertEqual(hint.label, idle)
-        XCTAssertFalse(accept.exists)
-        XCTAssertFalse(app.buttons["proposal.rescan"].exists)
-
+        XCTAssertFalse(app.buttons["proposal.accept"].exists)
         scan.tap()
-        XCTAssertTrue(accept.waitForExistence(timeout: 10))
-        XCTAssertNotEqual(hint.label, "Schwenke nach rechts")
-        app.buttons["proposal.reject"].tap()
+        expectation(for: NSPredicate(format: "label == %@", "Schwenke nach rechts"), evaluatedWith: hint)
+        waitForExpectations(timeout: 10)
+        scan.tap()
         XCTAssertEqual(hint.label, idle)
-        XCTAssertFalse(accept.exists)
+
     }
 
     @MainActor
@@ -534,18 +516,17 @@ final class CameraUITests: XCTestCase {
     }
 
     @MainActor
-    func testRejectedProposalLeavesNextPhotoUnedited() {
+    func testCancelledAutomaticGuidanceLeavesNextPhotoUnedited() {
         let app = XCUIApplication()
         app.launchArguments = ["--demo-camera", "--hold-guidance-frame", "--test-photo-library"]
         app.launch()
         let scan = app.buttons["camera.scan"]
         XCTAssertTrue(scan.waitForExistence(timeout: 30))
         scan.tap()
-        let reject = app.buttons["proposal.reject"]
-        guard reject.waitForExistence(timeout: 10) else {
-            return XCTFail("Kein Motivvorschlag zum Ablehnen")
-        }
-        reject.tap()
+        let hint = app.staticTexts["guide.hint"]
+        expectation(for: NSPredicate(format: "label == %@", "Schwenke nach rechts"), evaluatedWith: hint)
+        waitForExpectations(timeout: 10)
+        scan.tap()
         expectation(for: NSPredicate(format: "label == %@", "Szene scannen"), evaluatedWith: scan)
         waitForExpectations(timeout: 10)
         XCTAssertFalse(app.buttons["proposal.accept"].exists)
@@ -738,9 +719,7 @@ final class CameraUITests: XCTestCase {
         let deadline = Date().addingTimeInterval(24)
         while Date() < deadline {
             if ready.exists { return true }
-            let accept = app.buttons["proposal.accept"]
-            if accept.exists { accept.tap() }
-            else if scan.exists, scan.label == "Szene scannen" { scan.tap() }
+            if scan.exists, scan.label == "Szene scannen" { scan.tap() }
             if ready.waitForExistence(timeout: 1) { return true }
         }
         return false
