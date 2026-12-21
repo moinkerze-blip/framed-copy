@@ -27,6 +27,46 @@
             context = CIContext(options: [.cacheIntermediates: false])
         }
 
+        /// Lädt die Vision-Modelle einmal je Prozess vor (E4, CHAT.md 2026-12-20).
+        ///
+        /// Der erste Scan nach dem Start war in der CI deutlich langsamer als spätere, weil
+        /// Vision die Modelle erst beim ersten Aufruf lädt. Der Aufrufer startet das im
+        /// Hintergrund (nie auf dem Main-Thread). Weitere Aufrufe kehren sofort zurück; ein
+        /// Scan, der währenddessen startet, wartet nicht darauf.
+        public static func prewarm() {
+            _ = warmed
+        }
+
+        private static let warmed: Bool = {
+            let side = 64
+            guard let space = CGColorSpace(name: CGColorSpace.sRGB),
+                let context = CGContext(
+                    data: nil, width: side, height: side, bitsPerComponent: 8, bytesPerRow: 0,
+                    space: space, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
+            else { return false }
+            // Himmel und Boden mit einem Motiv, damit alle Anfragen etwas zu rechnen haben.
+            context.setFillColor(red: 0.55, green: 0.7, blue: 0.9, alpha: 1)
+            context.fill(CGRect(x: 0, y: side / 2, width: side, height: side / 2))
+            context.setFillColor(red: 0.35, green: 0.45, blue: 0.3, alpha: 1)
+            context.fill(CGRect(x: 0, y: 0, width: side, height: side / 2))
+            context.setFillColor(red: 0.9, green: 0.15, blue: 0.1, alpha: 1)
+            context.fillEllipse(in: CGRect(x: 24, y: 24, width: 16, height: 16))
+            guard let image = context.makeImage() else { return false }
+            let handler = VNImageRequestHandler(cgImage: image, orientation: .up, options: [:])
+            do {
+                try handler.perform([
+                    VNGenerateAttentionBasedSaliencyImageRequest(),
+                    VNGenerateObjectnessBasedSaliencyImageRequest(),
+                    VNDetectFaceRectanglesRequest(),
+                    VNDetectHorizonRequest(),
+                    VNClassifyImageRequest(),
+                ])
+                return true
+            } catch {
+                return false
+            }
+        }()
+
         public func features(of frame: CameraFrame) async throws -> SceneFeatures {
             try extract(frame)
         }
