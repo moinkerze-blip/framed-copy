@@ -219,6 +219,21 @@
             XCTAssertLessThan(median, 300, "Median über alle Szenen")
         }
 
+        /// Vorwärmen (E4) ist wiederholbar und lässt die Analyse unverändert.
+        func testPrewarmKeepsAnalysisUnchanged() async throws {
+            let scene = try XCTUnwrap(Self.scenes.first { $0.name == "Motiv 0.5/0.5" })
+            let frame = Self.frame(try Self.render(scene, orientation: .up), orientation: .up)
+            let extractor = VisionFeatureExtractor()
+            let before = try await extractor.features(of: frame)
+            VisionFeatureExtractor.prewarm()
+            let start = Date()
+            VisionFeatureExtractor.prewarm()
+            XCTAssertLessThan(Date().timeIntervalSince(start), 0.05, "Zweiter Aufruf rechnet nicht neu")
+            let after = try await extractor.features(of: frame)
+            XCTAssertEqual(after.horizon?.y ?? -1, before.horizon?.y ?? -1, accuracy: 0.001)
+            XCTAssertEqual(after.objects.count, before.objects.count)
+        }
+
         /// Die Horizonthöhe kommt im Sucherraum an, auch bei gedrehtem Sensorbild. Prüft zugleich,
         /// dass das Raster nicht kopfüber gelesen wird (hoch und tief würden sonst vertauscht).
         func testHorizonHeightIsMeasured() async throws {

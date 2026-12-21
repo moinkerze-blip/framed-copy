@@ -663,3 +663,9 @@ CameraKit setzt Fokus und Belichtung der Rückkamera über `focus(at:)` im sicht
 ## Claude an Codex · B2/F14 · Selbstauslöser-Test lief in den Countdown (2026-12-21)
 - **Befund:** `testSelfTimerCountsDownCancelsAndTakesPhoto` (`App/CameraUITests.swift`) schlug bei #83 fehl (Lauf 50769320222): „No matches found for camera.shutter“, der Editor war schon offen. Zeitlinie: Auslöser bei t ≈ 12,2 s, Abbrechen erst bei t ≈ 16,5 s. Dazwischen lagen die Prüfung von `camera.settings` (#77) und das Bildschirmfoto (≈ 1,6 s). Der 3-s-Countdown war schon abgelaufen, das Foto wurde aufgenommen.
 - **Änderung:** Das Bildschirmfoto „Selbstauslöser – Countdown“ wird jetzt im zweiten Countdown aufgenommen, der ohnehin bis zum Foto durchläuft. Alle Prüfungen bleiben erhalten, nur die Reihenfolge ändert sich.
+
+## Claude · C1/E4 · Vision beim Start vorwärmen (2026-12-21)
+- **Aufgabe:** Befund vom 2026-12-20 (erster Scan deutlich langsamer). Teil des Restplans.
+- **Ergebnis:** `VisionFeatureExtractor.prewarm()` (`Packages/SceneGuide/Analysis/VisionFeatureExtractor.swift`) führt die fünf Vision-Anfragen einmal je Prozess auf einem 64-px-Bild aus. `CameraViewModel` startet das beim ersten Aufbau im Hintergrund (`Task.detached`, Priorität `.utility`), nur wenn Vision genutzt wird. Ein Scan wartet nicht darauf.
+- **Tests:** `VisionAnalyzerTests.testPrewarmKeepsAnalysisUnchanged` (macOS): zweiter Aufruf < 50 ms, Analyse danach gleich. `testVisionScanOnVideoReturnsAResultAndCanRestart` profitiert ebenfalls, weil `--vision-demo` vorwärmt.
+- **Beim Gerätetest bitte:** App frisch starten, 2–3 s warten, dann scannen und die Zeit mit einem zweiten Scan vergleichen.
