@@ -133,6 +133,18 @@ public struct SceneFeatures: Sendable, Equatable {
     }
 }
 
+extension NormRect {
+    /// Dieses Rechteck (Sucherraum, Ursprung oben links) in Bildpunkten eines Bildes mit
+    /// Ursprung **unten** links, wie Core Image misst. Ganzzahlig gerundet und auf das Bild begrenzt.
+    public func bottomLeftPixelRect(in extent: CGRect) -> CGRect {
+        CGRect(
+            x: extent.minX + x * extent.width,
+            y: extent.minY + (1 - y - height) * extent.height,
+            width: width * extent.width, height: height * extent.height
+        ).integral.intersection(extent)
+    }
+}
+
 /// Liest Merkmale aus einem Kamerabild (auf Apple-Geräten über Vision, in Tests eine Attrappe).
 public protocol SceneFeatureExtracting: Sendable {
     func features(of frame: CameraFrame) async throws -> SceneFeatures

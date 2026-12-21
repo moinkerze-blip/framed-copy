@@ -82,13 +82,7 @@
             else { return nil }
             let full = CIImage(cvPixelBuffer: frame.pixelBuffer.buffer).oriented(orientation)
             let upright = Self.viewfinderImage(full, viewfinderAspect: viewfinderAspect)
-            let e = upright.extent
-            // `rect` misst von oben, Core Image von unten.
-            let crop = CGRect(
-                x: e.minX + rect.x * e.width,
-                y: e.minY + (1 - rect.y - rect.height) * e.height,
-                width: rect.width * e.width, height: rect.height * e.height
-            ).integral.intersection(e)
+            let crop = rect.bottomLeftPixelRect(in: upright.extent)
             guard !crop.isEmpty else { return nil }
             let part = upright.cropped(to: crop)
                 .transformed(by: CGAffineTransform(translationX: -crop.minX, y: -crop.minY))

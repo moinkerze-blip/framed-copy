@@ -426,6 +426,17 @@ final class RuleBasedSceneAnalyzerTests: XCTestCase {
         XCTAssertEqual(suggestion.subject, "tür im goldenen licht")
     }
 
+    /// Ausschnitt oben links im Sucher liegt bei Core Image oben links, also bei großem y.
+    func testRegionRectFlipsToBottomLeftOrigin() {
+        let extent = CGRect(x: 0, y: 0, width: 300, height: 400)
+        let topLeft = NormRect(x: 0, y: 0, width: 0.5, height: 0.25)
+        XCTAssertEqual(topLeft.bottomLeftPixelRect(in: extent), CGRect(x: 0, y: 300, width: 150, height: 100))
+        let bottomRight = NormRect(x: 0.5, y: 0.75, width: 0.5, height: 0.25)
+        XCTAssertEqual(bottomRight.bottomLeftPixelRect(in: extent), CGRect(x: 150, y: 0, width: 150, height: 100))
+        let outside = NormRect(x: 0.9, y: -0.1, width: 0.2, height: 0.2)
+        XCTAssertEqual(outside.bottomLeftPixelRect(in: extent), CGRect(x: 270, y: 360, width: 30, height: 40))
+    }
+
     /// Ohne bekanntes Etikett im Ausschnitt bleibt der Name aus dem ganzen Bild.
     func testUnknownRegionKeepsWholeImageName() async throws {
         for region: [ClassificationLabel]? in [nil, [], [ClassificationLabel("unknown_thing", 0.9)]] {
