@@ -2,6 +2,17 @@ import XCTest
 @testable import CameraFeature
 
 final class ScanTimingTests: XCTestCase {
+    func testOnlyFirstScanInProcessIsMarkedFirst() {
+        var launch = ScanTiming.Sequence()
+        let now = ContinuousClock().now
+        XCTAssertTrue(launch.begin(at: now).first)
+        XCTAssertFalse(launch.begin(at: now).first)
+        XCTAssertFalse(launch.begin(at: now).first)
+
+        var relaunch = ScanTiming.Sequence()
+        XCTAssertTrue(relaunch.begin(at: now).first)
+    }
+
     func testPhaseDurationsAndRestart() {
         let start = ContinuousClock().now
         var scan = ScanTiming(first: true, start: start)

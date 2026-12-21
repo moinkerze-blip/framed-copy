@@ -149,12 +149,11 @@ final class CameraViewModel {
         }
     }
 
-    private var hasStartedVisionScan = false
+    private static var scanSequence = ScanTiming.Sequence()
 
     private func startVision(_ generation: Int, manualRect: NormRect? = nil) {
         analysis?.cancel()
-        let timing = manualRect == nil ? ScanTiming(first: !hasStartedVisionScan, start: .now) : nil
-        if timing != nil { hasStartedVisionScan = true }
+        let timing = manualRect == nil ? Self.scanSequence.begin(at: .now) : nil
         analysis = Task { [weak self, camera, guide] in
             var measurement = timing
             let tracker = VisionSceneTracker()
