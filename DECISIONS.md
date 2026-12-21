@@ -77,3 +77,11 @@ Für jede Entscheidung Datum, Begründung und Folgen festhalten.
 
 ## 2026-12-21 · Manueller Rahmen korrigierbar (F12)
 - Der Projektinhaber wünscht, den aufgezogenen Rahmen verschieben sowie vergrößern und verkleinern zu können. Nach dem Aufziehen bleibt er bearbeitbar. Annehmen startet den bestehenden Countdown; Ablehnen verwirft den Rahmen. Das Fotoformat und die Zoomgrenze bleiben erhalten.
+
+## 2026-12-21 · Ästhetische Bildidee als Kern des KI-Scans (F7–F10)
+- Der Projektinhaber priorisiert die automatische Entdeckung fotografisch interessanter Ausschnitte. Der Scan bewertet zusätzlich Lichttrennung, Farben, Kontrast, Bildordnung und Kontext. Gegenstandsname ist eine unterstützende Information. Der Vorschlag bleibt vor Auto-Zoom und Führung bestätigungspflichtig. Zunächst auf dem Gerät mit vorhandenen Frameworks, ohne neue Abhängigkeiten oder kostenpflichtige Dienste.
+
+## 2026-12-21 · Lokale ästhetische Zweitbewertung auf dem iPhone
+- Der Projektinhaber bestätigt allgemeine Erkennung attraktiver Bildausschnitte, unabhängig von den Beispielmotiven. Das Apple-Vision-Framework ist bereits Bestandteil der iPhone-App. Auf iOS 18+ kann dessen lokale Ästhetikbewertung zwei geometrisch zulässige Kandidaten vergleichen; iOS 17 behält die lokale regelbasierte Auswahl. Keine neue Abhängigkeit, kein Server und keine Vision-Pro-App.
+## 2026-12-21 · Frei rechteckiger manueller Motivrahmen
+- Der Projektinhaber wünscht unabhängige Breite und Höhe. Der Rahmen markiert das Motiv; der optische Zoom richtet sich nach der längeren normierten Seite, sodass das ganze Motiv im unveränderten 3:4-Foto bleibt.

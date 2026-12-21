@@ -58,9 +58,18 @@
                     VNGenerateAttentionBasedSaliencyImageRequest(),
                     VNGenerateObjectnessBasedSaliencyImageRequest(),
                     VNDetectFaceRectanglesRequest(),
+                    VisionFeatureExtractor.peopleRequest(),
                     VNDetectHorizonRequest(),
                     VNClassifyImageRequest(),
                 ])
+                #if os(iOS) && !targetEnvironment(simulator)
+                if #available(iOS 18, *) {
+                    // Einmal im bestehenden Hintergrund-Warmup, damit der erste Scan
+                    // auf dem iPhone möglichst nicht auf das Laden des Modells wartet.
+                    let aesthetics = VNCalculateImageAestheticsScoresRequest()
+                    try? handler.perform([aesthetics])
+                }
+                #endif
                 return true
             } catch {
                 return false
@@ -73,6 +82,40 @@
 
         public func labels(of frame: CameraFrame, in rect: NormRect) async -> [ClassificationLabel]? {
             classify(frame, in: rect.clampedToUnit())
+        }
+
+        public var supportsAestheticRanking: Bool {
+            // Das zusätzliche Modell ist für die physische iPhone-Kamera gedacht.
+            // Mac und Simulator behalten die schnelle Kandidatensuche ohne das Modell.
+            #if os(iOS) && !targetEnvironment(simulator)
+            if #available(iOS 18, *) { return true }
+            #endif
+            return false
+        }
+
+        public func aestheticRatings(of frame: CameraFrame, in rects: [NormRect]) async -> [ShotRating]? {
+            guard #available(iOS 18, macOS 15, *), rects.count == 2,
+                  let orientation = CGImagePropertyOrientation(rawValue: frame.orientation.rawValue) else { return nil }
+            let full = CIImage(cvPixelBuffer: frame.pixelBuffer.buffer).oriented(orientation)
+            let upright = Self.viewfinderImage(full, viewfinderAspect: viewfinderAspect)
+            let started = ContinuousClock.now
+            var ratings: [ShotRating] = []
+            for rect in rects {
+                guard !Task.isCancelled, started.duration(to: .now) < .milliseconds(500) else { return nil }
+                let crop = rect.clampedToUnit().bottomLeftPixelRect(in: upright.extent)
+                guard !crop.isEmpty else { return nil }
+                let part = upright.cropped(to: crop).transformed(by: CGAffineTransform(translationX: -crop.minX, y: -crop.minY))
+                let scale = min(1, 512 / max(part.extent.width, part.extent.height, 1))
+                let scaled = part.transformed(by: CGAffineTransform(scaleX: scale, y: scale))
+                guard let small = context.createCGImage(scaled, from: scaled.extent.integral, format: .RGBA8,
+                                                       colorSpace: CGColorSpace(name: CGColorSpace.sRGB)) else { return nil }
+                let request = VNCalculateImageAestheticsScoresRequest()
+                do { try VNImageRequestHandler(cgImage: small, orientation: .up, options: [:]).perform([request]) }
+                catch { return nil }
+                guard let observation = request.results?.first else { return nil }
+                ratings.append(ShotRating(score: Double(observation.overallScore), isUtility: observation.isUtility))
+            }
+            return ratings
         }
 
         /// Klassifiziert nur den Ausschnitt `rect` des Sucherbilds (F7–F11).
@@ -136,9 +179,10 @@
             let attention = VNGenerateAttentionBasedSaliencyImageRequest()
             let objectness = VNGenerateObjectnessBasedSaliencyImageRequest()
             let faces = VNDetectFaceRectanglesRequest()
+            let people = Self.peopleRequest()
             let horizon = VNDetectHorizonRequest()
             let classify = VNClassifyImageRequest()
-            try? handler.perform([attention, objectness, faces, horizon, classify])
+            try? handler.perform([attention, objectness, faces, people, horizon, classify])
             if attention.results?.first == nil {
                 do {
                     try handler.perform([attention])
@@ -154,6 +198,9 @@
                 DetectedRegion(rect: Self.rect($0.boundingBox), confidence: Double($0.confidence))
             }
             let faceRegions = (faces.results ?? []).map {
+                DetectedRegion(rect: Self.rect($0.boundingBox), confidence: Double($0.confidence))
+            }
+            let peopleRegions = (people.results ?? []).map {
                 DetectedRegion(rect: Self.rect($0.boundingBox), confidence: Double($0.confidence))
             }
             // Vision liefert nur die Neigung; die Höhe schätzt `HorizonLocator` aus dem Bild.
@@ -177,10 +224,19 @@
                 saliency: saliency,
                 objects: objects,
                 faces: faceRegions,
+                people: peopleRegions,
                 horizon: horizonEstimate,
                 labels: Array(labels),
-                light: light
+                light: light,
+                aestheticGrid: Self.horizonGrid(of: small, columns: 32, rows: 48).flatMap(AestheticGrid.init(grid:))
             )
+        }
+
+        /// Ganzer Körper statt nur Oberkörper: findet Menschen von hinten und klein im Bild.
+        static func peopleRequest() -> VNDetectHumanRectanglesRequest {
+            let request = VNDetectHumanRectanglesRequest()
+            request.upperBodyOnly = false
+            return request
         }
 
         // MARK: - Umrechnung

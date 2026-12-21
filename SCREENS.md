@@ -39,7 +39,7 @@ Die Kamera ist der Start-Screen [V]. Der Editor ist ein Vollbild-Screen ohne eig
 | `guiding` | Richtungstext, z. B. „Schwenke nach rechts & unten“ (gelb); nach Zentrierung „Zentriert – rahme ein…“ (gelb) | × | Zielrahmen, Linie, Label mit Pfeil |
 | `ready` | Lichttext, z. B. „Schönes Licht, bleib so.“ (grün) | ↻ | grünes Fadenkreuz, Pille „Motiv · Bereit“ |
 | `manualSizing` | „Rahmen aufziehen.“ (gelb) | × | Rahmen mit Griff |
-| `manualAdjusting` | „Rahmen verschieben oder am Griff anpassen.“ | × | Rahmen mit Griff, Annehmen/Ablehnen |
+| `manualAdjusting` | „Rahmen verschieben oder am Griff anpassen.“ | × | Rahmen mit Griffen rechts und unten, Annehmen/Ablehnen |
 | `countdown` | wie oben | × | Zahl 2, 1 |
 | `timerCountdown` | wie vorher (Führung läuft weiter) | wie vorher | Zahl 3, 2, 1 in der Suchermitte; Auslöser bricht ab |
 | `capturing` | – | gesperrt | Abdunkeln |

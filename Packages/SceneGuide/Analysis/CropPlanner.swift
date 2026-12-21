@@ -23,6 +23,8 @@ public struct CropPlannerConfiguration: Sendable, Equatable {
     public var edgeBand: Double = 0.08
     /// Verhältnis Maximum / Mittelwert der Wichtigkeitskarte, unter dem kein Motiv erkannt wird.
     public var minimumPeakRatio: Double = 2.0
+    /// Weight of the local photo composition and color/light quality.
+    public var aestheticWeight: Double = 0.55
 
     public init() {}
 }
@@ -52,12 +54,16 @@ public struct CropPlanner: Sendable {
     public func plan(
         _ features: SceneFeatures, photoAspect: Double, maximumMagnification: Double
     ) -> CropPlan? {
-        let regions = features.objects + features.faces
+        let regions = features.objects + features.faces + features.people
+        let aesthetics = features.aestheticGrid.map(AestheticScoring.init)
         var map = features.saliency
         let peakRatio = map.mean > 0 ? map.maximum / map.mean : 0
         if peakRatio < configuration.minimumPeakRatio {
-            guard !regions.isEmpty else { return nil }
-            map = SaliencyMap.fromRegions(regions)
+            if !regions.isEmpty {
+                map = SaliencyMap.fromRegions(regions)
+            } else if let aesthetics, aesthetics.hasOpportunity() {
+                map = aesthetics.visualInterest
+            } else { return nil }
         }
         let table = SummedSaliency(map)
         guard table.total > 0 else { return nil }
@@ -72,9 +78,59 @@ public struct CropPlanner: Sendable {
             let height = base.height / magnification
             let candidate = bestPosition(
                 width: width, height: height, magnification: magnification,
-                features: features, table: table)
+                features: features, table: table, aesthetics: aesthetics)
             if let current = best, current.score >= candidate.score { continue }
             best = candidate
+        }
+        // Avoid shifting a well-framed subject for a negligible color/light gain.
+        // In particular a broad uniform sky should not make a stable object crop drift.
+        if let aesthetics, let best {
+            var baselineFeatures = features
+            baselineFeatures.aestheticGrid = nil
+            if let baseline = plan(baselineFeatures, photoAspect: photoAspect,
+                                   maximumMagnification: maximumMagnification),
+               aesthetics.score(best.rect) - aesthetics.score(baseline.rect) < 0.06 {
+                return baseline
+            }
+        }
+        return best
+    }
+
+    /// One different but geometrically plausible candidate for the second-stage
+    /// model. The same scoring and zoom constraints apply to every candidate.
+    func alternative(to primary: NormRect, features: SceneFeatures, photoAspect: Double,
+                     maximumMagnification: Double) -> CropPlan? {
+        let aesthetics = features.aestheticGrid.map(AestheticScoring.init)
+        var map = features.saliency
+        if map.mean == 0 || map.maximum / map.mean < configuration.minimumPeakRatio {
+            let regions = features.objects + features.faces + features.people
+            if !regions.isEmpty { map = SaliencyMap.fromRegions(regions) }
+            else if let aesthetics, aesthetics.hasOpportunity() { map = aesthetics.visualInterest }
+            else { return nil }
+        }
+        let table = SummedSaliency(map)
+        guard table.total > 0 else { return nil }
+        let primaryScore = score(primary, features: features, table: table, aesthetics: aesthetics)
+        let base = baseSize(imageAspect: features.imageAspect, photoAspect: photoAspect)
+        var best: CropPlan?
+        // Unlike the first search, retain a spatially different crop even at the same zoom.
+        for magnification in configuration.zoomSteps where magnification <= maximumMagnification + 1e-9 {
+            let width = base.width / magnification
+            let height = base.height / magnification
+            for row in 0..<9 {
+                for column in 0..<9 {
+                    let rect = NormRect(x: (1 - width) * Double(column) / 8,
+                                        y: (1 - height) * Double(row) / 8, width: width, height: height)
+                    let overlap = rect.intersection(primary).area
+                    let union = rect.area + primary.area - overlap
+                    guard union > 0, overlap / union < 0.70 else { continue }
+                    guard (features.faces + features.people).allSatisfy({ cutAmount($0.rect, by: rect) == 0 }),
+                          features.objects.allSatisfy({ $0.confidence < 0.5 || cutAmount($0.rect, by: rect) == 0 }) else { continue }
+                    let value = score(rect, features: features, table: table, aesthetics: aesthetics)
+                    guard value >= primaryScore - 0.12, value > (best?.score ?? -.infinity) else { continue }
+                    best = CropPlan(rect: rect, magnification: magnification, score: value)
+                }
+            }
         }
         return best
     }
@@ -93,11 +149,13 @@ public struct CropPlanner: Sendable {
 
     private func bestPosition(
         width: Double, height: Double, magnification: Double,
-        features: SceneFeatures, table: SummedSaliency
+        features: SceneFeatures, table: SummedSaliency, aesthetics: AestheticScoring?
     ) -> CropPlan {
         let rangeX = max(0, 1 - width)
         let rangeY = max(0, 1 - height)
-        let steps = max(2, configuration.positionSteps)
+        // Bei fotografischer Zusatzbewertung reicht ein etwas gröberes Raster.
+        // Drei Feinsuchschritte bleiben erhalten; die Basislinie bleibt unverändert.
+        let steps = max(2, aesthetics == nil ? configuration.positionSteps : min(configuration.positionSteps, 9))
 
         var bestRect = NormRect(x: rangeX / 2, y: rangeY / 2, width: width, height: height)
         var bestScore = -Double.infinity
@@ -107,7 +165,7 @@ public struct CropPlanner: Sendable {
                     x: rangeX * Double(i) / Double(steps - 1),
                     y: rangeY * Double(j) / Double(steps - 1),
                     width: width, height: height)
-                let value = score(rect, features: features, table: table)
+                let value = score(rect, features: features, table: table, aesthetics: aesthetics)
                 if value > bestScore {
                     bestScore = value
                     bestRect = rect
@@ -127,7 +185,7 @@ public struct CropPlanner: Sendable {
                         x: min(max(bestRect.x + dx, 0), rangeX),
                         y: min(max(bestRect.y + dy, 0), rangeY),
                         width: width, height: height)
-                    let value = score(rect, features: features, table: table)
+                    let value = score(rect, features: features, table: table, aesthetics: aesthetics)
                     if value > bestScore {
                         bestScore = value
                         bestRect = rect
@@ -140,10 +198,12 @@ public struct CropPlanner: Sendable {
 
     // MARK: - Bewertung
 
-    func score(_ rect: NormRect, features: SceneFeatures, table: SummedSaliency) -> Double {
+    func score(_ rect: NormRect, features: SceneFeatures, table: SummedSaliency,
+               aesthetics: AestheticScoring? = nil) -> Double {
         let inside = table.sum(rect)
         let coverage = inside / table.total
         var value = coverage - configuration.areaWeight * rect.area
+        if let aesthetics { value += configuration.aestheticWeight * aesthetics.score(rect) }
 
         if inside > 0 {
             let centroid = table.centroid(rect, mass: inside)
@@ -174,6 +234,20 @@ public struct CropPlanner: Sendable {
         }
         for face in features.faces {
             value -= configuration.faceCutPenalty * face.confidence * cutAmount(face.rect, by: rect)
+        }
+        // Preserve whole people, including distant people without a detectable face.
+        for person in features.people {
+            value -= configuration.faceCutPenalty * person.confidence * cutAmount(person.rect, by: rect)
+        }
+        // A small person in a landscape can provide scale and depth.
+        if features.horizon?.y != nil || features.objects.count > 1 {
+            let context = features.people.map { person -> Double in
+                guard person.rect.area > 0, person.rect.intersection(rect).area / person.rect.area >= 0.98 else { return 0 }
+                let size = person.rect.height / rect.height
+                let scale = max(0, 1 - abs(size - 0.28) / 0.28)
+                return person.confidence * scale
+            }.max() ?? 0
+            value += 0.30 * context
         }
         return value
     }

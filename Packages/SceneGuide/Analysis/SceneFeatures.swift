@@ -110,26 +110,33 @@ public struct SceneFeatures: Sendable, Equatable {
     public var saliency: SaliencyMap
     public var objects: [DetectedRegion]
     public var faces: [DetectedRegion]
+    /// Ganze Menschen, auch ohne sichtbares Gesicht (von hinten, klein vor großer Kulisse).
+    public var people: [DetectedRegion]
     public var horizon: HorizonEstimate?
     public var labels: [ClassificationLabel]
     public var light: LightMeasurement
+    public var aestheticGrid: AestheticGrid?
 
     public init(
         imageAspect: Double,
         saliency: SaliencyMap,
         objects: [DetectedRegion] = [],
         faces: [DetectedRegion] = [],
+        people: [DetectedRegion] = [],
         horizon: HorizonEstimate? = nil,
         labels: [ClassificationLabel] = [],
-        light: LightMeasurement
+        light: LightMeasurement,
+        aestheticGrid: AestheticGrid? = nil
     ) {
         self.imageAspect = imageAspect
         self.saliency = saliency
         self.objects = objects
         self.faces = faces
+        self.people = people
         self.horizon = horizon
         self.labels = labels
         self.light = light
+        self.aestheticGrid = aestheticGrid
     }
 }
 
@@ -151,9 +158,13 @@ public protocol SceneFeatureExtracting: Sendable {
     /// Klassifikations-Etiketten nur für `rect` (Sucherraum, Ursprung oben links), damit der
     /// Motivname zum vorgeschlagenen Rahmen passt (F7–F11). `nil`: nicht verfügbar.
     func labels(of frame: CameraFrame, in rect: NormRect) async -> [ClassificationLabel]?
+    var supportsAestheticRanking: Bool { get }
+    func aestheticRatings(of frame: CameraFrame, in rects: [NormRect]) async -> [ShotRating]?
 }
 
 extension SceneFeatureExtracting {
+    public var supportsAestheticRanking: Bool { false }
+    public func aestheticRatings(of frame: CameraFrame, in rects: [NormRect]) async -> [ShotRating]? { nil }
     public func labels(of frame: CameraFrame, in rect: NormRect) async -> [ClassificationLabel]? {
         nil
     }

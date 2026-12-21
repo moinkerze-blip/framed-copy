@@ -39,9 +39,33 @@ public struct RuleBasedSceneAnalyzer: SceneAnalyzing {
     public func analyze(_ frame: CameraFrame, context: AnalysisContext) async throws
         -> SceneSuggestion
     {
+        let started = ContinuousClock.now
         let features = try await extractor.features(of: frame)
         var result = try suggestion(
             for: features, analysisZoom: frame.zoomFactor, context: context)
+        // On current iPhones compare two plausible crops with the local aesthetics model.
+        // The deterministic planner remains the fallback if the model is unavailable or slow.
+        if extractor.supportsAestheticRanking, features.aestheticGrid != nil,
+           started.duration(to: .now) < .milliseconds(1100) {
+            var rankingPlanner = planner
+            var maximum = context.zoomRange.upperBound / frame.zoomFactor
+            if features.faces.isEmpty, namer.isLandscape(features.labels) {
+                rankingPlanner.configuration.areaWeight *= landscapeAreaWeightFactor
+                rankingPlanner.configuration.horizonWeight = max(rankingPlanner.configuration.horizonWeight, landscapeHorizonWeight)
+                maximum = min(maximum, max(landscapeMaximumMagnification, result.desiredZoom / frame.zoomFactor))
+            }
+            if let alternative = rankingPlanner.alternative(to: result.rect, features: features,
+                                                             photoAspect: context.aspectRatio, maximumMagnification: maximum),
+               !Task.isCancelled,
+               let ratings = await extractor.aestheticRatings(of: frame, in: [result.rect, alternative.rect]),
+               ratings.count == 2, ShotRanking.preferredIndex(ratings: ratings) == 1 {
+                result.rect = alternative.rect
+                result.desiredZoom = min(max(frame.zoomFactor * alternative.magnification, context.zoomRange.lowerBound),
+                                         context.zoomRange.upperBound)
+                result.confidence = min(max(alternative.score, 0), 1)
+            }
+        }
+        try Task.checkCancellation()
         // Der Name soll beschreiben, was im vorgeschlagenen Rahmen liegt, nicht das ganze Bild.
         if result.rect.area <= regionLabelMaximumArea,
             let region = await extractor.labels(of: frame, in: result.rect)
@@ -69,17 +93,32 @@ public struct RuleBasedSceneAnalyzer: SceneAnalyzing {
         guard analysisZoom > 0 else { throw SceneAnalysisError.failed("Zoomfaktor ≤ 0") }
         var maximumMagnification = context.zoomRange.upperBound / analysisZoom
         var planner = self.planner
-        if features.faces.isEmpty, namer.isLandscape(features.labels) {
-            maximumMagnification = min(maximumMagnification, landscapeMaximumMagnification)
+        let landscape = features.faces.isEmpty && namer.isLandscape(features.labels)
+        if landscape {
+            // With measured photographic features, also search smaller compositions.
+            // Without them, keep the conservative landscape crop used by existing callers.
+            if features.aestheticGrid == nil {
+                maximumMagnification = min(maximumMagnification, landscapeMaximumMagnification)
+            }
             planner.configuration.areaWeight *= landscapeAreaWeightFactor
             planner.configuration.horizonWeight = max(
                 planner.configuration.horizonWeight, landscapeHorizonWeight)
         }
         guard
-            let plan = planner.plan(
+            var plan = planner.plan(
                 features, photoAspect: context.aspectRatio,
                 maximumMagnification: maximumMagnification)
         else { throw SceneAnalysisError.noSubject }
+
+        // For broad landscapes compare the creative close-up with a conservative
+        // panorama. A close-up only wins if the photo-quality gain is meaningful.
+        if landscape, let grid = features.aestheticGrid,
+           plan.magnification > landscapeMaximumMagnification,
+           let wide = planner.plan(features, photoAspect: context.aspectRatio,
+                                   maximumMagnification: min(maximumMagnification, landscapeMaximumMagnification)) {
+            let scoring = AestheticScoring(grid)
+            if scoring.score(plan.rect) - scoring.score(wide.rect) < 0.06 { plan = wide }
+        }
 
         let light = lightClassifier.classify(features.light)
         let desiredZoom = min(

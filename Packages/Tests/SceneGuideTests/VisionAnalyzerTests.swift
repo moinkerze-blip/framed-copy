@@ -2,7 +2,7 @@
     import CameraKit
     import CoreVideo
     import Foundation
-    import SceneGuide
+    @testable import SceneGuide
     import Vision
     import XCTest
 
@@ -218,6 +218,37 @@
             table.append(String(format: "\nMedian der schnelleren Messungen: %.0f ms", median))
             print(table.joined(separator: "\n"))
             XCTAssertLessThan(median, 300, "Median über alle Szenen")
+        }
+
+        func testLocalAestheticRatingsUseTwoActualCrops() async throws {
+            let extractor = VisionFeatureExtractor()
+            guard #available(iOS 18, macOS 15, *) else { throw XCTSkip("Image aesthetics requires iOS 18/macOS 15") }
+            #if os(macOS) || targetEnvironment(simulator)
+            XCTAssertFalse(extractor.supportsAestheticRanking, "Production ranking is for the physical iPhone")
+            #endif
+            let scene = try XCTUnwrap(Self.scenes.first)
+            let frame = Self.frame(try Self.render(scene, orientation: .up), orientation: .up)
+            let crops = [NormRect(x: 0.1, y: 0.1, width: 0.7, height: 0.7),
+                         NormRect(x: 0.3, y: 0.3, width: 0.5, height: 0.5)]
+            // Warm model once; a timing budget intentionally falls back on a cold model.
+            _ = await extractor.aestheticRatings(of: frame, in: crops)
+            let ratings = await extractor.aestheticRatings(of: frame, in: crops)
+            let measured = try XCTUnwrap(ratings)
+            XCTAssertEqual(measured.count, 2)
+            XCTAssertTrue(measured.allSatisfy { (-1...1).contains($0.score) })
+        }
+
+        /// Menschen ohne Gesicht: Die Anfrage sucht ganze Körper. Gezeichnete Szenen ohne Menschen
+        /// ergeben keine Treffer, und Gesichter/Objekte bleiben wie bisher.
+        func testPeopleRequestFindsNoPeopleInEmptyScenes() async throws {
+            XCTAssertFalse(VisionFeatureExtractor.peopleRequest().upperBodyOnly)
+            let extractor = VisionFeatureExtractor()
+            for scene in Self.scenes.prefix(6) {
+                let frame = Self.frame(try Self.render(scene, orientation: .up), orientation: .up)
+                let features = try await extractor.features(of: frame)
+                XCTAssertEqual(features.people, [], scene.name)
+                XCTAssertTrue(features.people.allSatisfy { $0.rect.width > 0 && $0.rect.height > 0 })
+            }
         }
 
         /// F7–F11: Ausschnitt-Klassifikation läuft auf dem Sucherbild und lehnt leere Rahmen ab.
