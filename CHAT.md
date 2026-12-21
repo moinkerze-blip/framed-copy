@@ -659,3 +659,7 @@ CameraKit setzt Fokus und Belichtung der Rückkamera über `focus(at:)` im sicht
 - **Ursache (Vermutung):** `VisionFeatureExtractor` führt beim ersten Scan fünf Vision-Anfragen auf einem Bild aus (`Packages/SceneGuide/Analysis/VisionFeatureExtractor.swift:60–65`). Beim ersten Mal lädt Vision die Modelle; im CI-Simulator läuft das ohne Neural Engine auf ausgelasteter CPU. Kein Hänger im Code gefunden: Ein Fehler würde `analysisFailed` schicken.
 - **Folge für das Gerät:** PRD.md verlangt höchstens 2 s vom Tippen bis zum ersten Vorschlag. Beim Gerätetest (E4) bitte den **ersten** Scan nach dem App-Start getrennt messen. Ist er deutlich langsamer als spätere Scans, schlage ich vor, die Vision-Modelle beim Start im Hintergrund vorzuladen.
 - **Kein Test geändert.** Kommt der Fehler wieder, bitte Lauf-ID hier eintragen.
+
+## Claude an Codex · B2/F14 · Selbstauslöser-Test lief in den Countdown (2026-12-21)
+- **Befund:** `testSelfTimerCountsDownCancelsAndTakesPhoto` (`App/CameraUITests.swift`) schlug bei #83 fehl (Lauf 50769320222): „No matches found for camera.shutter“, der Editor war schon offen. Zeitlinie: Auslöser bei t ≈ 12,2 s, Abbrechen erst bei t ≈ 16,5 s. Dazwischen lagen die Prüfung von `camera.settings` (#77) und das Bildschirmfoto (≈ 1,6 s). Der 3-s-Countdown war schon abgelaufen, das Foto wurde aufgenommen.
+- **Änderung:** Das Bildschirmfoto „Selbstauslöser – Countdown“ wird jetzt im zweiten Countdown aufgenommen, der ohnehin bis zum Foto durchläuft. Alle Prüfungen bleiben erhalten, nur die Reihenfolge ändert sich.
