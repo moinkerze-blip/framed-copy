@@ -318,8 +318,17 @@ final class SubjectNamerTests: XCTestCase {
 
 private struct FakeExtractor: SceneFeatureExtracting {
     var result: SceneFeatures
+    var regionLabels: [ClassificationLabel]?
+
+    init(result: SceneFeatures, regionLabels: [ClassificationLabel]? = nil) {
+        self.result = result
+        self.regionLabels = regionLabels
+    }
 
     func features(of frame: CameraFrame) async throws -> SceneFeatures { result }
+    func labels(of frame: CameraFrame, in rect: NormRect) async -> [ClassificationLabel]? {
+        regionLabels
+    }
 }
 
 private func frame(zoom: Double) -> CameraFrame {
@@ -385,6 +394,57 @@ final class RuleBasedSceneAnalyzerTests: XCTestCase {
         let suggestion = try analyzer.suggestion(
             for: scene, analysisZoom: 1, context: AnalysisContext(zoomRange: 1...8))
         XCTAssertNil(suggestion.recommendedLookID)
+    }
+
+    /// F7–F11: Der Name beschreibt den Ausschnitt, nicht das ganze Bild.
+    func testSubjectComesFromProposedFrame() async throws {
+        let wide = features(
+            map([(0.6, 0.4, 0.04, 1)]),
+            labels: [ClassificationLabel("building", 0.9)],
+            light: LightMeasurement(meanLuminance: 0.45, centerLuminance: 0.45, warmth: 0.3))
+        let analyzer = RuleBasedSceneAnalyzer(
+            extractor: FakeExtractor(result: wide, regionLabels: [ClassificationLabel("door", 0.7)]))
+        let suggestion = try await analyzer.analyze(
+            frame(zoom: 1), context: AnalysisContext(zoomRange: 0.5...8))
+        XCTAssertEqual(suggestion.subject, "tür im goldenen licht")
+    }
+
+    /// Ohne bekanntes Etikett im Ausschnitt bleibt der Name aus dem ganzen Bild.
+    func testUnknownRegionKeepsWholeImageName() async throws {
+        for region: [ClassificationLabel]? in [nil, [], [ClassificationLabel("unknown_thing", 0.9)]] {
+            let analyzer = RuleBasedSceneAnalyzer(
+                extractor: FakeExtractor(result: scene, regionLabels: region))
+            let suggestion = try await analyzer.analyze(
+                frame(zoom: 1), context: AnalysisContext(zoomRange: 0.5...8))
+            XCTAssertEqual(suggestion.subject, "palmen im goldenen licht", "\(String(describing: region))")
+        }
+    }
+
+    /// Landschaften ohne Gesichter bleiben weit, Objekte dürfen eng werden.
+    func testLandscapeKeepsContext() throws {
+        let light = LightMeasurement(meanLuminance: 0.45, centerLuminance: 0.45, warmth: 0.3)
+        let blob = map([(0.6, 0.4, 0.04, 1)])
+        let analyzer = RuleBasedSceneAnalyzer(extractor: FakeExtractor(result: scene))
+        let context = AnalysisContext(zoomRange: 1...8)
+
+        let object = try analyzer.suggestion(
+            for: features(blob, labels: [ClassificationLabel("door", 0.8)], light: light),
+            analysisZoom: 1, context: context)
+        XCTAssertGreaterThan(object.desiredZoom, 1.5)
+
+        for label in ["mountain", "snow", "sunset_sunrise", "beach"] {
+            let landscape = try analyzer.suggestion(
+                for: features(blob, labels: [ClassificationLabel(label, 0.8)], light: light),
+                analysisZoom: 2, context: context)
+            XCTAssertLessThanOrEqual(landscape.desiredZoom, 3 + 1e-9, label)
+            XCTAssertGreaterThanOrEqual(landscape.rect.area, 1 / (1.5 * 1.5) * 0.99, label)
+        }
+
+        // Mit Gesicht gilt die Grenze nicht: Porträt vor Bergen darf eng werden.
+        var portrait = features(blob, labels: [ClassificationLabel("mountain", 0.8)], light: light)
+        portrait.faces = [DetectedRegion(rect: NormRect(x: 0.55, y: 0.35, width: 0.1, height: 0.1), confidence: 0.9)]
+        let close = try analyzer.suggestion(for: portrait, analysisZoom: 1, context: context)
+        XCTAssertGreaterThan(close.desiredZoom, 1.5)
     }
 
     func testNoSubject() {

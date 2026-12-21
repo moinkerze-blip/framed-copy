@@ -136,4 +136,13 @@ public struct SceneFeatures: Sendable, Equatable {
 /// Liest Merkmale aus einem Kamerabild (auf Apple-Geräten über Vision, in Tests eine Attrappe).
 public protocol SceneFeatureExtracting: Sendable {
     func features(of frame: CameraFrame) async throws -> SceneFeatures
+    /// Klassifikations-Etiketten nur für `rect` (Sucherraum, Ursprung oben links), damit der
+    /// Motivname zum vorgeschlagenen Rahmen passt (F7–F11). `nil`: nicht verfügbar.
+    func labels(of frame: CameraFrame, in rect: NormRect) async -> [ClassificationLabel]?
+}
+
+extension SceneFeatureExtracting {
+    public func labels(of frame: CameraFrame, in rect: NormRect) async -> [ClassificationLabel]? {
+        nil
+    }
 }

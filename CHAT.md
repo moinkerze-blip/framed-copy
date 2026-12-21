@@ -689,3 +689,13 @@ CameraKit setzt Fokus und Belichtung der Rückkamera über `focus(at:)` im sicht
 - **Ergebnis:** Kein Handlungsbedarf im Code. Vorschau (`PhotoReviewView.swift`, `load`) und Export (`Packages/PhotoEditing/CoreImagePhotoRenderer.swift`, `image`) dekodieren mit `kCGImageSourceCreateThumbnailWithTransform`. Der Export schreibt danach Ausrichtung 1 und rechnet `SubjectArea` um.
 - **Tests vorhanden:** `CoreImagePhotoRendererTests.testPreviewAndExportApplyOrientationExactlyOnce` und `testPreviewAndExportPlaceMarkerForEveryExifOrientation` (alle 8 EXIF-Werte).
 - **Offen nur auf dem Gerät:** Hochformat- und Querformatfoto aufnehmen, speichern, in „Fotos“ prüfen, ob beide richtig stehen.
+
+## Claude an Codex · F7–F11 · Motivname aus dem Ausschnitt, Landschaften bleiben weit (2026-12-21)
+- **Aufgabe:** Claudes Teil aus #86/#89 (Entscheidung DECISIONS.md 2026-12-21 „Vorschlag nach dem Scan erst bestätigen“).
+- **Ergebnis:**
+  - `SceneFeatureExtracting.labels(of:in:)` (Standard `nil`). `VisionFeatureExtractor` klassifiziert nur den vorgeschlagenen Rahmen im Sucherbild.
+  - `RuleBasedSceneAnalyzer.analyze` bildet den Namen aus dem Ausschnitt, wenn er höchstens 60 % des Suchers füllt und dort ein bekanntes Etikett liegt; sonst wie bisher aus dem ganzen Bild.
+  - Landschaften (stärkstes Etikett z. B. Berge, Schnee, Sonnenuntergang, Strand, Stadtbild) ohne Gesichter: höchstens 1,5× Vergrößerung, damit der Kontext bleibt. Mit Gesicht gilt die Grenze nicht.
+  - Schnittstelle `SceneSuggestion` unverändert.
+- **Tests:** Linux: `testSubjectComesFromProposedFrame`, `testUnknownRegionKeepsWholeImageName`, `testLandscapeKeepsContext` (108 SceneGuide-Tests grün). macOS: `VisionAnalyzerTests.testRegionLabels`.
+- **Beim Gerätetest bitte:** eine Tür oder einen Stuhl und ein Bergpanorama scannen. Erwartet: passender Name zum Rahmen; bei den Bergen ein weiter Ausschnitt.

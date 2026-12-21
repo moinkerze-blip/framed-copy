@@ -71,6 +71,48 @@
             try extract(frame)
         }
 
+        public func labels(of frame: CameraFrame, in rect: NormRect) async -> [ClassificationLabel]? {
+            classify(frame, in: rect.clampedToUnit())
+        }
+
+        /// Klassifiziert nur den Ausschnitt `rect` des Sucherbilds (F7–F11).
+        func classify(_ frame: CameraFrame, in rect: NormRect) -> [ClassificationLabel]? {
+            guard rect.width > 0, rect.height > 0,
+                let orientation = CGImagePropertyOrientation(rawValue: frame.orientation.rawValue)
+            else { return nil }
+            let full = CIImage(cvPixelBuffer: frame.pixelBuffer.buffer).oriented(orientation)
+            let upright = Self.viewfinderImage(full, viewfinderAspect: viewfinderAspect)
+            let e = upright.extent
+            // `rect` misst von oben, Core Image von unten.
+            let crop = CGRect(
+                x: e.minX + rect.x * e.width,
+                y: e.minY + (1 - rect.y - rect.height) * e.height,
+                width: rect.width * e.width, height: rect.height * e.height
+            ).integral.intersection(e)
+            guard !crop.isEmpty else { return nil }
+            let part = upright.cropped(to: crop)
+                .transformed(by: CGAffineTransform(translationX: -crop.minX, y: -crop.minY))
+            let scale = min(1, 512 / max(part.extent.width, part.extent.height, 1))
+            let scaled = part.transformed(by: CGAffineTransform(scaleX: scale, y: scale))
+            guard
+                let small = context.createCGImage(
+                    scaled, from: scaled.extent.integral, format: .RGBA8,
+                    colorSpace: CGColorSpace(name: CGColorSpace.sRGB))
+            else { return nil }
+            let classify = VNClassifyImageRequest()
+            do {
+                try VNImageRequestHandler(cgImage: small, orientation: .up, options: [:])
+                    .perform([classify])
+            } catch {
+                return nil
+            }
+            return (classify.results ?? [])
+                .filter { $0.confidence > 0.05 }
+                .sorted { $0.confidence > $1.confidence }
+                .prefix(maximumLabels)
+                .map { ClassificationLabel($0.identifier, Double($0.confidence)) }
+        }
+
         func extract(_ frame: CameraFrame) throws -> SceneFeatures {
             let buffer = frame.pixelBuffer.buffer
             guard let orientation = CGImagePropertyOrientation(rawValue: frame.orientation.rawValue)
