@@ -148,9 +148,20 @@ final class AestheticShotTests: XCTestCase {
         let isolated = NormRect(x: 0.38, y: 0.58, width: 0.18, height: 0.18)
         let context = NormRect(x: 0.24, y: 0.17, width: 0.56, height: 0.65)
         XCTAssertGreaterThan(scoring.score(context), scoring.score(isolated))
-        let plan = try XCTUnwrap(CropPlanner().plan(features(frame, subject: people, horizon: 0.58),
-                                                    photoAspect: 0.75, maximumMagnification: 4))
+        var scene = features(frame, subject: people, horizon: 0.58)
+        scene.people = [DetectedRegion(rect: people, confidence: 0.9)]
+        let plan = try XCTUnwrap(CropPlanner().plan(scene, photoAspect: 0.75, maximumMagnification: 4))
         XCTAssertGreaterThan(people.intersection(plan.rect).area / people.area, 0.95)
         XCTAssertLessThan(plan.rect.minY, 0.53, "Preserve the background behind the people")
+    }
+    func testPersonWithoutFaceIsNotCutAndRetainsBackground() throws {
+        let person = NormRect(x: 0.47, y: 0.55, width: 0.08, height: 0.13)
+        let visual = try grid { _, y in y < 0.5 ? Color(0.25, 0.55, 0.8) : Color(0.18, 0.28, 0.14) }
+        var scene = features(visual, subject: nil, horizon: 0.5)
+        scene.people = [.init(rect: person, confidence: 0.9)]
+        let plan = try XCTUnwrap(CropPlanner().plan(scene, photoAspect: 0.75, maximumMagnification: 4))
+        XCTAssertGreaterThan(person.intersection(plan.rect).area / person.area, 0.98)
+        XCTAssertLessThan(person.height / plan.rect.height, 0.6)
+        XCTAssertLessThan(plan.rect.minY, 0.55)
     }
 }

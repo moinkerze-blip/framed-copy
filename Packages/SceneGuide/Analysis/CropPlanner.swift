@@ -54,7 +54,7 @@ public struct CropPlanner: Sendable {
     public func plan(
         _ features: SceneFeatures, photoAspect: Double, maximumMagnification: Double
     ) -> CropPlan? {
-        let regions = features.objects + features.faces
+        let regions = features.objects + features.faces + features.people
         let aesthetics = features.aestheticGrid.map(AestheticScoring.init)
         var map = features.saliency
         let peakRatio = map.mean > 0 ? map.maximum / map.mean : 0
@@ -103,7 +103,7 @@ public struct CropPlanner: Sendable {
         let aesthetics = features.aestheticGrid.map(AestheticScoring.init)
         var map = features.saliency
         if map.mean == 0 || map.maximum / map.mean < configuration.minimumPeakRatio {
-            let regions = features.objects + features.faces
+            let regions = features.objects + features.faces + features.people
             if !regions.isEmpty { map = SaliencyMap.fromRegions(regions) }
             else if let aesthetics, aesthetics.hasOpportunity() { map = aesthetics.visualInterest }
             else { return nil }
@@ -124,7 +124,7 @@ public struct CropPlanner: Sendable {
                     let overlap = rect.intersection(primary).area
                     let union = rect.area + primary.area - overlap
                     guard union > 0, overlap / union < 0.70 else { continue }
-                    guard features.faces.allSatisfy({ cutAmount($0.rect, by: rect) == 0 }),
+                    guard (features.faces + features.people).allSatisfy({ cutAmount($0.rect, by: rect) == 0 }),
                           features.objects.allSatisfy({ $0.confidence < 0.5 || cutAmount($0.rect, by: rect) == 0 }) else { continue }
                     let value = score(rect, features: features, table: table, aesthetics: aesthetics)
                     guard value >= primaryScore - 0.12, value > (best?.score ?? -.infinity) else { continue }
@@ -232,6 +232,20 @@ public struct CropPlanner: Sendable {
         }
         for face in features.faces {
             value -= configuration.faceCutPenalty * face.confidence * cutAmount(face.rect, by: rect)
+        }
+        // Preserve whole people, including distant people without a detectable face.
+        for person in features.people {
+            value -= configuration.faceCutPenalty * person.confidence * cutAmount(person.rect, by: rect)
+        }
+        // A small person in a landscape can provide scale and depth.
+        if features.horizon?.y != nil || features.objects.count > 1 {
+            let context = features.people.map { person -> Double in
+                guard person.rect.area > 0, person.rect.intersection(rect).area / person.rect.area >= 0.98 else { return 0 }
+                let size = person.rect.height / rect.height
+                let scale = max(0, 1 - abs(size - 0.28) / 0.28)
+                return person.confidence * scale
+            }.max() ?? 0
+            value += 0.30 * context
         }
         return value
     }

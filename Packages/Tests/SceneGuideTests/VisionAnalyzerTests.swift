@@ -2,7 +2,8 @@
     import CameraKit
     import CoreVideo
     import Foundation
-    import SceneGuide
+    @testable import SceneGuide
+    import Vision
     import XCTest
 
     /// Prüft die Vision-Analyse auf 20 erzeugten Szenen (C1).
@@ -232,6 +233,19 @@
             let measured = try XCTUnwrap(ratings)
             XCTAssertEqual(measured.count, 2)
             XCTAssertTrue(measured.allSatisfy { (-1...1).contains($0.score) })
+        }
+
+        /// Menschen ohne Gesicht: Die Anfrage sucht ganze Körper. Gezeichnete Szenen ohne Menschen
+        /// ergeben keine Treffer, und Gesichter/Objekte bleiben wie bisher.
+        func testPeopleRequestFindsNoPeopleInEmptyScenes() async throws {
+            XCTAssertFalse(VisionFeatureExtractor.peopleRequest().upperBodyOnly)
+            let extractor = VisionFeatureExtractor()
+            for scene in Self.scenes.prefix(6) {
+                let frame = Self.frame(try Self.render(scene, orientation: .up), orientation: .up)
+                let features = try await extractor.features(of: frame)
+                XCTAssertEqual(features.people, [], scene.name)
+                XCTAssertTrue(features.people.allSatisfy { $0.rect.width > 0 && $0.rect.height > 0 })
+            }
         }
 
         /// F7–F11: Ausschnitt-Klassifikation läuft auf dem Sucherbild und lehnt leere Rahmen ab.
