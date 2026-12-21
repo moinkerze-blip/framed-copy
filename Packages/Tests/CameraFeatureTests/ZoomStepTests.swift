@@ -9,6 +9,18 @@ final class ZoomStepTests: XCTestCase {
         XCTAssertEqual(steps.filter(\.selected).map(\.id), [2])
     }
 
+    func testWideShortcutRemainsVisibleAlongsideIntermediateReading() throws {
+        for reading in [0.9, 1.2] {
+            let steps = ZoomStep.display([0.5, 1], current: reading)
+            let wide = try XCTUnwrap(steps.first { $0.id == 1 })
+            XCTAssertTrue(wide.showsSeparateReading)
+            XCTAssertEqual(wide.value, reading)
+        }
+        for reading in [0.5, 0.99, 1, 1.01] {
+            XCTAssertFalse(ZoomStep.display([0.5, 1], current: reading).contains { $0.showsSeparateReading })
+        }
+    }
+
     func testOnlyReportedStepsAndNoInvalidReadings() {
         XCTAssertEqual(ZoomStep.display([0, 1, .nan, .infinity], current: 1).map(\.id), [1])
         XCTAssertTrue(ZoomStep.display([], current: 1).isEmpty)
