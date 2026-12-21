@@ -66,3 +66,7 @@ Für jede Entscheidung Datum, Begründung und Folgen festhalten.
 ## 2026-12-20 · Hinweistext passend zum eigenen Scan-Symbol (C6)
 - **Begründung:** Der Hinweis im Leerlauf nannte „✦“, der Knopf zeigt aber den eigenen Scan-Marker (Ecken mit Punkt), damit die App nicht wie die Referenz aussieht. Der Nutzer hat entschieden: Text anpassen, Symbol behalten.
 - **Folgen:** `guide.idle` lautet „Tippe unten rechts, um eine Szene zu scannen“. DESIGN.md `ScanButton` beschreibt im Leerlauf den eigenen Marker. „✦“ bleibt in den Dokumenten nur als Kurzname für den Scan-Knopf.
+
+## 2026-12-21 · Zugriffsstatus in den Einstellungen (E2)
+- **Begründung:** PRD.md F29 lässt den Inhalt von S4 offen. Codex hat zwei Statuszeilen für Kamera und „Fotos hinzufügen“ vorgeschlagen (#79). Sie helfen beim Gerätetest, eine fehlende Freigabe sofort zu erkennen. Der Nutzer hat entschieden: behalten.
+- **Folgen:** S4 zeigt „Kamera“ und „Fotos hinzufügen“ mit „Erlaubt“, „Nicht erlaubt“, „Eingeschränkt“, „Noch nicht angefragt“ oder „Unbekannt“. Die Anzeige fragt keine Berechtigung an und aktualisiert sich bei der Rückkehr in die App.

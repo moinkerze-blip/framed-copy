@@ -1,4 +1,6 @@
 #if os(iOS)
+    import AVFoundation
+    import Photos
     import CameraKit
     import DesignSystem
     import EditorFeature
@@ -6,6 +8,46 @@
     import SceneGuide
     import SwiftUI
     import UIKit
+
+    private struct PermissionRows: View {
+        @Environment(\.scenePhase) private var phase
+        @State private var camera = AVCaptureDevice.authorizationStatus(for: .video)
+        @State private var photos = PHPhotoLibrary.authorizationStatus(for: .addOnly)
+
+        private var cameraKey: CameraTextKey {
+            switch camera {
+            case .authorized: .accessAllowed
+            case .denied: .accessDenied
+            case .restricted: .accessRestricted
+            case .notDetermined: .accessPending
+            @unknown default: .accessUnknown
+            }
+        }
+
+        private var photosKey: CameraTextKey {
+            switch photos {
+            case .authorized: .accessAllowed
+            case .denied: .accessDenied
+            case .restricted, .limited: .accessRestricted
+            case .notDetermined: .accessPending
+            @unknown default: .accessUnknown
+            }
+        }
+
+        var body: some View {
+            Group {
+                LabeledContent(GuideTexts.text(for: .cameraAccess), value: GuideTexts.text(for: cameraKey))
+                    .accessibilityIdentifier("settings.cameraAccess")
+                LabeledContent(GuideTexts.text(for: .photoAddAccess), value: GuideTexts.text(for: photosKey))
+                    .accessibilityIdentifier("settings.photoAddAccess")
+            }
+            .onChange(of: phase) { _, newPhase in
+                guard newPhase == .active else { return }
+                camera = AVCaptureDevice.authorizationStatus(for: .video)
+                photos = PHPhotoLibrary.authorizationStatus(for: .addOnly)
+            }
+        }
+    }
 
     /// Countdown digit of the manual frame and the self-timer (DESIGN.md §3 `countdown`, §7 Countdown).
     private struct CountdownDigit: View {
@@ -193,6 +235,7 @@
         private var settingsSheet: some View {
             NavigationStack {
                 List {
+                    PermissionRows()
                     if let url = URL(string: UIApplication.openSettingsURLString) {
                         Link(GuideTexts.text(for: .openSettings), destination: url)
                             .accessibilityIdentifier("settings.permissions")
