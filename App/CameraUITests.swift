@@ -224,7 +224,7 @@ final class CameraUITests: XCTestCase {
         XCTAssertEqual(shutter.label, "Selbstauslöser abbrechen")
         XCTAssertFalse(timer.isEnabled)
         XCTAssertFalse(app.buttons["camera.settings"].isEnabled)
-        snapshot(app, name: "Selbstauslöser – Countdown")
+        // Cancel before the 3 s countdown ends; the screenshot follows in the second run.
         shutter.tap()
         XCTAssertTrue(countdown.waitForNonExistence(timeout: 2))
         XCTAssertEqual(shutter.label, "Foto aufnehmen")
@@ -233,6 +233,7 @@ final class CameraUITests: XCTestCase {
         shutter.tap()
         XCTAssertTrue(countdown.waitForExistence(timeout: 2))
         XCTAssertFalse(preview.exists)
+        snapshot(app, name: "Selbstauslöser – Countdown")
         XCTAssertTrue(preview.waitForExistence(timeout: 10))
         XCTAssertFalse(countdown.exists)
         app.buttons["photo.discard"].tap()
