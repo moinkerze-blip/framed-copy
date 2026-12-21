@@ -58,6 +58,7 @@
                     VNGenerateAttentionBasedSaliencyImageRequest(),
                     VNGenerateObjectnessBasedSaliencyImageRequest(),
                     VNDetectFaceRectanglesRequest(),
+                    Self.peopleRequest(),
                     VNDetectHorizonRequest(),
                     VNClassifyImageRequest(),
                 ])
@@ -136,9 +137,10 @@
             let attention = VNGenerateAttentionBasedSaliencyImageRequest()
             let objectness = VNGenerateObjectnessBasedSaliencyImageRequest()
             let faces = VNDetectFaceRectanglesRequest()
+            let people = Self.peopleRequest()
             let horizon = VNDetectHorizonRequest()
             let classify = VNClassifyImageRequest()
-            try? handler.perform([attention, objectness, faces, horizon, classify])
+            try? handler.perform([attention, objectness, faces, people, horizon, classify])
             if attention.results?.first == nil {
                 do {
                     try handler.perform([attention])
@@ -154,6 +156,9 @@
                 DetectedRegion(rect: Self.rect($0.boundingBox), confidence: Double($0.confidence))
             }
             let faceRegions = (faces.results ?? []).map {
+                DetectedRegion(rect: Self.rect($0.boundingBox), confidence: Double($0.confidence))
+            }
+            let peopleRegions = (people.results ?? []).map {
                 DetectedRegion(rect: Self.rect($0.boundingBox), confidence: Double($0.confidence))
             }
             // Vision liefert nur die Neigung; die Höhe schätzt `HorizonLocator` aus dem Bild.
@@ -177,10 +182,18 @@
                 saliency: saliency,
                 objects: objects,
                 faces: faceRegions,
+                people: peopleRegions,
                 horizon: horizonEstimate,
                 labels: Array(labels),
                 light: light
             )
+        }
+
+        /// Ganzer Körper statt nur Oberkörper: findet Menschen von hinten und klein im Bild.
+        static func peopleRequest() -> VNDetectHumanRectanglesRequest {
+            let request = VNDetectHumanRectanglesRequest()
+            request.upperBodyOnly = false
+            return request
         }
 
         // MARK: - Umrechnung

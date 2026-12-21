@@ -154,6 +154,19 @@ final class CropPlannerTests: XCTestCase {
         XCTAssertEqual(none.rect, NormRect(x: 0, y: 0, width: 1, height: 1))
     }
 
+    /// `people` ist rein additiv: ohne Angabe leer, und der Planer bleibt unverändert.
+    func testPeopleDefaultsToEmptyAndKeepsPlan() throws {
+        let saliency = map([(0.6, 0.4, 0.08, 1)])
+        let plain = features(saliency)
+        XCTAssertEqual(plain.people, [])
+        var withPeople = plain
+        withPeople.people = [DetectedRegion(rect: NormRect(x: 0.1, y: 0.5, width: 0.05, height: 0.15), confidence: 0.9)]
+        XCTAssertNotEqual(withPeople, plain)
+        let before = try XCTUnwrap(planner.plan(plain, photoAspect: 0.75, maximumMagnification: 4))
+        let after = try XCTUnwrap(planner.plan(withPeople, photoAspect: 0.75, maximumMagnification: 4))
+        XCTAssertEqual(after.rect, before.rect)
+    }
+
     func testFlatMapWithoutObjectsHasNoSubject() {
         let flat = SaliencyMap(columns: 10, rows: 10, values: Array(repeating: 1, count: 100))
         XCTAssertNil(planner.plan(features(flat), photoAspect: 0.75, maximumMagnification: 8))

@@ -110,6 +110,8 @@ public struct SceneFeatures: Sendable, Equatable {
     public var saliency: SaliencyMap
     public var objects: [DetectedRegion]
     public var faces: [DetectedRegion]
+    /// Ganze Menschen, auch ohne sichtbares Gesicht (von hinten, klein vor großer Kulisse).
+    public var people: [DetectedRegion]
     public var horizon: HorizonEstimate?
     public var labels: [ClassificationLabel]
     public var light: LightMeasurement
@@ -119,6 +121,7 @@ public struct SceneFeatures: Sendable, Equatable {
         saliency: SaliencyMap,
         objects: [DetectedRegion] = [],
         faces: [DetectedRegion] = [],
+        people: [DetectedRegion] = [],
         horizon: HorizonEstimate? = nil,
         labels: [ClassificationLabel] = [],
         light: LightMeasurement
@@ -127,6 +130,7 @@ public struct SceneFeatures: Sendable, Equatable {
         self.saliency = saliency
         self.objects = objects
         self.faces = faces
+        self.people = people
         self.horizon = horizon
         self.labels = labels
         self.light = light

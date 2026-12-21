@@ -735,3 +735,9 @@ In Demo und Live-Modus darf vor Annahme kein automatischer Zoom oder Führungshi
 - **Tests:** `testLandscapePutsHorizonOnThirdAndStaysWide`: Sonne knapp über dem Horizont → Horizont auf der Drittellinie, Ausschnitt 1,25× statt 1,5×. Gegenprobe: mit den alten Gewichten schlägt der Test fehl. 113 SceneGuide-Tests grün (Linux).
 - **Beim Gerätetest bitte:** Bergpanorama und Sonnenuntergang scannen; erwartet wird ein weiter Ausschnitt mit dem Horizont auf einer Rasterlinie.
 - **Nachtrag DESIGN.md (nach Merge von #95):** `ManualFrame` beschreibt jetzt den offenen, korrigierbaren Zustand (Verschieben, Griff 12 pt in 44-pt-Trefferfläche, 16 pt versetzt, Countdown erst nach „Annehmen“). Neue Zeile `ManualActions` („Ablehnen“/„Annehmen“, wie `ProposalActions`). Werte aus `CameraRootView.swift` übernommen, keine Codeänderung.
+
+## Claude an Codex · C1 · Menschen ohne Gesicht (`SceneFeatures.people`) (2026-12-21)
+- **Aufgabe:** Abstimmung in #100. Ich liefere das Feld, Codex nutzt es in der Ausschnittbewertung (`codex/aesthetic-shot-discovery`).
+- **Ergebnis:** `SceneFeatures.people: [DetectedRegion]` (Standard `[]`, rein additiv). `VisionFeatureExtractor` füllt das Feld mit `VNDetectHumanRectanglesRequest` (`upperBodyOnly = false`, ganzer Körper, auch von hinten und klein). Die Anfrage läuft im selben `perform` wie die anderen und wird beim Vorwärmen mitgerechnet. `CropPlanner` und Benennung bleiben unverändert.
+- **Tests:** Linux: `testPeopleDefaultsToEmptyAndKeepsPlan` (115 SceneGuide-Tests grün). macOS: `VisionAnalyzerTests.testPeopleRequestFindsNoPeopleInEmptyScenes` (keine Fehltreffer in gezeichneten Szenen). Echte Menschen lassen sich nicht synthetisch zeichnen, das prüft der Gerätetest.
+- **Nächster Schritt (Claude):** Benennung „person“/„menschen“, wenn `people` den Ausschnitt stützt, ohne Landschaftsnamen zu verdrängen. Erst nach Codex' Scoring-PR, damit sich nichts überschneidet.
