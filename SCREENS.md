@@ -38,7 +38,8 @@ Die Kamera ist der Start-Screen [V]. Der Editor ist ein Vollbild-Screen ohne eig
 | `proposal` | Motivname, z. B. „Holztür“ (gelb) | × | vorgeschlagener Rahmen (Akzentfarbe, steht still), darunter „Ablehnen“, „Neu scannen“, „Annehmen“ statt Timer (DECISIONS.md 2026-12-21) |
 | `guiding` | Richtungstext, z. B. „Schwenke nach rechts & unten“ (gelb); nach Zentrierung „Zentriert – rahme ein…“ (gelb) | × | Zielrahmen, Linie, Label mit Pfeil |
 | `ready` | Lichttext, z. B. „Schönes Licht, bleib so.“ (grün) | ↻ | grünes Fadenkreuz, Pille „Motiv · Bereit“ |
-| `manualSizing` | „Rahmen aufziehen. Er rastet beim Loslassen ein.“ (gelb) | × | Rahmen mit Griff |
+| `manualSizing` | „Rahmen aufziehen.“ (gelb) | × | Rahmen mit Griff |
+| `manualAdjusting` | „Rahmen verschieben oder am Griff anpassen.“ | × | Rahmen mit Griff, Annehmen/Ablehnen |
 | `countdown` | wie oben | × | Zahl 2, 1 |
 | `timerCountdown` | wie vorher (Führung läuft weiter) | wie vorher | Zahl 3, 2, 1 in der Suchermitte; Auslöser bricht ab |
 | `capturing` | – | gesperrt | Abdunkeln |
@@ -208,7 +209,7 @@ Mindestens nötig: Sprache folgt System, Datenschutz, Impressum (Pflicht in Deut
 Kamera öffnen → ✦ → „Suche dein Motiv…“ → Motivname und Rahmen → „Annehmen“ (DECISIONS.md 2026-12-21) → Zielrahmen erscheint → Handy schwenken, App zoomt → „Bereit“ → Auslöser → Editor mit empfohlenem Look → evtl. anderen Look wählen → Save → Foto in Mediathek.
 
 **UF2 Eigener Ausschnitt** [S]
-Kamera → Rahmen aufziehen → loslassen → Countdown → Zoom → Führung → Auslöser → Editor → Save.
+Kamera → Rahmen aufziehen → loslassen → verschieben oder Größe ändern → Annehmen → Countdown → Zoom → Führung → Auslöser → Editor → Save.
 
 **UF3 Schnell auslösen** [S teilweise]
 Kamera → Auslöser ohne Scan → Editor → Save.

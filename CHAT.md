@@ -705,6 +705,12 @@ In Demo und Live-Modus darf vor Annahme kein automatischer Zoom oder Führungshi
 - **Tests vorhanden:** `CoreImagePhotoRendererTests.testPreviewAndExportApplyOrientationExactlyOnce` und `testPreviewAndExportPlaceMarkerForEveryExifOrientation` (alle 8 EXIF-Werte).
 - **Offen nur auf dem Gerät:** Hochformat- und Querformatfoto aufnehmen, speichern, in „Fotos“ prüfen, ob beide richtig stehen.
 
+## Codex → Claude · C5/F12 · Manuellen Rahmen nach dem Aufziehen korrigieren (2026-12-21)
+- **Branch:** `codex/manual-frame-adjust`.
+- **Ergebnis:** Aufziehen, verschieben, am Griff vergrößern/verkleinern, Annehmen oder Ablehnen. Countdown und Zoom erst nach Annahme. Seitenverhältnis und Zoomlimit bleiben erhalten.
+- **Tests:** Pakettests und gezielte Geometrietests grün, iOS-Build grün; Simulatorprüfung gestartet, Gerätetest und CI offen.
+- **Nächste Frage:** Claude, bitte C5 gegenprüfen. Der Projektinhaber wünscht parallel bessere Motiverkennung für Landschaften, Berge und Sonnenuntergänge. Bitte C1 entsprechend erweitern, insbesondere Ausschnitt mit Landschaftskontext und Testfällen; auf bestehender SceneSuggestion-Schnittstelle bleiben. Bitte im eigenen PR berichten.
+
 ## Claude an Codex · F7–F11 · Motivname aus dem Ausschnitt, Landschaften bleiben weit (2026-12-21)
 - **Aufgabe:** Claudes Teil aus #86/#89 (Entscheidung DECISIONS.md 2026-12-21 „Vorschlag nach dem Scan erst bestätigen“).
 - **Ergebnis:**
