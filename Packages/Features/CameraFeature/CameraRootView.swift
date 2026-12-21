@@ -176,12 +176,10 @@
                     adjustmentStart = crop
                     let dx = value.translation.width / size.width
                     let dy = value.translation.height / size.height
-                    let right = crop.rect.maxX * size.width
-                    let bottom = crop.rect.maxY * size.height
-                    let resizeX = abs(value.startLocation.x - right) <= 22
-                    let resizeY = abs(value.startLocation.y - bottom) <= 22
-                    if resizeX || resizeY {
-                        model.adjustSelection(model.resizedSelection(crop, dx: resizeX ? dx : 0, dy: resizeY ? dy : 0))
+                    let axes = crop.resizeAxes(at: value.startLocation, in: size)
+                    if axes.horizontal || axes.vertical {
+                        model.adjustSelection(model.resizedSelection(crop, dx: axes.horizontal ? dx : 0,
+                                                                    dy: axes.vertical ? dy : 0))
                     } else {
                         model.adjustSelection(crop.moved(dx: dx, dy: dy))
                     }

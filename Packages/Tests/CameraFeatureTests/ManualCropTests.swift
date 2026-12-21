@@ -52,4 +52,19 @@ final class ManualCropTests: XCTestCase {
         XCTAssertEqual(larger.rect.width, larger.rect.height)
         XCTAssertEqual(larger.targetZoom, 1.25, accuracy: 0.0001)
     }
+    func testResizeHandlesOnlyRespondNearFrameEdges() throws {
+        let crop = try XCTUnwrap(ManualCrop(from: .init(x: 0.2, y: 0.2),
+                                            to: .init(x: 0.7, y: 0.7), currentZoom: 1, maximumZoom: 4))
+        let size = CGSize(width: 300, height: 400)
+        let right = crop.resizeAxes(at: CGPoint(x: 210, y: 180), in: size)
+        XCTAssertTrue(right.horizontal)
+        XCTAssertFalse(right.vertical)
+        let bottom = crop.resizeAxes(at: CGPoint(x: 135, y: 280), in: size)
+        XCTAssertFalse(bottom.horizontal)
+        XCTAssertTrue(bottom.vertical)
+        let corner = crop.resizeAxes(at: CGPoint(x: 210, y: 280), in: size)
+        XCTAssertTrue(corner.horizontal && corner.vertical)
+        let outside = crop.resizeAxes(at: CGPoint(x: 210, y: 20), in: size)
+        XCTAssertFalse(outside.horizontal || outside.vertical)
+    }
 }

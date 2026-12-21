@@ -39,6 +39,16 @@ struct ManualCrop {
                                         width: rect.width, height: rect.height), targetZoom: targetZoom)
     }
 
+    func resizeAxes(at point: CGPoint, in size: CGSize) -> (horizontal: Bool, vertical: Bool) {
+        let margin = 22.0
+        let left = rect.minX * size.width
+        let right = rect.maxX * size.width
+        let top = rect.minY * size.height
+        let bottom = rect.maxY * size.height
+        return (abs(point.x - right) <= margin && point.y >= top - margin && point.y <= bottom + margin,
+                abs(point.y - bottom) <= margin && point.x >= left - margin && point.x <= right + margin)
+    }
+
     func resized(dx: Double, dy: Double, maximumZoom: Double) -> ManualCrop {
         guard dx.isFinite, dy.isFinite, maximumZoom.isFinite, maximumZoom >= targetZoom else { return self }
         let currentZoom = targetZoom * max(rect.width, rect.height)
