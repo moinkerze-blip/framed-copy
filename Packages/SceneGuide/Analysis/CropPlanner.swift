@@ -23,6 +23,8 @@ public struct CropPlannerConfiguration: Sendable, Equatable {
     public var edgeBand: Double = 0.08
     /// Verhältnis Maximum / Mittelwert der Wichtigkeitskarte, unter dem kein Motiv erkannt wird.
     public var minimumPeakRatio: Double = 2.0
+    /// Weight of the local photo composition and color/light quality.
+    public var aestheticWeight: Double = 0.55
 
     public init() {}
 }
@@ -53,11 +55,16 @@ public struct CropPlanner: Sendable {
         _ features: SceneFeatures, photoAspect: Double, maximumMagnification: Double
     ) -> CropPlan? {
         let regions = features.objects + features.faces
+        let aesthetics = features.aestheticGrid.map(AestheticScoring.init)
         var map = features.saliency
         let peakRatio = map.mean > 0 ? map.maximum / map.mean : 0
         if peakRatio < configuration.minimumPeakRatio {
-            guard !regions.isEmpty else { return nil }
-            map = SaliencyMap.fromRegions(regions)
+            if !regions.isEmpty {
+                map = SaliencyMap.fromRegions(regions)
+            } else if let aesthetics, aesthetics.score(.unit) > 0.20,
+                      aesthetics.visualInterest.mean > 0.005 {
+                map = aesthetics.visualInterest
+            } else { return nil }
         }
         let table = SummedSaliency(map)
         guard table.total > 0 else { return nil }
@@ -72,9 +79,20 @@ public struct CropPlanner: Sendable {
             let height = base.height / magnification
             let candidate = bestPosition(
                 width: width, height: height, magnification: magnification,
-                features: features, table: table)
+                features: features, table: table, aesthetics: aesthetics)
             if let current = best, current.score >= candidate.score { continue }
             best = candidate
+        }
+        // Avoid shifting a well-framed subject for a negligible color/light gain.
+        // In particular a broad uniform sky should not make a stable object crop drift.
+        if let aesthetics, let best {
+            var baselineFeatures = features
+            baselineFeatures.aestheticGrid = nil
+            if let baseline = plan(baselineFeatures, photoAspect: photoAspect,
+                                   maximumMagnification: maximumMagnification),
+               aesthetics.score(best.rect) - aesthetics.score(baseline.rect) < 0.06 {
+                return baseline
+            }
         }
         return best
     }
@@ -93,7 +111,7 @@ public struct CropPlanner: Sendable {
 
     private func bestPosition(
         width: Double, height: Double, magnification: Double,
-        features: SceneFeatures, table: SummedSaliency
+        features: SceneFeatures, table: SummedSaliency, aesthetics: AestheticScoring?
     ) -> CropPlan {
         let rangeX = max(0, 1 - width)
         let rangeY = max(0, 1 - height)
@@ -107,7 +125,7 @@ public struct CropPlanner: Sendable {
                     x: rangeX * Double(i) / Double(steps - 1),
                     y: rangeY * Double(j) / Double(steps - 1),
                     width: width, height: height)
-                let value = score(rect, features: features, table: table)
+                let value = score(rect, features: features, table: table, aesthetics: aesthetics)
                 if value > bestScore {
                     bestScore = value
                     bestRect = rect
@@ -127,7 +145,7 @@ public struct CropPlanner: Sendable {
                         x: min(max(bestRect.x + dx, 0), rangeX),
                         y: min(max(bestRect.y + dy, 0), rangeY),
                         width: width, height: height)
-                    let value = score(rect, features: features, table: table)
+                    let value = score(rect, features: features, table: table, aesthetics: aesthetics)
                     if value > bestScore {
                         bestScore = value
                         bestRect = rect
@@ -140,10 +158,12 @@ public struct CropPlanner: Sendable {
 
     // MARK: - Bewertung
 
-    func score(_ rect: NormRect, features: SceneFeatures, table: SummedSaliency) -> Double {
+    func score(_ rect: NormRect, features: SceneFeatures, table: SummedSaliency,
+               aesthetics: AestheticScoring? = nil) -> Double {
         let inside = table.sum(rect)
         let coverage = inside / table.total
         var value = coverage - configuration.areaWeight * rect.area
+        if let aesthetics { value += configuration.aestheticWeight * aesthetics.score(rect) }
 
         if inside > 0 {
             let centroid = table.centroid(rect, mass: inside)

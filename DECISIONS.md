@@ -77,3 +77,6 @@ Für jede Entscheidung Datum, Begründung und Folgen festhalten.
 
 ## 2026-12-21 · Manueller Rahmen korrigierbar (F12)
 - Der Projektinhaber wünscht, den aufgezogenen Rahmen verschieben sowie vergrößern und verkleinern zu können. Nach dem Aufziehen bleibt er bearbeitbar. Annehmen startet den bestehenden Countdown; Ablehnen verwirft den Rahmen. Das Fotoformat und die Zoomgrenze bleiben erhalten.
+
+## 2026-12-21 · Ästhetische Bildidee als Kern des KI-Scans (F7–F10)
+- Der Projektinhaber priorisiert die automatische Entdeckung fotografisch interessanter Ausschnitte. Der Scan bewertet zusätzlich Lichttrennung, Farben, Kontrast, Bildordnung und Kontext. Gegenstandsname ist eine unterstützende Information. Der Vorschlag bleibt vor Auto-Zoom und Führung bestätigungspflichtig. Zunächst auf dem Gerät mit vorhandenen Frameworks, ohne neue Abhängigkeiten oder kostenpflichtige Dienste.

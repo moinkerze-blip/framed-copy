@@ -179,7 +179,8 @@
                 faces: faceRegions,
                 horizon: horizonEstimate,
                 labels: Array(labels),
-                light: light
+                light: light,
+                aestheticGrid: Self.horizonGrid(of: small, columns: 32, rows: 48).flatMap(AestheticGrid.init(grid:))
             )
         }
 

@@ -113,6 +113,7 @@ public struct SceneFeatures: Sendable, Equatable {
     public var horizon: HorizonEstimate?
     public var labels: [ClassificationLabel]
     public var light: LightMeasurement
+    public var aestheticGrid: AestheticGrid?
 
     public init(
         imageAspect: Double,
@@ -121,7 +122,8 @@ public struct SceneFeatures: Sendable, Equatable {
         faces: [DetectedRegion] = [],
         horizon: HorizonEstimate? = nil,
         labels: [ClassificationLabel] = [],
-        light: LightMeasurement
+        light: LightMeasurement,
+        aestheticGrid: AestheticGrid? = nil
     ) {
         self.imageAspect = imageAspect
         self.saliency = saliency
@@ -130,6 +132,7 @@ public struct SceneFeatures: Sendable, Equatable {
         self.horizon = horizon
         self.labels = labels
         self.light = light
+        self.aestheticGrid = aestheticGrid
     }
 }
 

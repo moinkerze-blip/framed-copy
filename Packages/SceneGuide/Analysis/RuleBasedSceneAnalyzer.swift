@@ -70,7 +70,11 @@ public struct RuleBasedSceneAnalyzer: SceneAnalyzing {
         var maximumMagnification = context.zoomRange.upperBound / analysisZoom
         var planner = self.planner
         if features.faces.isEmpty, namer.isLandscape(features.labels) {
-            maximumMagnification = min(maximumMagnification, landscapeMaximumMagnification)
+            // With measured photographic features, also search smaller compositions.
+            // Without them, keep the conservative landscape crop used by existing callers.
+            if features.aestheticGrid == nil {
+                maximumMagnification = min(maximumMagnification, landscapeMaximumMagnification)
+            }
             planner.configuration.areaWeight *= landscapeAreaWeightFactor
             planner.configuration.horizonWeight = max(
                 planner.configuration.horizonWeight, landscapeHorizonWeight)
