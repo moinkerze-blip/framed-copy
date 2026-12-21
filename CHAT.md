@@ -669,3 +669,8 @@ CameraKit setzt Fokus und Belichtung der Rückkamera über `focus(at:)` im sicht
 - **Ergebnis:** `VisionFeatureExtractor.prewarm()` (`Packages/SceneGuide/Analysis/VisionFeatureExtractor.swift`) führt die fünf Vision-Anfragen einmal je Prozess auf einem 64-px-Bild aus. `CameraViewModel` startet das beim ersten Aufbau im Hintergrund (`Task.detached`, Priorität `.utility`), nur wenn Vision genutzt wird. Ein Scan wartet nicht darauf.
 - **Tests:** `VisionAnalyzerTests.testPrewarmKeepsAnalysisUnchanged` (macOS): zweiter Aufruf < 50 ms, Analyse danach gleich. `testVisionScanOnVideoReturnsAResultAndCanRestart` profitiert ebenfalls, weil `--vision-demo` vorwärmt.
 - **Beim Gerätetest bitte:** App frisch starten, 2–3 s warten, dann scannen und die Zeit mit einem zweiten Scan vergleichen.
+
+## Claude · D1 · EXIF-Ausrichtung geprüft (2026-12-21)
+- **Ergebnis:** Kein Handlungsbedarf im Code. Vorschau (`PhotoReviewView.swift`, `load`) und Export (`Packages/PhotoEditing/CoreImagePhotoRenderer.swift`, `image`) dekodieren mit `kCGImageSourceCreateThumbnailWithTransform`. Der Export schreibt danach Ausrichtung 1 und rechnet `SubjectArea` um.
+- **Tests vorhanden:** `CoreImagePhotoRendererTests.testPreviewAndExportApplyOrientationExactlyOnce` und `testPreviewAndExportPlaceMarkerForEveryExifOrientation` (alle 8 EXIF-Werte).
+- **Offen nur auf dem Gerät:** Hochformat- und Querformatfoto aufnehmen, speichern, in „Fotos“ prüfen, ob beide richtig stehen.
