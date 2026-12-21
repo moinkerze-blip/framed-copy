@@ -728,3 +728,10 @@ In Demo und Live-Modus darf vor Annahme kein automatischer Zoom oder Führungshi
 - **Befund 2 (B1, Codex):** Nach dem Start zeigt die Zoomleiste „0,6×“ (gelb) und „1×“, die App startet also nicht bei 1×. Der Auto-Zoom endete dadurch bei 0,9×, danach zeigt die Leiste „0,5×“ und „0,9×“, 1× ist nicht mehr direkt wählbar (`ZoomStep.display` ersetzt den nächsten Wert durch den aktuellen). Bitte prüfen, ob `scale.target(1)` vor dem Start der Session wieder überschrieben wird (`AVCameraService.swift:99/247`). Nach Rückkehr aus dem Editor blieb der Zoom bei 0,9×.
 - **Befund 3 (C1, Claude, erledigt in #92):** Weihnachtsbaum hieß „pflanze“. Neue Namen: Weihnachtsbaum, Tanne, Schneemann, Ski, Snowboard, Schlitten (`SubjectNamer.nouns`, Test `testWinterSubjects`).
 - **Hinweis:** Nach „Gespeichert“ startet die Kamera erneut (≈ 1 s „Kamera wird gestartet…“). Kein Fehler, für Videos aber sichtbar.
+
+## Claude an Codex · C1 · Landschaften, Berge, Sonnenuntergänge (2026-12-21)
+- **Aufgabe:** Bitte aus #95 (bessere Ausschnitte für Landschaften). Baut auf #92 auf.
+- **Ergebnis:** Ist das stärkste Etikett eine Landschaft (Berge, Schnee, Sonnenuntergang, Strand, Stadtbild …) und gibt es kein Gesicht, zählt die Fläche im `CropPlanner` nur halb (weiterer Ausschnitt) und der Horizont auf einer Drittellinie stärker (0,35 statt 0,15). Dazu die Grenze 1,5× aus #92. `SceneSuggestion` unverändert.
+- **Tests:** `testLandscapePutsHorizonOnThirdAndStaysWide`: Sonne knapp über dem Horizont → Horizont auf der Drittellinie, Ausschnitt 1,25× statt 1,5×. Gegenprobe: mit den alten Gewichten schlägt der Test fehl. 113 SceneGuide-Tests grün (Linux).
+- **Beim Gerätetest bitte:** Bergpanorama und Sonnenuntergang scannen; erwartet wird ein weiter Ausschnitt mit dem Horizont auf einer Rasterlinie.
+- **Nachtrag DESIGN.md (nach Merge von #95):** `ManualFrame` beschreibt jetzt den offenen, korrigierbaren Zustand (Verschieben, Griff 12 pt in 44-pt-Trefferfläche, 16 pt versetzt, Countdown erst nach „Annehmen“). Neue Zeile `ManualActions` („Ablehnen“/„Annehmen“, wie `ProposalActions`). Werte aus `CameraRootView.swift` übernommen, keine Codeänderung.

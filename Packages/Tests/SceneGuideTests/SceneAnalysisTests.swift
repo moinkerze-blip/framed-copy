@@ -445,6 +445,29 @@ final class RuleBasedSceneAnalyzerTests: XCTestCase {
         XCTAssertEqual(outside.bottomLeftPixelRect(in: extent), CGRect(x: 270, y: 360, width: 30, height: 40))
     }
 
+    /// Berge und Sonnenuntergang: Horizont auf einer Drittellinie, und der Ausschnitt bleibt weiter
+    /// als mit den Gewichten für Objekte (Sonne knapp über dem Horizont).
+    func testLandscapePutsHorizonOnThirdAndStaysWide() throws {
+        let light = LightMeasurement(meanLuminance: 0.45, centerLuminance: 0.45, warmth: 0.3)
+        let sun = map([(0.5, 0.55, 0.04, 1)])
+        let horizon = HorizonEstimate(angleDegrees: 0, y: 0.6)
+        let context = AnalysisContext(zoomRange: 1...8)
+        var plain = RuleBasedSceneAnalyzer(extractor: FakeExtractor(result: scene))
+        plain.landscapeAreaWeightFactor = 1
+        plain.landscapeHorizonWeight = 0
+        let analyzer = RuleBasedSceneAnalyzer(extractor: FakeExtractor(result: scene))
+        for label in ["mountain", "sunset_sunrise"] {
+            let input = features(sun, horizon: horizon, labels: [ClassificationLabel(label, 0.8)], light: light)
+            let landscape = try analyzer.suggestion(for: input, analysisZoom: 1, context: context)
+            let narrow = try plain.suggestion(for: input, analysisZoom: 1, context: context)
+            let relative = (0.6 - landscape.rect.y) / landscape.rect.height
+            let distance = min(abs(relative - 1.0 / 3), abs(relative - 2.0 / 3))
+            XCTAssertLessThan(distance, 0.03, "\(label): Horizont bei \(relative)")
+            XCTAssertGreaterThan(landscape.rect.area, narrow.rect.area + 0.1, label)
+            XCTAssertLessThan(landscape.desiredZoom, narrow.desiredZoom, label)
+        }
+    }
+
     /// Ohne bekanntes Etikett im Ausschnitt bleibt der Name aus dem ganzen Bild.
     func testUnknownRegionKeepsWholeImageName() async throws {
         for region: [ClassificationLabel]? in [nil, [], [ClassificationLabel("unknown_thing", 0.9)]] {
