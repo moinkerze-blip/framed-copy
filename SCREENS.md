@@ -81,6 +81,9 @@ Den Schlüssel liefert `GuideViewState.textKey`. Die Richtung zeigt vom Sucher z
 | Schlüssel | Text | Wo |
 |---|---|---|
 | `camera.demoBadge` | „Simulator · Demo“ | obere Leiste, nur mit Demovideo |
+| `camera.settings.title` | „Einstellungen“ | Titel von S4; VoiceOver-Name des •••-Knopfs |
+| `camera.settings.done` | „Fertig“ | schließt S4 |
+| `camera.settings.version` | „Version“ | Zeile in S4 mit Versionsnummer (ersatzweise Buildnummer) |
 | `camera.starting` | „Kamera wird gestartet…“ | Zustand `starting` |
 | `camera.permission.explanation` | „Erlaube den Kamerazugriff, um dein Motiv im Sucher zu sehen.“ | Zustand `noPermission` |
 | `camera.permission.openSettings` | „Einstellungen öffnen“ | Knopf in `noPermission` |
@@ -183,6 +186,8 @@ Minimal nötig: Erklärung, warum die Kamera gebraucht wird, dann Systemabfrage.
 
 ## S4 Einstellungen [V – nicht gesehen]
 Mindestens nötig: Sprache folgt System, Datenschutz, Impressum (Pflicht in Deutschland), Version. Weitere Punkte warten auf Aufnahmen.
+- Stand (#77): Blatt über ••• oben rechts mit „Einstellungen öffnen“ (`camera.permission.openSettings`, öffnet die iOS-Einstellungen der App) und Version. ••• ist gesperrt, solange auch der Timer-Umschalter gesperrt ist (Countdown, Aufnahme, Rahmenziehen, Kamera nicht bereit).
+- Offen: Datenschutz und Impressum (Inhalte fehlen noch), Sprache folgt ohnehin dem System.
 
 ## User Flows
 

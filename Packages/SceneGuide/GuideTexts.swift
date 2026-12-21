@@ -33,6 +33,9 @@ public enum GuideTexts {
 
     /// Texte des Kamera-Screens außerhalb der Führung (SCREENS.md S1, „Texte der Kamera“).
     public static let camera: [CameraTextKey: String] = [
+        .settingsTitle: "Einstellungen",
+        .settingsDone: "Fertig",
+        .appVersion: "Version",
         .demoBadge: "Simulator · Demo",
         .starting: "Kamera wird gestartet…",
         .permissionExplanation: "Erlaube den Kamerazugriff, um dein Motiv im Sucher zu sehen.",
@@ -94,6 +97,12 @@ public enum GuideTexts {
 
 /// Schlüssel der Kameratexte außerhalb der Führung (SCREENS.md S1).
 public enum CameraTextKey: String, CaseIterable, Sendable {
+    /// Titel des Einstellungsblatts und VoiceOver-Name des •••-Knopfs (SCREENS.md S4).
+    case settingsTitle = "camera.settings.title"
+    /// Knopf zum Schließen des Einstellungsblatts.
+    case settingsDone = "camera.settings.done"
+    /// Bezeichnung der Versionszeile im Einstellungsblatt.
+    case appVersion = "camera.settings.version"
     /// Kennzeichnung in der oberen Leiste, solange das Demovideo statt der Kamera läuft.
     case demoBadge = "camera.demoBadge"
     /// Hinweis unter dem Sucher bei echter Kamera, solange die Führung dort noch fehlt.

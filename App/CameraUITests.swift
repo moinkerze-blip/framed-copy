@@ -38,6 +38,21 @@ final class CameraUITests: XCTestCase {
     }
 
     @MainActor
+    func testSettingsReturnToViewfinder() {
+        let app = launchDemo()
+        let settings = app.buttons["camera.settings"]
+        XCTAssertTrue(settings.waitForExistence(timeout: 10))
+        settings.tap()
+        let done = app.buttons["settings.done"]
+        XCTAssertTrue(done.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.descendants(matching: .any)["settings.permissions"].exists)
+        XCTAssertTrue(app.descendants(matching: .any)["settings.version"].exists)
+        done.tap()
+        XCTAssertTrue(done.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["camera.shutter"].isHittable)
+    }
+
+    @MainActor
     func testVisionScanOnVideoReturnsAResultAndCanRestart() {
         let app = launchDemo(vision: true)
         let scan = app.buttons["camera.scan"]
@@ -198,6 +213,7 @@ final class CameraUITests: XCTestCase {
         XCTAssertTrue(countdown.waitForExistence(timeout: 2))
         XCTAssertEqual(shutter.label, "Selbstauslöser abbrechen")
         XCTAssertFalse(timer.isEnabled)
+        XCTAssertFalse(app.buttons["camera.settings"].isEnabled)
         snapshot(app, name: "Selbstauslöser – Countdown")
         shutter.tap()
         XCTAssertTrue(countdown.waitForNonExistence(timeout: 2))
