@@ -318,7 +318,26 @@
                             .padding(.top, 14)
                             .accessibilityIdentifier("guide.hint")
                         if model.status == .running {
-                            timerButton.padding(.top, 8)
+                            if let pending = model.proposal {
+                                HStack(spacing: 12) {
+                                    Button(GuideTexts.text(for: .rejectProposal)) {
+                                        model.decide(pending.generation, accept: false)
+                                    }.accessibilityIdentifier("proposal.reject")
+                                    Button(GuideTexts.text(for: .rescanProposal)) {
+                                        model.decide(pending.generation, accept: false, rescan: true)
+                                    }.accessibilityIdentifier("proposal.rescan")
+                                    Button(GuideTexts.text(for: .acceptProposal)) {
+                                        model.decide(pending.generation, accept: true)
+                                    }
+                                    .foregroundStyle(CameraTokens.accent)
+                                    .accessibilityIdentifier("proposal.accept")
+                                }
+                                .font(.subheadline.bold())
+                                .foregroundStyle(CameraTokens.textPrimary)
+                                .frame(minHeight: 44)
+                            } else {
+                                timerButton.padding(.top, 8)
+                            }
                         }
                         if let error = model.photo.errorMessage {
                             Text(error).font(.caption).foregroundStyle(.white)
@@ -408,7 +427,7 @@
             if model.isSizing { return GuideTexts.manualSizing }
             if model.selection != nil { return "" }
             if model.status == .running {
-                return model.guide.viewState.germanHint
+                return model.proposal?.suggestion.subject ?? model.guide.viewState.germanHint
             }
             return ""
         }
@@ -525,7 +544,18 @@
                         LevelIndicator(roll: level.rollDegrees, aligned: level.isLevel)
                             .allowsHitTesting(false)
                     }
-                    GuideOverlay(state: model.guide.viewState, levelAligned: model.level?.isLevel)
+                    if let pending = model.proposal {
+                        GeometryReader { proxy in
+                            let rect = pending.suggestion.rect
+                            RoundedRectangle(cornerRadius: CameraTokens.frameRadius)
+                                .strokeBorder(CameraTokens.accent, lineWidth: 2)
+                                .frame(width: rect.width * proxy.size.width, height: rect.height * proxy.size.height)
+                                .position(x: rect.center.x * proxy.size.width, y: rect.center.y * proxy.size.height)
+                        }
+                        .allowsHitTesting(false)
+                    } else {
+                        GuideOverlay(state: model.guide.viewState, levelAligned: model.level?.isLevel)
+                    }
                     Color.black.opacity(model.shutterDimmed ? 0.7 : 0)
                         .animation(
                             reduceMotion ? nil : .easeInOut(duration: 0.15),
