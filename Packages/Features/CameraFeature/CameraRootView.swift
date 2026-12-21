@@ -123,6 +123,7 @@
 
     public struct CameraRootView: View {
         @State private var model = CameraViewModel()
+        @State private var showsSettings = false
         @State private var retry = 0
         @State private var finderBounds = CGRect.zero
         @State private var lastThumbnail: (key: String, image: CGImage, look: String)?
@@ -189,6 +190,29 @@
             }
         }
 
+        private var settingsSheet: some View {
+            NavigationStack {
+                List {
+                    if let url = URL(string: UIApplication.openSettingsURLString) {
+                        Link(GuideTexts.text(for: .openSettings), destination: url)
+                            .accessibilityIdentifier("settings.permissions")
+                    }
+                    if let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String
+                        ?? (Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String) {
+                        LabeledContent(GuideTexts.text(for: .appVersion), value: version)
+                            .accessibilityIdentifier("settings.version")
+                    }
+                }
+                .navigationTitle(GuideTexts.text(for: .settingsTitle))
+                .toolbar {
+                    ToolbarItem(placement: .confirmationAction) {
+                        Button(GuideTexts.text(for: .settingsDone)) { showsSettings = false }
+                            .accessibilityIdentifier("settings.done")
+                    }
+                }
+            }
+        }
+
         private var cameraBody: some View {
             GeometryReader { geometry in
                 ScrollView {
@@ -203,6 +227,16 @@
                                 Text(GuideTexts.text(for: .demoBadge)).font(.caption).foregroundStyle(
                                     CameraTokens.secondary)
                             }
+                            Button { showsSettings = true } label: {
+                                Image(systemName: "ellipsis")
+                                    .foregroundStyle(CameraTokens.textPrimary)
+                                    .frame(width: 44, height: 44)
+                                    .contentShape(Rectangle())
+                            }
+                            .accessibilityLabel(GuideTexts.text(for: .settingsTitle))
+                            .accessibilityIdentifier("camera.settings")
+                            .disabled(!model.canToggleTimer || model.isSizing)
+                            .sheet(isPresented: $showsSettings) { settingsSheet }
                         }
                         .frame(height: 44).padding(.bottom, 8)
                         viewfinder
