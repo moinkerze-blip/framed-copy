@@ -69,7 +69,8 @@ public struct RuleBasedSceneAnalyzer: SceneAnalyzing {
         guard analysisZoom > 0 else { throw SceneAnalysisError.failed("Zoomfaktor ≤ 0") }
         var maximumMagnification = context.zoomRange.upperBound / analysisZoom
         var planner = self.planner
-        if features.faces.isEmpty, namer.isLandscape(features.labels) {
+        let landscape = features.faces.isEmpty && namer.isLandscape(features.labels)
+        if landscape {
             // With measured photographic features, also search smaller compositions.
             // Without them, keep the conservative landscape crop used by existing callers.
             if features.aestheticGrid == nil {
@@ -80,10 +81,20 @@ public struct RuleBasedSceneAnalyzer: SceneAnalyzing {
                 planner.configuration.horizonWeight, landscapeHorizonWeight)
         }
         guard
-            let plan = planner.plan(
+            var plan = planner.plan(
                 features, photoAspect: context.aspectRatio,
                 maximumMagnification: maximumMagnification)
         else { throw SceneAnalysisError.noSubject }
+
+        // For broad landscapes compare the creative close-up with a conservative
+        // panorama. A close-up only wins if the photo-quality gain is meaningful.
+        if landscape, let grid = features.aestheticGrid,
+           plan.magnification > landscapeMaximumMagnification,
+           let wide = planner.plan(features, photoAspect: context.aspectRatio,
+                                   maximumMagnification: min(maximumMagnification, landscapeMaximumMagnification)) {
+            let scoring = AestheticScoring(grid)
+            if scoring.score(plan.rect) - scoring.score(wide.rect) < 0.06 { plan = wide }
+        }
 
         let light = lightClassifier.classify(features.light)
         let desiredZoom = min(

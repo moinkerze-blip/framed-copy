@@ -4,6 +4,11 @@ import XCTest
 
 final class AestheticShotTests: XCTestCase {
     private typealias Color = SIMD3<Double>
+    private struct Extractor: SceneFeatureExtracting {
+        let scene: SceneFeatures
+        func features(of frame: CameraFrame) async throws -> SceneFeatures { scene }
+    }
+
     private let neutral = LightMeasurement(meanLuminance: 0.5, centerLuminance: 0.5, warmth: 0)
 
     private func grid(_ pixel: (Double, Double) -> Color) throws -> AestheticGrid {
@@ -77,6 +82,21 @@ final class AestheticShotTests: XCTestCase {
         XCTAssertLessThan(plan.rect.minY, 0.48)
         XCTAssertGreaterThan(plan.rect.maxY, 0.48)
         XCTAssertGreaterThan(plan.magnification, 1.5)
+    }
+
+    func testBroadMountainPanoramaRemainsWideWithMeasuredColors() throws {
+        let panorama = try grid { x, y in
+            let silhouette = 0.45 + 0.10 * cos(x * 12)
+            if y < silhouette { return Color(0.27, 0.53, 0.82) }
+            if y < silhouette + 0.06 { return Color(0.80, 0.83, 0.85) }
+            return Color(0.24, 0.32, 0.30)
+        }
+        let scene = features(panorama, subject: NormRect(x: 0.15, y: 0.36, width: 0.70, height: 0.25),
+                             horizon: 0.52, labels: [.init("mountain", 0.9)])
+        let analyzer = RuleBasedSceneAnalyzer(extractor: Extractor(scene: scene))
+        let suggestion = try analyzer.suggestion(for: scene, analysisZoom: 1, context: AnalysisContext(zoomRange: 1...8))
+        XCTAssertLessThanOrEqual(suggestion.desiredZoom, 1.5)
+        XCTAssertGreaterThan(suggestion.rect.width, 0.6)
     }
 
     func testStructuredReflectionBeatsHighFrequencyClutter() throws {
