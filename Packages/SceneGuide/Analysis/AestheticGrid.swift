@@ -81,6 +81,26 @@ struct AestheticScoring: Sendable {
         return max(0, mean(second, in: rect) - average * average).squareRoot()
     }
 
+    /// A little photographic detail can be missed by whole-frame averages. Look
+    /// for coherent regions at several scales before declaring a flat-saliency
+    /// scene empty. A uniform wall and random texture still fail these checks.
+    func hasOpportunity() -> Bool {
+        guard visualInterest.maximum > 0.02 else { return false }
+        for side in [1.0, 0.5, 0.25] {
+            let steps = side == 1 ? 1 : 7
+            for row in 0..<steps {
+                for column in 0..<steps {
+                    let denominator = Double(max(1, steps - 1))
+                    let rect = NormRect(x: (1 - side) * Double(column) / denominator,
+                                        y: (1 - side) * Double(row) / denominator,
+                                        width: side, height: side)
+                    if score(rect) > 0.25 && mean(edges, in: rect) > 0.01 { return true }
+                }
+            }
+        }
+        return false
+    }
+
     /// Light separation (silhouettes), color separation (sky/water, warm/cool),
     /// coherent detail and uncluttered edges. All terms are bounded and calibrated
     /// against synthetic scenes; this is a heuristic, not a learned taste model.

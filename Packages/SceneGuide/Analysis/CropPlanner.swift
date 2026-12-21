@@ -61,8 +61,7 @@ public struct CropPlanner: Sendable {
         if peakRatio < configuration.minimumPeakRatio {
             if !regions.isEmpty {
                 map = SaliencyMap.fromRegions(regions)
-            } else if let aesthetics, aesthetics.score(.unit) > 0.20,
-                      aesthetics.visualInterest.mean > 0.005 {
+            } else if let aesthetics, aesthetics.hasOpportunity() {
                 map = aesthetics.visualInterest
             } else { return nil }
         }

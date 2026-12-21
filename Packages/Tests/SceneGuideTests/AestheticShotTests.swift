@@ -26,6 +26,28 @@ final class AestheticShotTests: XCTestCase {
         XCTAssertNil(CropPlanner().plan(features(wall, subject: nil), photoAspect: 0.75, maximumMagnification: 4))
     }
 
+    func testSmallPhotoOpportunityDespiteFlatGlobalSaliency() throws {
+        let scene = try grid { x, y in
+            guard (0.65...0.90).contains(x), (0.30...0.55).contains(y) else {
+                return Color(repeating: 0.5)
+            }
+            if y > 0.44 { return Color(0.08, 0.16, 0.24) }
+            if (0.74...0.78).contains(x), y > 0.37 { return Color(repeating: 0.05) }
+            return Color(0.90, 0.43, 0.22)
+        }
+        let plan = try XCTUnwrap(CropPlanner().plan(features(scene, subject: nil), photoAspect: 0.75, maximumMagnification: 4))
+        XCTAssertGreaterThan(plan.rect.center.x, 0.6)
+        XCTAssertGreaterThan(plan.magnification, 1.5)
+    }
+
+    func testRandomHighFrequencyTextureDoesNotInventShot() throws {
+        let texture = try grid { x, y in
+            let parity = (Int(x * 32) + Int(y * 48)) % 2
+            return parity == 0 ? Color(repeating: 0.1) : Color(repeating: 0.9)
+        }
+        XCTAssertNil(CropPlanner().plan(features(texture, subject: nil), photoAspect: 0.75, maximumMagnification: 4))
+    }
+
     func testSilhouetteAgainstWarmSkyBeatsBlankWall() throws {
         let frame = try grid { x, y in
             if x < 0.45 { return Color(repeating: 0.45) }
