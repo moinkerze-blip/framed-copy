@@ -275,13 +275,33 @@ final class CameraUITests: XCTestCase {
         let save = app.buttons["photo.save"]
         let preview = app.descendants(matching: .any)["photo.preview"]
         XCTAssertTrue(preview.waitForExistence(timeout: 15))
-        save.tap()
+        let summer = app.buttons["look.sommer"]
+        summer.tap()
+        app.buttons["editor.frames"].tap()
+        let white = app.buttons["frame.white"]
+        white.tap()
         let message = app.staticTexts["photo.saveError"]
-        XCTAssertTrue(message.waitForExistence(timeout: 30))
-        XCTAssertTrue(message.label.contains("Einstellungen"))
-        XCTAssertEqual(save.label, "Erneut versuchen")
-        XCTAssertTrue(preview.exists)
-        XCTAssertTrue(save.isEnabled)
+        for attempt in 1...2 {
+            let enabled = XCTNSPredicateExpectation(predicate: NSPredicate(format: "enabled == true"), object: save)
+            guard XCTWaiter.wait(for: [enabled], timeout: 15) == .completed else {
+                return XCTFail("Speichern vor Versuch \(attempt) nicht verfügbar")
+            }
+            save.tap()
+            XCTAssertTrue(message.waitForExistence(timeout: 30))
+            XCTAssertTrue(message.label.contains("Einstellungen"))
+            XCTAssertEqual(save.label, "Erneut versuchen")
+            XCTAssertTrue(preview.exists)
+            XCTAssertTrue(save.isEnabled)
+            XCTAssertTrue(white.isSelected)
+        }
+
+        // A failed save must not append a history entry or reset the edit.
+        app.buttons["editor.undo"].tap()
+        XCTAssertTrue(app.buttons["frame.original"].isSelected)
+        app.buttons["editor.redo"].tap()
+        XCTAssertTrue(white.isSelected)
+        app.buttons["editor.looks"].tap()
+        XCTAssertTrue(summer.isSelected)
         app.buttons["photo.discard"].tap()
         XCTAssertTrue(shutter.waitForExistence(timeout: 10))
     }
