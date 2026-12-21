@@ -16,6 +16,10 @@ public struct SubjectNamer: Sendable {
         "flower": "blüte", "plant": "pflanze", "grass": "wiese", "field": "feld",
         "snow": "schnee", "desert": "wüste", "rocks": "felsen", "moon": "mond",
         "night_sky": "nachthimmel", "rainbow": "regenbogen",
+        // Winter (Gerätetest 2026-12-21: Weihnachtsbaum hieß „pflanze“)
+        "christmas_tree": "weihnachtsbaum", "conifer": "tanne", "snowman": "schneemann",
+        "ski": "ski", "skiing": "ski", "snowboard": "snowboard", "snowboarding": "snowboard",
+        "sled": "schlitten",
         // Stadt und Bauwerke
         "cityscape": "stadtbild", "skyscraper": "hochhaus", "building": "gebäude",
         "bridge": "brücke", "street": "straße", "road": "straße", "house": "haus",
@@ -39,6 +43,14 @@ public struct SubjectNamer: Sendable {
     public static let genericIdentifiers: Set<String> = [
         "sky", "cloudy", "water_body", "plant", "building", "people", "adult", "animal",
         "food", "tree", "grass", "street", "road",
+    ]
+
+    /// Etiketten für Landschaften und weite Szenen. Ist eines davon das stärkste Etikett,
+    /// bleibt der Ausschnitt weit, damit der Kontext erhalten bleibt (F7–F11).
+    public static let landscapeIdentifiers: Set<String> = [
+        "sunset_sunrise", "sky", "cloudy", "beach", "ocean", "sea", "lake", "river",
+        "waterfall", "water_body", "mountain", "hill", "forest", "field", "grass", "snow",
+        "desert", "night_sky", "rainbow", "cityscape",
     ]
 
     /// Lichtzusatz je Lichtart (2–3 Wörter).
@@ -70,17 +82,27 @@ public struct SubjectNamer: Sendable {
     }
 
     public func noun(for labels: [ClassificationLabel]) -> String {
-        var best: (noun: String, weight: Double)?
+        bestIdentifier(in: labels).flatMap { Self.nouns[$0] } ?? Self.fallbackNoun
+    }
+
+    /// Das Etikett, aus dem der Name gebildet wird (klein geschrieben), oder `nil`.
+    public func bestIdentifier(in labels: [ClassificationLabel]) -> String? {
+        var best: (key: String, weight: Double)?
         for label in labels where label.confidence >= minimumConfidence {
             let key = label.identifier.lowercased()
-            guard let noun = Self.nouns[key] else { continue }
+            guard Self.nouns[key] != nil else { continue }
             let weight =
                 label.confidence * (Self.genericIdentifiers.contains(key) ? genericWeight : 1)
             if weight > (best?.weight ?? -1) {
-                best = (noun, weight)
+                best = (key, weight)
             }
         }
-        return best?.noun ?? Self.fallbackNoun
+        return best?.key
+    }
+
+    /// `true`, wenn das stärkste bekannte Etikett eine Landschaft beschreibt.
+    public func isLandscape(_ labels: [ClassificationLabel]) -> Bool {
+        bestIdentifier(in: labels).map { Self.landscapeIdentifiers.contains($0) } ?? false
     }
 
     public func name(labels: [ClassificationLabel], light: LightKind) -> String {

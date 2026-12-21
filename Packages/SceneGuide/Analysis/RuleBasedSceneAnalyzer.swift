@@ -12,6 +12,11 @@ public struct RuleBasedSceneAnalyzer: SceneAnalyzing {
     public var namer: SubjectNamer
     /// Empfohlener Look je Lichtart. Die Look-IDs legt D2 fest; bis dahin leer (kein Vorschlag).
     public var recommendedLooks: [LightKind: String]
+    /// Höchste Vergrößerung bei Landschaften ohne Gesichter, damit der Kontext bleibt (F7–F11).
+    public var landscapeMaximumMagnification: Double = 1.5
+    /// Bis zu dieser Fläche (Anteil am Sucher) wird der Name aus dem Ausschnitt gebildet.
+    /// Größere Ausschnitte zeigen fast das ganze Bild, dort reicht die Gesamtklassifikation.
+    public var regionLabelMaximumArea: Double = 0.6
 
     public init(
         extractor: any SceneFeatureExtracting,
@@ -31,8 +36,26 @@ public struct RuleBasedSceneAnalyzer: SceneAnalyzing {
         -> SceneSuggestion
     {
         let features = try await extractor.features(of: frame)
-        return try suggestion(
+        var result = try suggestion(
             for: features, analysisZoom: frame.zoomFactor, context: context)
+        // Der Name soll beschreiben, was im vorgeschlagenen Rahmen liegt, nicht das ganze Bild.
+        if result.rect.area <= regionLabelMaximumArea,
+            let region = await extractor.labels(of: frame, in: result.rect)
+        {
+            result.subject = subject(
+                labels: features.labels, regionLabels: region,
+                light: lightClassifier.classify(features.light))
+        }
+        return result
+    }
+
+    /// Motivname aus den Etiketten des Ausschnitts; ohne bekanntes Etikett dort aus dem ganzen Bild.
+    public func subject(
+        labels: [ClassificationLabel], regionLabels: [ClassificationLabel], light: LightKind
+    ) -> String {
+        namer.bestIdentifier(in: regionLabels) != nil
+            ? namer.name(labels: regionLabels, light: light)
+            : namer.name(labels: labels, light: light)
     }
 
     /// Der rechnende Teil, getrennt testbar.
@@ -40,7 +63,10 @@ public struct RuleBasedSceneAnalyzer: SceneAnalyzing {
         for features: SceneFeatures, analysisZoom: Double, context: AnalysisContext
     ) throws -> SceneSuggestion {
         guard analysisZoom > 0 else { throw SceneAnalysisError.failed("Zoomfaktor ≤ 0") }
-        let maximumMagnification = context.zoomRange.upperBound / analysisZoom
+        var maximumMagnification = context.zoomRange.upperBound / analysisZoom
+        if features.faces.isEmpty, namer.isLandscape(features.labels) {
+            maximumMagnification = min(maximumMagnification, landscapeMaximumMagnification)
+        }
         guard
             let plan = planner.plan(
                 features, photoAspect: context.aspectRatio,

@@ -219,6 +219,22 @@
             XCTAssertLessThan(median, 300, "Median über alle Szenen")
         }
 
+        /// F7–F11: Ausschnitt-Klassifikation läuft auf dem Sucherbild und lehnt leere Rahmen ab.
+        func testRegionLabels() async throws {
+            let scene = try XCTUnwrap(Self.scenes.first { $0.name == "Motiv 0.5/0.5" })
+            let extractor = VisionFeatureExtractor()
+            for orientation in [ImageOrientation.up, .right] {
+                let frame = Self.frame(try Self.render(scene, orientation: orientation), orientation: orientation)
+                let labels = await extractor.labels(
+                    of: frame, in: NormRect(x: 0.3, y: 0.3, width: 0.4, height: 0.4))
+                XCTAssertNotNil(labels, "\(orientation)")
+                XCTAssertTrue((labels ?? []).allSatisfy { (0...1).contains($0.confidence) })
+                let empty = await extractor.labels(
+                    of: frame, in: NormRect(x: 0.3, y: 0.3, width: 0, height: 0.4))
+                XCTAssertNil(empty)
+            }
+        }
+
         /// Vorwärmen (E4) ist wiederholbar und lässt die Analyse unverändert.
         func testPrewarmKeepsAnalysisUnchanged() async throws {
             let scene = try XCTUnwrap(Self.scenes.first { $0.name == "Motiv 0.5/0.5" })
