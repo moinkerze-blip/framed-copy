@@ -85,6 +85,7 @@ Den Schlüssel liefert `GuideViewState.textKey`. Die Richtung zeigt vom Sucher z
 | `camera.settings.done` | „Fertig“ | schließt S4 |
 | `camera.settings.cameraAccess` | „Kamera“ | S4 · Zugriffsstatus |
 | `camera.settings.photoAddAccess` | „Fotos hinzufügen“ | S4 · Zugriffsstatus |
+| `camera.settings.simulatedAccess` | „Simuliert“ | S4 · Nur für die Demo-Kamera bzw. eine simulierte Fotomediathek, jeweils unabhängig |
 | `camera.settings.accessPending` | „Noch nicht angefragt“ | S4 · Zugriffsstatus |
 | `camera.settings.accessAllowed` | „Erlaubt“ | S4 · Zugriffsstatus |
 | `camera.settings.accessDenied` | „Nicht erlaubt“ | S4 · Zugriffsstatus |

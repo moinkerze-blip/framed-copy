@@ -11,8 +11,17 @@
 
     private struct PermissionRows: View {
         @Environment(\.scenePhase) private var phase
-        @State private var camera = AVCaptureDevice.authorizationStatus(for: .video)
-        @State private var photos = PHPhotoLibrary.authorizationStatus(for: .addOnly)
+        let isDemo: Bool
+        @State private var camera: AVAuthorizationStatus = .notDetermined
+        @State private var photos: PHAuthorizationStatus = .notDetermined
+
+        private var simulatedPhotos: Bool {
+            #if targetEnvironment(simulator)
+            SimulatorPhotoLibrary.current != nil
+            #else
+            false
+            #endif
+        }
 
         private var cameraKey: CameraTextKey {
             switch camera {
@@ -36,15 +45,17 @@
 
         var body: some View {
             Group {
-                LabeledContent(GuideTexts.text(for: .cameraAccess), value: GuideTexts.text(for: cameraKey))
+                LabeledContent(GuideTexts.text(for: .cameraAccess), value: GuideTexts.text(for: isDemo ? .simulatedAccess : cameraKey))
+                    .accessibilityValue(GuideTexts.text(for: isDemo ? .simulatedAccess : cameraKey))
                     .accessibilityIdentifier("settings.cameraAccess")
-                LabeledContent(GuideTexts.text(for: .photoAddAccess), value: GuideTexts.text(for: photosKey))
+                LabeledContent(GuideTexts.text(for: .photoAddAccess), value: GuideTexts.text(for: simulatedPhotos ? .simulatedAccess : photosKey))
+                    .accessibilityValue(GuideTexts.text(for: simulatedPhotos ? .simulatedAccess : photosKey))
                     .accessibilityIdentifier("settings.photoAddAccess")
             }
-            .onChange(of: phase) { _, newPhase in
+            .onChange(of: phase, initial: true) { _, newPhase in
                 guard newPhase == .active else { return }
-                camera = AVCaptureDevice.authorizationStatus(for: .video)
-                photos = PHPhotoLibrary.authorizationStatus(for: .addOnly)
+                if !isDemo { camera = AVCaptureDevice.authorizationStatus(for: .video) }
+                if !simulatedPhotos { photos = PHPhotoLibrary.authorizationStatus(for: .addOnly) }
             }
         }
     }
@@ -235,7 +246,7 @@
         private var settingsSheet: some View {
             NavigationStack {
                 List {
-                    PermissionRows()
+                    PermissionRows(isDemo: model.isDemo)
                     if let url = URL(string: UIApplication.openSettingsURLString) {
                         Link(GuideTexts.text(for: .openSettings), destination: url)
                             .accessibilityIdentifier("settings.permissions")

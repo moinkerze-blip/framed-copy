@@ -35,6 +35,7 @@ public enum GuideTexts {
     public static let camera: [CameraTextKey: String] = [
         .cameraAccess: "Kamera",
         .photoAddAccess: "Fotos hinzufügen",
+        .simulatedAccess: "Simuliert",
         .accessPending: "Noch nicht angefragt",
         .accessAllowed: "Erlaubt",
         .accessDenied: "Nicht erlaubt",
@@ -106,6 +107,7 @@ public enum GuideTexts {
 public enum CameraTextKey: String, CaseIterable, Sendable {
     case cameraAccess = "camera.settings.cameraAccess"
     case photoAddAccess = "camera.settings.photoAddAccess"
+    case simulatedAccess = "camera.settings.simulatedAccess"
     case accessPending = "camera.settings.accessPending"
     case accessAllowed = "camera.settings.accessAllowed"
     case accessDenied = "camera.settings.accessDenied"
