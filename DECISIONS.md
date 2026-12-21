@@ -80,3 +80,6 @@ Für jede Entscheidung Datum, Begründung und Folgen festhalten.
 
 ## 2026-12-21 · Ästhetische Bildidee als Kern des KI-Scans (F7–F10)
 - Der Projektinhaber priorisiert die automatische Entdeckung fotografisch interessanter Ausschnitte. Der Scan bewertet zusätzlich Lichttrennung, Farben, Kontrast, Bildordnung und Kontext. Gegenstandsname ist eine unterstützende Information. Der Vorschlag bleibt vor Auto-Zoom und Führung bestätigungspflichtig. Zunächst auf dem Gerät mit vorhandenen Frameworks, ohne neue Abhängigkeiten oder kostenpflichtige Dienste.
+
+## 2026-12-21 · Lokale ästhetische Zweitbewertung auf dem iPhone
+- Der Projektinhaber bestätigt allgemeine Erkennung attraktiver Bildausschnitte, unabhängig von den Beispielmotiven. Das Apple-Vision-Framework ist bereits Bestandteil der iPhone-App. Auf iOS 18+ kann dessen lokale Ästhetikbewertung zwei geometrisch zulässige Kandidaten vergleichen; iOS 17 behält die lokale regelbasierte Auswahl. Keine neue Abhängigkeit, kein Server und keine Vision-Pro-App.

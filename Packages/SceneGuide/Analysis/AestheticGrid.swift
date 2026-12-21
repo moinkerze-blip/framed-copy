@@ -33,6 +33,8 @@ struct AestheticScoring: Sendable {
     private let edges: SummedSaliency
     private let clipped: SummedSaliency
     private let saturation: SummedSaliency
+    private let leftDiagonals: SummedSaliency
+    private let rightDiagonals: SummedSaliency
     let visualInterest: SaliencyMap
 
     init(_ grid: AestheticGrid) {
@@ -43,6 +45,8 @@ struct AestheticScoring: Sendable {
         let light = colors.map { 0.2126 * $0.x + 0.7152 * $0.y + 0.0722 * $0.z }
         let chroma = colors.map { max($0.x, $0.y, $0.z) - min($0.x, $0.y, $0.z) }
         var gradients = [Double](repeating: 0, count: colors.count)
+        var left = gradients
+        var right = gradients
         for row in 0..<grid.rows {
             for column in 0..<grid.columns {
                 let i = row * grid.columns + column
@@ -50,6 +54,12 @@ struct AestheticScoring: Sendable {
                                  row + 1 < grid.rows ? i + grid.columns : i,
                                  column > 0 ? i - 1 : i,
                                  column + 1 < grid.columns ? i + 1 : i]
+                let gx = light[neighbors[3]] - light[neighbors[2]]
+                let gy = light[neighbors[1]] - light[neighbors[0]]
+                let strength = min(1, hypot(gx, gy))
+                let diagonal = strength * 2 * abs(gx * gy) / max(gx * gx + gy * gy, 1e-9)
+                if gx * gy > 0 { left[i] = diagonal }
+                else { right[i] = diagonal }
                 gradients[i] = neighbors.map { j in
                     let delta = colors[i] - colors[j]
                     return ((delta * delta).sum() / 3).squareRoot()
@@ -63,6 +73,8 @@ struct AestheticScoring: Sendable {
         redSquared = SummedSaliency(map(colors.map { $0.x * $0.x }))
         blueSquared = SummedSaliency(map(colors.map { $0.z * $0.z }))
         edges = SummedSaliency(map(gradients))
+        leftDiagonals = SummedSaliency(map(left))
+        rightDiagonals = SummedSaliency(map(right))
         clipped = SummedSaliency(map(light.map { $0 > 0.97 ? 1 : 0 }))
         saturation = SummedSaliency(map(chroma))
         visualInterest = map(zip(gradients, chroma).map { edge, color in
@@ -101,6 +113,17 @@ struct AestheticScoring: Sendable {
         return false
     }
 
+    /// Paired diagonal structure in the lower half can lead the eye into a scene.
+    /// Both sides must support the composition, so a single slanted edge is not enough.
+    func leadingLineScore(_ rect: NormRect) -> Double {
+        let left = NormRect(x: rect.x, y: rect.y + rect.height * 0.35,
+                            width: rect.width * 0.5, height: rect.height * 0.65)
+        let right = NormRect(x: rect.center.x, y: left.y, width: left.width, height: left.height)
+        let a = max(0, mean(leftDiagonals, in: left) - mean(rightDiagonals, in: left))
+        let b = max(0, mean(rightDiagonals, in: right) - mean(leftDiagonals, in: right))
+        return min(1, min(a, b) / 0.035)
+    }
+
     /// Light separation (silhouettes), color separation (sky/water, warm/cool),
     /// coherent detail and uncluttered edges. All terms are bounded and calibrated
     /// against synthetic scenes; this is a heuristic, not a learned taste model.
@@ -114,6 +137,7 @@ struct AestheticScoring: Sendable {
                              width: rect.width * 0.8, height: rect.height * 0.8)
         let border = max(0, (edges.sum(rect) - edges.sum(inner)) / max(edges.sum(rect), 1e-9) - 0.36)
         return (0.45 * contrast + 0.35 * colorRange + 0.20 * color) * coherence
+            + 0.15 * leadingLineScore(rect) * coherence
             - 0.30 * border - 0.35 * mean(clipped, in: rect)
     }
 }

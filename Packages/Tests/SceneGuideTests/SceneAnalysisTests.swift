@@ -357,11 +357,16 @@ final class SubjectNamerTests: XCTestCase {
 private struct FakeExtractor: SceneFeatureExtracting {
     var result: SceneFeatures
     var regionLabels: [ClassificationLabel]?
+    var ratings: [ShotRating]?
+    var supportsAestheticRanking: Bool { ratings != nil }
 
-    init(result: SceneFeatures, regionLabels: [ClassificationLabel]? = nil) {
+    init(result: SceneFeatures, regionLabels: [ClassificationLabel]? = nil, ratings: [ShotRating]? = nil) {
         self.result = result
         self.regionLabels = regionLabels
+        self.ratings = ratings
     }
+
+    func aestheticRatings(of frame: CameraFrame, in rects: [NormRect]) async -> [ShotRating]? { ratings }
 
     func features(of frame: CameraFrame) async throws -> SceneFeatures { result }
     func labels(of frame: CameraFrame, in rect: NormRect) async -> [ClassificationLabel]? {
@@ -385,6 +390,22 @@ final class RuleBasedSceneAnalyzerTests: XCTestCase {
         map([(0.6, 0.4, 0.04, 1)]),
         labels: [ClassificationLabel("palm_tree", 0.8)],
         light: LightMeasurement(meanLuminance: 0.45, centerLuminance: 0.45, warmth: 0.3))
+
+    func testModelChoosesDifferentCandidateOnlyForClearGain() async throws {
+        var input = features(map([(0.25, 0.5, 0.05, 1), (0.75, 0.5, 0.05, 1)]))
+        input.aestheticGrid = AestheticGrid(grid: Array(repeating: Array(repeating: SIMD3<Double>(0.4, 0.5, 0.6), count: 8), count: 8))
+        let context = AnalysisContext(zoomRange: 1...4)
+        let baseline = try await RuleBasedSceneAnalyzer(extractor: FakeExtractor(result: input)).analyze(frame(zoom: 1), context: context)
+        let alternate = try XCTUnwrap(CropPlanner().alternative(to: baseline.rect, features: input, photoAspect: 0.75, maximumMagnification: 4))
+        let analyzer = RuleBasedSceneAnalyzer(extractor: FakeExtractor(result: input, ratings: [.init(score: 0, isUtility: false), .init(score: 0.5, isUtility: false)]))
+        let selected = try await analyzer.analyze(frame(zoom: 1), context: context)
+        XCTAssertEqual(selected.rect, alternate.rect)
+        XCTAssertNotEqual(selected.rect, baseline.rect)
+        XCTAssertEqual(selected.desiredZoom, alternate.magnification)
+        let weak = RuleBasedSceneAnalyzer(extractor: FakeExtractor(result: input, ratings: [.init(score: 0, isUtility: false), .init(score: 0.05, isUtility: false)]))
+        let unchanged = try await weak.analyze(frame(zoom: 1), context: context)
+        XCTAssertEqual(unchanged, baseline)
+    }
 
     func testSuggestionFromFeatures() async throws {
         let analyzer = RuleBasedSceneAnalyzer(extractor: FakeExtractor(result: scene))

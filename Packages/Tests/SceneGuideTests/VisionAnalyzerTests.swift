@@ -219,6 +219,21 @@
             XCTAssertLessThan(median, 300, "Median über alle Szenen")
         }
 
+        func testLocalAestheticRatingsUseTwoActualCrops() async throws {
+            let extractor = VisionFeatureExtractor()
+            guard extractor.supportsAestheticRanking else { throw XCTSkip("Image aesthetics requires iOS 18/macOS 15") }
+            let scene = try XCTUnwrap(Self.scenes.first)
+            let frame = Self.frame(try Self.render(scene, orientation: .up), orientation: .up)
+            let crops = [NormRect(x: 0.1, y: 0.1, width: 0.7, height: 0.7),
+                         NormRect(x: 0.3, y: 0.3, width: 0.5, height: 0.5)]
+            // Warm model once; a timing budget intentionally falls back on a cold model.
+            _ = await extractor.aestheticRatings(of: frame, in: crops)
+            let ratings = await extractor.aestheticRatings(of: frame, in: crops)
+            let measured = try XCTUnwrap(ratings)
+            XCTAssertEqual(measured.count, 2)
+            XCTAssertTrue(measured.allSatisfy { (-1...1).contains($0.score) })
+        }
+
         /// F7–F11: Ausschnitt-Klassifikation läuft auf dem Sucherbild und lehnt leere Rahmen ab.
         func testRegionLabels() async throws {
             let scene = try XCTUnwrap(Self.scenes.first { $0.name == "Motiv 0.5/0.5" })

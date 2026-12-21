@@ -96,6 +96,45 @@ public struct CropPlanner: Sendable {
         return best
     }
 
+    /// One different but geometrically plausible candidate for the second-stage
+    /// model. The same scoring and zoom constraints apply to every candidate.
+    func alternative(to primary: NormRect, features: SceneFeatures, photoAspect: Double,
+                     maximumMagnification: Double) -> CropPlan? {
+        let aesthetics = features.aestheticGrid.map(AestheticScoring.init)
+        var map = features.saliency
+        if map.mean == 0 || map.maximum / map.mean < configuration.minimumPeakRatio {
+            let regions = features.objects + features.faces
+            if !regions.isEmpty { map = SaliencyMap.fromRegions(regions) }
+            else if let aesthetics, aesthetics.hasOpportunity() { map = aesthetics.visualInterest }
+            else { return nil }
+        }
+        let table = SummedSaliency(map)
+        guard table.total > 0 else { return nil }
+        let primaryScore = score(primary, features: features, table: table, aesthetics: aesthetics)
+        let base = baseSize(imageAspect: features.imageAspect, photoAspect: photoAspect)
+        var best: CropPlan?
+        // Unlike the first search, retain a spatially different crop even at the same zoom.
+        for magnification in configuration.zoomSteps where magnification <= maximumMagnification + 1e-9 {
+            let width = base.width / magnification
+            let height = base.height / magnification
+            for row in 0..<9 {
+                for column in 0..<9 {
+                    let rect = NormRect(x: (1 - width) * Double(column) / 8,
+                                        y: (1 - height) * Double(row) / 8, width: width, height: height)
+                    let overlap = rect.intersection(primary).area
+                    let union = rect.area + primary.area - overlap
+                    guard union > 0, overlap / union < 0.70 else { continue }
+                    guard features.faces.allSatisfy({ cutAmount($0.rect, by: rect) == 0 }),
+                          features.objects.allSatisfy({ $0.confidence < 0.5 || cutAmount($0.rect, by: rect) == 0 }) else { continue }
+                    let value = score(rect, features: features, table: table, aesthetics: aesthetics)
+                    guard value >= primaryScore - 0.12, value > (best?.score ?? -.infinity) else { continue }
+                    best = CropPlan(rect: rect, magnification: magnification, score: value)
+                }
+            }
+        }
+        return best
+    }
+
     // MARK: - Suche
 
     /// Größter Ausschnitt mit Seitenverhältnis `photoAspect` im Bild, in normierten Maßen.

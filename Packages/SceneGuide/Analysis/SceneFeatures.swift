@@ -154,9 +154,13 @@ public protocol SceneFeatureExtracting: Sendable {
     /// Klassifikations-Etiketten nur für `rect` (Sucherraum, Ursprung oben links), damit der
     /// Motivname zum vorgeschlagenen Rahmen passt (F7–F11). `nil`: nicht verfügbar.
     func labels(of frame: CameraFrame, in rect: NormRect) async -> [ClassificationLabel]?
+    var supportsAestheticRanking: Bool { get }
+    func aestheticRatings(of frame: CameraFrame, in rects: [NormRect]) async -> [ShotRating]?
 }
 
 extension SceneFeatureExtracting {
+    public var supportsAestheticRanking: Bool { false }
+    public func aestheticRatings(of frame: CameraFrame, in rects: [NormRect]) async -> [ShotRating]? { nil }
     public func labels(of frame: CameraFrame, in rect: NormRect) async -> [ClassificationLabel]? {
         nil
     }

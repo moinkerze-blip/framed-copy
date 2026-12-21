@@ -26,6 +26,19 @@ final class AestheticShotTests: XCTestCase {
                              labels: labels, light: neutral, aestheticGrid: grid)
     }
 
+    func testPairedLeadingLinesRatherThanSingleSlantedEdge() throws {
+        let path = try grid { x, y in
+            let halfWidth = max(0.03, (y - 0.25) * 0.45)
+            if y < 0.25 { return Color(0.25, 0.5, 0.8) }
+            return abs(x - 0.5) < halfWidth ? Color(0.75, 0.65, 0.45) : Color(0.15, 0.25, 0.15)
+        }
+        let oneEdge = try grid { x, y in
+            x < 0.5 + (y - 0.25) * 0.45 ? Color(0.75, 0.65, 0.45) : Color(0.15, 0.25, 0.15)
+        }
+        XCTAssertGreaterThan(AestheticScoring(path).leadingLineScore(.unit),
+                             AestheticScoring(oneEdge).leadingLineScore(.unit) + 0.2)
+    }
+
     func testBlankWallDoesNotInventPhotoOpportunity() throws {
         let wall = try grid { _, _ in Color(repeating: 0.5) }
         XCTAssertNil(CropPlanner().plan(features(wall, subject: nil), photoAspect: 0.75, maximumMagnification: 4))

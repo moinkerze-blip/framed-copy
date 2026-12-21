@@ -75,6 +75,36 @@
             classify(frame, in: rect.clampedToUnit())
         }
 
+        public var supportsAestheticRanking: Bool {
+            if #available(iOS 18, macOS 15, *) { return true }
+            return false
+        }
+
+        public func aestheticRatings(of frame: CameraFrame, in rects: [NormRect]) async -> [ShotRating]? {
+            guard #available(iOS 18, macOS 15, *), rects.count == 2,
+                  let orientation = CGImagePropertyOrientation(rawValue: frame.orientation.rawValue) else { return nil }
+            let full = CIImage(cvPixelBuffer: frame.pixelBuffer.buffer).oriented(orientation)
+            let upright = Self.viewfinderImage(full, viewfinderAspect: viewfinderAspect)
+            let started = ContinuousClock.now
+            var ratings: [ShotRating] = []
+            for rect in rects {
+                guard !Task.isCancelled, started.duration(to: .now) < .milliseconds(500) else { return nil }
+                let crop = rect.clampedToUnit().bottomLeftPixelRect(in: upright.extent)
+                guard !crop.isEmpty else { return nil }
+                let part = upright.cropped(to: crop).transformed(by: CGAffineTransform(translationX: -crop.minX, y: -crop.minY))
+                let scale = min(1, 512 / max(part.extent.width, part.extent.height, 1))
+                let scaled = part.transformed(by: CGAffineTransform(scaleX: scale, y: scale))
+                guard let small = context.createCGImage(scaled, from: scaled.extent.integral, format: .RGBA8,
+                                                       colorSpace: CGColorSpace(name: CGColorSpace.sRGB)) else { return nil }
+                let request = VNCalculateImageAestheticsScoresRequest()
+                do { try VNImageRequestHandler(cgImage: small, orientation: .up, options: [:]).perform([request]) }
+                catch { return nil }
+                guard let observation = request.results?.first else { return nil }
+                ratings.append(ShotRating(score: Double(observation.overallScore), isUtility: observation.isUtility))
+            }
+            return ratings
+        }
+
         /// Klassifiziert nur den Ausschnitt `rect` des Sucherbilds (F7–F11).
         func classify(_ frame: CameraFrame, in rect: NormRect) -> [ClassificationLabel]? {
             guard rect.width > 0, rect.height > 0,
