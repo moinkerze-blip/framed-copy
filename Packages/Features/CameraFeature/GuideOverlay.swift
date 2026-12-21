@@ -26,13 +26,19 @@ struct GuideOverlay: View {
                         .accessibilityIdentifier("guide.target")
                     let trailing = GuideLabelLayout.trailingEdge(
                         target: rect.maxX * size.width, width: size.width)
+                    let captionHeight = min(CGFloat(labelSize) * 1.4 + 8, 48)
                     Text([state.direction?.arrow, state.subject].compactMap { $0 }.joined(separator: " "))
                         .font(.system(size: labelSize, weight: .medium)).foregroundStyle(CameraTokens.accent)
                         .lineLimit(1)
+                        .minimumScaleFactor(0.7)
+                        .frame(maxHeight: captionHeight - 8)
+                        .fixedSize(horizontal: false, vertical: true)
                         .padding(4).background(.black.opacity(0.7))
                         .frame(width: trailing, alignment: .trailing)
                         .position(x: trailing / 2,
-                                  y: min(max(rect.maxY * size.height + 16, 24), size.height-24))
+                                  y: GuideLabelLayout.centerY(
+                                    top: rect.minY * size.height, bottom: rect.maxY * size.height,
+                                    height: size.height, labelHeight: captionHeight, ready: state.showsReadyPill))
                 }
                 if state.showsReadyPill {
                     Text(GuideTexts.readyPill(subject: state.subject))
