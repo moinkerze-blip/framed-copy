@@ -303,6 +303,14 @@ final class SubjectNamerTests: XCTestCase {
         }
     }
 
+    /// Gerätetest 2026-12-21: Ein Weihnachtsbaum mit „plant“ daneben heißt nicht „pflanze“.
+    func testWinterSubjects() {
+        let tree = [ClassificationLabel("plant", 0.6), ClassificationLabel("christmas_tree", 0.5)]
+        XCTAssertEqual(namer.noun(for: tree), "weihnachtsbaum")
+        XCTAssertEqual(namer.noun(for: [ClassificationLabel("skiing", 0.7)]), "ski")
+        XCTAssertEqual(namer.noun(for: [ClassificationLabel("snowman", 0.7)]), "schneemann")
+    }
+
     func testWeakFurnitureLabelDoesNotReplaceKnownSubject() {
         let labels = [ClassificationLabel("chair", 0.1), ClassificationLabel("door", 0.7)]
         XCTAssertEqual(namer.noun(for: labels), "tür")

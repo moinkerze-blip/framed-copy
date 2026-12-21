@@ -16,6 +16,10 @@ public struct SubjectNamer: Sendable {
         "flower": "blüte", "plant": "pflanze", "grass": "wiese", "field": "feld",
         "snow": "schnee", "desert": "wüste", "rocks": "felsen", "moon": "mond",
         "night_sky": "nachthimmel", "rainbow": "regenbogen",
+        // Winter (Gerätetest 2026-12-21: Weihnachtsbaum hieß „pflanze“)
+        "christmas_tree": "weihnachtsbaum", "conifer": "tanne", "snowman": "schneemann",
+        "ski": "ski", "skiing": "ski", "snowboard": "snowboard", "snowboarding": "snowboard",
+        "sled": "schlitten",
         // Stadt und Bauwerke
         "cityscape": "stadtbild", "skyscraper": "hochhaus", "building": "gebäude",
         "bridge": "brücke", "street": "straße", "road": "straße", "house": "haus",
