@@ -25,6 +25,7 @@ public struct SubjectNamer: Sendable {
         "bridge": "brücke", "street": "straße", "road": "straße", "house": "haus",
         "roof": "dächer", "tower": "turm", "church": "kirche", "castle": "burg",
         "window": "fenster", "door": "tür", "stairs": "treppe",
+        "doorway": "türöffnung", "front_door": "haustür", "gate": "tor",
         // Menschen und Tiere
         "people": "menschen", "adult": "person", "child": "kind", "baby": "baby",
         "portrait": "porträt", "animal": "tier", "dog": "hund", "cat": "katze",
@@ -34,6 +35,8 @@ public struct SubjectNamer: Sendable {
         "dessert": "dessert", "car": "auto", "bicycle": "fahrrad", "boat": "boot",
         "book": "buch", "person": "person",
         "chair": "stuhl", "armchair": "sessel", "bench": "bank",
+        "rocking_chair": "schaukelstuhl", "office_chair": "bürostuhl",
+        "folding_chair": "klappstuhl", "stool": "hocker", "wheelchair": "rollstuhl",
         "sofa": "sofa", "couch": "sofa", "table": "tisch", "desk": "schreibtisch",
         "lamp": "lampe", "vase": "vase", "bottle": "flasche", "cup": "tasse",
         "backpack": "rucksack", "umbrella": "regenschirm", "guitar": "gitarre",
