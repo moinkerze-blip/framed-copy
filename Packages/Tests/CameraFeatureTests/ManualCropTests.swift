@@ -30,4 +30,19 @@ final class ManualCropTests: XCTestCase {
         XCTAssertNil(ManualCrop(from: .center, to: .init(x: .nan, y: 0), currentZoom: 1, maximumZoom: 2))
         XCTAssertNil(ManualCrop(from: .center, to: .init(x: 0, y: 0), currentZoom: 2, maximumZoom: 1))
     }
+    func testAdjustmentsPreserveAspectAndZoomLimits() throws {
+        let crop = try XCTUnwrap(ManualCrop(from: .init(x: 0.2, y: 0.2),
+                                            to: .init(x: 0.7, y: 0.7), currentZoom: 1, maximumZoom: 4))
+        let moved = crop.moved(dx: 2, dy: -2)
+        XCTAssertEqual(moved.rect.maxX, 1, accuracy: 0.0001)
+        XCTAssertEqual(moved.rect.minY, 0, accuracy: 0.0001)
+        XCTAssertEqual(moved.targetZoom, crop.targetZoom)
+        let smaller = crop.resized(dx: -1, dy: -1, maximumZoom: 4)
+        XCTAssertEqual(smaller.rect.width, 0.25, accuracy: 0.0001)
+        XCTAssertEqual(smaller.targetZoom, 4, accuracy: 0.0001)
+        let larger = smaller.resized(dx: 2, dy: 2, maximumZoom: 4)
+        XCTAssertEqual(larger.rect.width, 0.8, accuracy: 0.0001)
+        XCTAssertEqual(larger.rect.width, larger.rect.height)
+        XCTAssertEqual(larger.targetZoom, 1.25, accuracy: 0.0001)
+    }
 }

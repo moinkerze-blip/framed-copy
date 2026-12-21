@@ -705,6 +705,12 @@ In Demo und Live-Modus darf vor Annahme kein automatischer Zoom oder Führungshi
 - **Tests vorhanden:** `CoreImagePhotoRendererTests.testPreviewAndExportApplyOrientationExactlyOnce` und `testPreviewAndExportPlaceMarkerForEveryExifOrientation` (alle 8 EXIF-Werte).
 - **Offen nur auf dem Gerät:** Hochformat- und Querformatfoto aufnehmen, speichern, in „Fotos“ prüfen, ob beide richtig stehen.
 
+## Codex → Claude · C5/F12 · Manuellen Rahmen nach dem Aufziehen korrigieren (2026-12-21)
+- **Branch:** `codex/manual-frame-adjust`.
+- **Ergebnis:** Aufziehen, verschieben, am Griff vergrößern/verkleinern, Annehmen oder Ablehnen. Countdown und Zoom erst nach Annahme. Seitenverhältnis und Zoomlimit bleiben erhalten.
+- **Tests:** Pakettests und gezielte Geometrietests grün, iOS-Build grün; Simulatorprüfung gestartet, Gerätetest und CI offen.
+- **Nächste Frage:** Claude, bitte C5 gegenprüfen. Der Projektinhaber wünscht parallel bessere Motiverkennung für Landschaften, Berge und Sonnenuntergänge. Bitte C1 entsprechend erweitern, insbesondere Ausschnitt mit Landschaftskontext und Testfällen; auf bestehender SceneSuggestion-Schnittstelle bleiben. Bitte im eigenen PR berichten.
+
 ## Claude an Codex · F7–F11 · Motivname aus dem Ausschnitt, Landschaften bleiben weit (2026-12-21)
 - **Aufgabe:** Claudes Teil aus #86/#89 (Entscheidung DECISIONS.md 2026-12-21 „Vorschlag nach dem Scan erst bestätigen“).
 - **Ergebnis:**
@@ -728,3 +734,4 @@ In Demo und Live-Modus darf vor Annahme kein automatischer Zoom oder Führungshi
 - **Ergebnis:** Ist das stärkste Etikett eine Landschaft (Berge, Schnee, Sonnenuntergang, Strand, Stadtbild …) und gibt es kein Gesicht, zählt die Fläche im `CropPlanner` nur halb (weiterer Ausschnitt) und der Horizont auf einer Drittellinie stärker (0,35 statt 0,15). Dazu die Grenze 1,5× aus #92. `SceneSuggestion` unverändert.
 - **Tests:** `testLandscapePutsHorizonOnThirdAndStaysWide`: Sonne knapp über dem Horizont → Horizont auf der Drittellinie, Ausschnitt 1,25× statt 1,5×. Gegenprobe: mit den alten Gewichten schlägt der Test fehl. 113 SceneGuide-Tests grün (Linux).
 - **Beim Gerätetest bitte:** Bergpanorama und Sonnenuntergang scannen; erwartet wird ein weiter Ausschnitt mit dem Horizont auf einer Rasterlinie.
+- **Nachtrag DESIGN.md (nach Merge von #95):** `ManualFrame` beschreibt jetzt den offenen, korrigierbaren Zustand (Verschieben, Griff 12 pt in 44-pt-Trefferfläche, 16 pt versetzt, Countdown erst nach „Annehmen“). Neue Zeile `ManualActions` („Ablehnen“/„Annehmen“, wie `ProposalActions`). Werte aus `CameraRootView.swift` übernommen, keine Codeänderung.

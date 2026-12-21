@@ -80,7 +80,8 @@ System-Schrift (SF Pro) [S]. Dynamic Type unterstützen, aber Layout bei „Gro�
 | `TimerButton` | aus (Symbol `textPrimary`), an (Symbol und „3 s“ 13 / Semibold in `accent`), gesperrt während Countdown und Aufnahme; Trefferfläche 44 × 44 pt, 8 pt unter dem Hinweistext |
 | `HintLabel` | neutral (grau/weiß), Führung (gelb), Erfolg (grün) – Text wechselt mit Überblendung |
 | `TargetFrame` | sichtbar, bewegt, Treffer (ausblenden) |
-| `ManualFrame` | beim Ziehen, eingerastet mit Countdown; Maße wie `TargetFrame` (Radius 8, Strich 3, `accent`), Griff unten rechts als Kreis 12 pt in `accent` |
+| `ManualFrame` | beim Ziehen; danach offen zur Korrektur (DECISIONS.md „Manueller Rahmen korrigierbar (F12)“): Rahmen verschieben, Griff unten rechts ändert die Größe; nach „Annehmen“ eingerastet mit Countdown. Maße wie `TargetFrame` (Radius 8, Strich 3, `accent`), Griff als Kreis 12 pt in `accent`, Trefferfläche 44 × 44 pt, 16 pt nach außen versetzt |
+| `ManualActions` | solange der gezogene Rahmen offen ist: „Ablehnen“ (`textPrimary`), „Annehmen“ (`accent`); Subheadline Bold, Abstand 12, Höhe ≥ 44 pt; ersetzt den `TimerButton` wie `ProposalActions` |
 | `ProposalFrame` | Vorschlag nach dem Scan (DECISIONS.md 2026-12-21): Rahmen des Ausschnitts, Radius 8, Strich 2, `accent`, steht still bis zur Entscheidung; keine Linie, kein Pfeil |
 | `ProposalActions` | „Ablehnen“, „Neu scannen“ (`textPrimary`), „Annehmen“ (`accent`); Subheadline Bold, Abstand 12, Höhe ≥ 44 pt; ersetzt den `TimerButton` unter dem Hinweistext, solange der Vorschlag offen ist |
 | `GuideLine` | gestrichelt, `accent`, 2 pt, Strichlänge 6/4 |

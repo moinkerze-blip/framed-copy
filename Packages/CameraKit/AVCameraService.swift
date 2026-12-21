@@ -45,6 +45,21 @@ public final class AVCameraService: NSObject, CameraServicing, AVCaptureVideoDat
     private let writer = CaptureWriter()
     private var pending = PendingPhoto<(delegate: PhotoRequest, reply: CheckedContinuation<Data, Error>)>()
     private var configured = false
+    private var needsInitialZoom = false
+
+    // Session configuration can change the active format and available zoom range.
+    // Apply once per input, preserving user zoom on a normal resume.
+    private func applyInitialZoom() throws {
+        guard needsInitialZoom, let device else { return }
+        try device.lockForConfiguration()
+        defer { device.unlockForConfiguration() }
+        let active = scale(for: device)
+        wideReference = active.wide
+        if let initial = active.target(1) {
+            device.videoZoomFactor = CGFloat(initial)
+        }
+        needsInitialZoom = false
+    }
     private var previewOutput: AVCaptureVideoDataOutput?
 
     public func authorization() async -> CameraAuthorization {
@@ -68,6 +83,7 @@ public final class AVCameraService: NSObject, CameraServicing, AVCaptureVideoDat
                     if !self.configured { try self.configure() }
                     if !self.session.isRunning { self.session.startRunning() }
                     guard self.session.isRunning else { throw CameraError.unavailable }
+                    try self.applyInitialZoom()
                     continuation.resume()
                 } catch { continuation.resume(throwing: error) }
             }
@@ -91,13 +107,6 @@ public final class AVCameraService: NSObject, CameraServicing, AVCaptureVideoDat
         output.alwaysDiscardsLateVideoFrames = true
         output.videoSettings = [kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_32BGRA]
         output.setSampleBufferDelegate(self, queue: queue)
-        // On a virtual device the native minimum can be the ultra-wide camera.
-        // Normalize the initial position to the first switch-over (physical wide = displayed 1×).
-        try selected.lockForConfiguration()
-        let scale = scale(for: selected)
-        wideReference = scale.wide
-        if let initial = scale.target(1) { selected.videoZoomFactor = CGFloat(initial) }
-        selected.unlockForConfiguration()
         session.beginConfiguration()
         defer { session.commitConfiguration() }
         session.sessionPreset = .photo
@@ -117,6 +126,7 @@ public final class AVCameraService: NSObject, CameraServicing, AVCaptureVideoDat
         previewOutput = output
         configureConnections()
         device = selected
+        needsInitialZoom = true
         configured = true
     }
 
@@ -230,6 +240,7 @@ public final class AVCameraService: NSObject, CameraServicing, AVCaptureVideoDat
             queue.async {
                 do {
                     try self.replaceCamera(position)
+                    try self.applyInitialZoom()
                     reply.resume()
                 } catch { reply.resume(throwing: error) }
             }
@@ -242,10 +253,6 @@ public final class AVCameraService: NSObject, CameraServicing, AVCaptureVideoDat
               let selected = camera(for: position) else { throw CameraError.unavailable }
         guard previous.device.uniqueID != selected.uniqueID else { return }
         let next = try AVCaptureDeviceInput(device: selected)
-        let scale = scale(for: selected)
-        try selected.lockForConfiguration()
-        if let initial = scale.target(1) { selected.videoZoomFactor = CGFloat(initial) }
-        selected.unlockForConfiguration()
 
         session.beginConfiguration()
         defer { session.commitConfiguration() }
@@ -255,7 +262,7 @@ public final class AVCameraService: NSObject, CameraServicing, AVCaptureVideoDat
             if previewOutput?.connection(with: .video) != nil,
                photoOutput.connection(with: .video) != nil {
                 device = selected
-                wideReference = scale.wide
+                needsInitialZoom = true
                 flash = .off
                 configureConnections()
                 return
