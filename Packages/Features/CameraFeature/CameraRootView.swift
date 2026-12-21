@@ -382,7 +382,10 @@
                                     Button(GuideTexts.text(for: .acceptProposal)) { model.confirmSelection() }
                                         .foregroundStyle(CameraTokens.accent)
                                         .accessibilityIdentifier("manual.accept")
-                                    .accessibilityValue(model.selection.map { String(format: "%.2f × %.2f", $0.rect.width, $0.rect.height) } ?? "")
+                                    // Frame size only for the demo UI test; VoiceOver users hear just „Annehmen“.
+                                    .accessibilityValue(model.isDemo ? (model.selection.map {
+                                        String(format: "%.2f × %.2f", $0.rect.width, $0.rect.height)
+                                    } ?? "") : "")
                                 }
                                 .font(.subheadline.bold())
                                 .frame(minHeight: 44)
