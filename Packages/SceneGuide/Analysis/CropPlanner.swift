@@ -98,10 +98,107 @@ public struct CropPlanner: Sendable {
         return best
     }
 
+    /// Independent photo search: a region can be worth photographing even when
+    /// Vision's strongest attention peak is elsewhere. Evaluate local light,
+    /// color, structure and framing without requiring global object coverage.
+    func visualOpportunity(to primary: NormRect, features: SceneFeatures, photoAspect: Double,
+                           maximumMagnification: Double, minimumGain: Double = 0.10) -> CropPlan? {
+        guard let grid = features.aestheticGrid else { return nil }
+        let aesthetics = AestheticScoring(grid)
+        guard aesthetics.hasOpportunity() else { return nil }
+        let interest = SummedSaliency(aesthetics.visualInterest)
+        guard interest.total > 0 else { return nil }
+        let base = baseSize(imageAspect: features.imageAspect, photoAspect: photoAspect)
+        let protected = features.faces + features.people
+        func photographicScore(_ rect: NormRect, aestheticScore: Double? = nil) -> Double {
+            let mass = interest.sum(rect)
+            guard mass > 0 else { return -.infinity }
+            let coverage = min(1, mass / interest.total / 0.25)
+            let centroid = interest.centroid(rect, mass: mass)
+            let relative = NormPoint(x: (centroid.x - rect.x) / rect.width,
+                                     y: (centroid.y - rect.y) / rect.height)
+            var value = (aestheticScore ?? aesthetics.score(rect)) + 0.20 * interest.density(rect)
+                + 0.12 * coverage + 0.10 * thirdsScore(relative)
+            // Avoid an aggressive crop that leaves a person or prominent shape cut in half.
+            for region in protected {
+                value -= configuration.faceCutPenalty * region.confidence * cutAmount(region.rect, by: rect)
+            }
+            for object in features.objects {
+                value -= 0.30 * object.confidence * cutAmount(object.rect, by: rect)
+            }
+            return value
+        }
+        func hasAnchor(_ rect: NormRect) -> Bool {
+            // A well-contained region supplies a trackable focal point even when
+            // its attention weight was low. A long uniform edge alone does not.
+            let known = features.objects + protected
+            if known.contains(where: { region in
+                guard region.confidence >= 0.45, region.rect.area > 0 else { return false }
+                let fraction = region.rect.intersection(rect).area / region.rect.area
+                let center = region.rect.center
+                let x = (center.x - rect.x) / rect.width
+                let y = (center.y - rect.y) / rect.height
+                return fraction >= 0.98 && (0.10...0.90).contains(x) && (0.10...0.90).contains(y)
+            }) { return true }
+            if aesthetics.leadingLineScore(rect) > 0.35 { return true }
+            let mass = interest.sum(rect)
+            guard mass > 0 else { return false }
+            var horizontal = 0.0
+            var vertical = 0.0
+            for index in 0..<3 {
+                let band = Double(index) / 3
+                horizontal = max(horizontal, interest.sum(NormRect(x: rect.x + rect.width * band, y: rect.y,
+                                                                   width: rect.width / 3, height: rect.height)))
+                vertical = max(vertical, interest.sum(NormRect(x: rect.x, y: rect.y + rect.height * band,
+                                                               width: rect.width, height: rect.height / 3)))
+            }
+            return horizontal / mass > 0.46 && vertical / mass > 0.46
+        }
+        let primaryScore = photographicScore(primary)
+        guard primaryScore.isFinite else { return nil }
+        var best: CropPlan?
+        // Bounded coarse search across the entire view, including areas with low semantic attention.
+        for magnification in configuration.zoomSteps where magnification <= maximumMagnification + 1e-9 {
+            let width = base.width / magnification
+            let height = base.height / magnification
+            for row in 0..<7 {
+                for column in 0..<7 {
+                    let rect = NormRect(x: (1 - width) * Double(column) / 6,
+                                        y: (1 - height) * Double(row) / 6, width: width, height: height)
+                    let intersection = rect.intersection(primary).area
+                    let union = rect.area + primary.area - intersection
+                    // Cheap geometric checks first; summed-table and aesthetic queries only after.
+                    guard union > 0, intersection / union < 0.70 else { continue }
+                    let mass = interest.sum(rect)
+                    guard mass > 0 else { continue }
+                    // The independent search is for a different visual idea. Tighter
+                    // views of the same subject are already handled by the main planner.
+                    let shared = interest.sum(rect.intersection(primary))
+                    guard shared / mass < 0.75,
+                          protected.allSatisfy({ cutAmount($0.rect, by: rect) == 0 }),
+                          features.objects.allSatisfy({ object in
+                              object.confidence < 0.30 || cutAmount(object.rect, by: primary) > 0
+                                  || cutAmount(object.rect, by: rect) == 0
+                          }) else { continue }
+                    let aestheticScore = aesthetics.score(rect)
+                    guard aestheticScore >= 0.22, hasAnchor(rect) else { continue }
+                    let value = photographicScore(rect, aestheticScore: aestheticScore)
+                    guard value >= primaryScore + minimumGain, value > (best?.score ?? -.infinity) else { continue }
+                    best = CropPlan(rect: rect, magnification: magnification, score: value)
+                }
+            }
+        }
+        return best
+    }
+
     /// One different but geometrically plausible candidate for the second-stage
     /// model. The same scoring and zoom constraints apply to every candidate.
     func alternative(to primary: NormRect, features: SceneFeatures, photoAspect: Double,
                      maximumMagnification: Double) -> CropPlan? {
+        if let photographic = visualOpportunity(to: primary, features: features, photoAspect: photoAspect,
+                                                maximumMagnification: maximumMagnification, minimumGain: 0.045) {
+            return photographic
+        }
         let aesthetics = features.aestheticGrid.map(AestheticScoring.init)
         var map = aesthetics == nil ? features.saliency : focusedMap(features.saliency)
         if map.mean == 0 || map.maximum / map.mean < configuration.minimumPeakRatio {
