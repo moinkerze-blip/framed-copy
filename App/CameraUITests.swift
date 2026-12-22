@@ -297,6 +297,28 @@ final class CameraUITests: XCTestCase {
     }
 
     @MainActor
+    func testCountdownKeepsGuidanceCancellationEnabled() throws {
+        let app = XCUIApplication()
+        app.launchArguments = ["--demo-camera", "--hold-guidance-frame"]
+        app.launch()
+        let scan = app.buttons["camera.scan"]
+        XCTAssertTrue(scan.waitForExistence(timeout: 30))
+        app.buttons["camera.timer"].tap()
+        scan.tap()
+        expectation(for: NSPredicate(format: "label == %@", "Schwenke nach rechts"),
+                    evaluatedWith: app.staticTexts["guide.hint"])
+        waitForExpectations(timeout: 10)
+
+        app.buttons["camera.shutter"].tap()
+        XCTAssertTrue(app.descendants(matching: .any)["camera.timer.countdown"].waitForExistence(timeout: 2))
+        let state = try app.snapshot()
+        XCTAssertNotNil(find("camera.timer.countdown", in: state))
+        let cancel = try XCTUnwrap(find("camera.scan", in: state))
+        XCTAssertEqual(cancel.label, "Scan abbrechen")
+        XCTAssertTrue(cancel.isEnabled)
+    }
+
+    @MainActor
     func testSelfTimerCountsDownCancelsAndTakesPhoto() throws {
         let app = launchDemo()
         let timer = app.buttons["camera.timer"]
@@ -316,6 +338,7 @@ final class CameraUITests: XCTestCase {
         XCTAssertTrue(countdown.waitForNonExistence(timeout: 2))
         XCTAssertEqual(shutter.label, "Foto aufnehmen")
         XCTAssertFalse(preview.waitForExistence(timeout: 4))
+        XCTAssertTrue(app.buttons["camera.scan"].isEnabled)
 
         shutter.tap()
         XCTAssertTrue(countdown.waitForExistence(timeout: 2))
@@ -329,6 +352,7 @@ final class CameraUITests: XCTestCase {
         XCTAssertEqual(cancel.label, "Selbstauslöser abbrechen")
         XCTAssertFalse(try XCTUnwrap(find("camera.timer", in: state)).isEnabled)
         XCTAssertFalse(try XCTUnwrap(find("camera.settings", in: state)).isEnabled)
+        XCTAssertFalse(try XCTUnwrap(find("camera.scan", in: state)).isEnabled)
         snapshot(app, name: "Selbstauslöser – Countdown")
         XCTAssertTrue(preview.waitForExistence(timeout: 10))
         XCTAssertFalse(countdown.exists)

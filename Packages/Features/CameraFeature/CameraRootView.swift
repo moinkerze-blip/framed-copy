@@ -439,7 +439,7 @@
                                             ? GuideTexts.text(for: .cancelAction) : GuideTexts.text(for: .scanAction)
                                     )
                                     .accessibilityIdentifier("camera.scan")
-                                    .disabled(model.photo.isCapturing)
+                                    .disabled(!model.canUseScanButton)
                                 }
                             }.padding(.top, 20)
                         }
