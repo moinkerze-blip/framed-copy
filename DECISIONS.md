@@ -93,3 +93,14 @@ Für jede Entscheidung Datum, Begründung und Folgen festhalten.
 ## 2026-12-22 · Rahmen und Motivname erscheinen gemeinsam
 - Die Messung aus #116/#117 zeigt: Die zweite Klassifikation für den Motivnamen kostet im Simulator 66–118 ms bei Scans mit zweiter Klassifikation (nur bis `regionLabelMaximumArea`, in #116 bei 16 von 20 Szenen; bei größeren Ausschnitten entfällt der Schritt). Rahmen sofort zeigen und den Namen nachliefern würde den Scan spürbar verkürzen, ändert aber die sichtbare Reihenfolge.
 - Der Projektinhaber hat am 22.12. „So lassen“ gewählt. Rahmen, Zoom und Motivname erscheinen weiter gemeinsam am Ende des Scans. Die 300-ms-Grenze im CI-Test bleibt.
+
+## 2026-12-22 · Frei lizenzierte Testfotos im Repo erlaubt
+- **Begründung:** Die Fotoauswahl (F7–F10) wird bisher nur mit synthetischen Szenen geprüft. Echte Fotos verschiedener Szenen zeigen besser, ob die gewählten Ausschnitte überzeugen. Der Projektinhaber hat am 22.12. „Testfotos erlauben“ gewählt.
+- **Regeln:**
+  - Nur gemeinfreie oder CC0-Fotos (keine Namensnennungspflicht, keine Einschränkung der Nutzung).
+  - Pro Bild Quelle, Urheber und Lizenz in `Packages/Tests/SceneGuideTests/Fixtures/LICENSES.md`.
+  - Keine erkennbaren Personen, keine Kennzeichen, keine privaten Fotos des Teams.
+  - Kein Material aus der Referenz-App oder ihren Videos.
+  - Höchstens 1024 px lange Seite und zusammen höchstens 5 MB.
+  - Nur im Testziel, nie im App-Bundle.
+- **Folgen:** Tests mit diesen Fotos messen Qualität und Laufzeit. Die 300-ms-Grenze bleibt.
