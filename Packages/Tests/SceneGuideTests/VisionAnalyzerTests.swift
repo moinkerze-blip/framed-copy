@@ -312,7 +312,21 @@
             }
         }
 
-        /// F7–F11: Ausschnitt-Klassifikation läuft auf dem Sucherbild und lehnt leere Rahmen ab.
+        func testNonPositiveLabelLimitKeepsSceneAnalysisAvailable() async throws {
+            let scene = try XCTUnwrap(Self.scenes.first)
+            let frame = Self.frame(try Self.render(scene, orientation: .up), orientation: .up)
+            for limit in [-1, 0] {
+                let extractor = VisionFeatureExtractor(maximumLabels: limit)
+                XCTAssertEqual(extractor.maximumLabels, 0)
+                let features = try await extractor.features(of: frame)
+                XCTAssertTrue(features.labels.isEmpty)
+                let labels = await extractor.labels(of: frame, in: .unit)
+                XCTAssertTrue(try XCTUnwrap(labels).isEmpty)
+                let empty = await extractor.labels(of: frame, in: NormRect(x: 0, y: 0, width: 0, height: 1))
+                XCTAssertNil(empty)
+            }
+        }
+
         func testCancelledVisionWorkSkipsClassification() async throws {
             let scene = try XCTUnwrap(Self.scenes.first)
             let frame = Self.frame(try Self.render(scene, orientation: .up), orientation: .up)
@@ -333,6 +347,7 @@
             try await scan.value
         }
 
+        /// F7–F11: Ausschnitt-Klassifikation läuft auf dem Sucherbild und lehnt leere Rahmen ab.
         func testRegionLabels() async throws {
             let scene = try XCTUnwrap(Self.scenes.first { $0.name == "Motiv 0.5/0.5" })
             let extractor = VisionFeatureExtractor()
