@@ -597,15 +597,30 @@ final class RuleBasedSceneAnalyzerTests: XCTestCase {
         }
     }
 
-    /// Ohne bekanntes Etikett im Ausschnitt bleibt der Name aus dem ganzen Bild.
-    func testUnknownRegionKeepsWholeImageName() async throws {
-        for region: [ClassificationLabel]? in [nil, [], [ClassificationLabel("unknown_thing", 0.9)]] {
-            let analyzer = RuleBasedSceneAnalyzer(
-                extractor: FakeExtractor(result: scene, regionLabels: region))
-            let suggestion = try await analyzer.analyze(
-                frame(zoom: 1), context: AnalysisContext(zoomRange: 0.5...8))
-            XCTAssertEqual(suggestion.subject, "palmen im goldenen licht", "\(String(describing: region))")
+    /// Ohne Klassifikation des Ausschnitts (übersprungen oder fehlgeschlagen) bleibt der Name aus dem ganzen Bild.
+    func testMissingRegionLabelsKeepWholeImageName() async throws {
+        let analyzer = RuleBasedSceneAnalyzer(extractor: FakeExtractor(result: scene, regionLabels: nil))
+        let suggestion = try await analyzer.analyze(frame(zoom: 1), context: AnalysisContext(zoomRange: 0.5...8))
+        XCTAssertEqual(suggestion.subject, "palmen im goldenen licht")
+    }
+
+    /// Ist der Ausschnitt unsicher klassifiziert, gilt der Name des ganzen Bildes nur, wenn der
+    /// Ausschnitt das Etikett schwach bestätigt. Sonst kein Name aus einer anderen Bildregion.
+    func testUncertainRegionNamesOnlyWhatTheCropContains() async throws {
+        let cases: [([ClassificationLabel], String)] = [
+            ([ClassificationLabel("palm_tree", 0.1)], "palmen im goldenen licht"),
+            ([ClassificationLabel("unknown_thing", 0.9), ClassificationLabel("Palm_Tree", 0.06)], "palmen im goldenen licht"),
+            ([], "motiv im goldenen licht"),
+            ([ClassificationLabel("unknown_thing", 0.9)], "motiv im goldenen licht"),
+            ([ClassificationLabel("door", 0.1)], "motiv im goldenen licht"),
+        ]
+        for (region, expected) in cases {
+            let analyzer = RuleBasedSceneAnalyzer(extractor: FakeExtractor(result: scene, regionLabels: region))
+            let suggestion = try await analyzer.analyze(frame(zoom: 1), context: AnalysisContext(zoomRange: 0.5...8))
+            XCTAssertEqual(suggestion.subject, expected, "\(region)")
         }
+        let analyzer = RuleBasedSceneAnalyzer(extractor: FakeExtractor(result: scene))
+        XCTAssertEqual(analyzer.subject(labels: [], regionLabels: [], light: .neutral), "motiv im fokus")
     }
 
     /// Landschaften ohne Gesichter bleiben weit, Objekte dürfen eng werden.

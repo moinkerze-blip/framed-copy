@@ -80,13 +80,19 @@ public struct RuleBasedSceneAnalyzer: SceneAnalyzing {
         return result
     }
 
-    /// Motivname aus den Etiketten des Ausschnitts; ohne bekanntes Etikett dort aus dem ganzen Bild.
+    /// Motivname aus den Etiketten des Ausschnitts. Ohne sicheres bekanntes Etikett dort gilt der Name
+    /// des ganzen Bildes nur, wenn der Ausschnitt dieses Etikett wenigstens schwach enthält. Sonst
+    /// könnte er etwas benennen, das außerhalb des Rahmens liegt; dann bleibt das neutrale Hauptwort.
     public func subject(
         labels: [ClassificationLabel], regionLabels: [ClassificationLabel], light: LightKind
     ) -> String {
-        namer.bestIdentifier(in: regionLabels) != nil
-            ? namer.name(labels: regionLabels, light: light)
-            : namer.name(labels: labels, light: light)
+        if namer.bestIdentifier(in: regionLabels) != nil {
+            return namer.name(labels: regionLabels, light: light)
+        }
+        guard let whole = namer.bestIdentifier(in: labels),
+              regionLabels.contains(where: { $0.identifier.lowercased() == whole })
+        else { return "\(SubjectNamer.fallbackNoun) \(SubjectNamer.suffix(for: light))" }
+        return namer.name(labels: labels, light: light)
     }
 
     /// Der rechnende Teil, getrennt testbar.
