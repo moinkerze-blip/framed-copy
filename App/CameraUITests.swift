@@ -173,18 +173,26 @@ final class CameraUITests: XCTestCase {
     }
 
     @MainActor
-    func testDemoReadyLossAndRescan() {
+    func testDemoReadyLossAndRescan() throws {
         let app = launchDemo()
         let scan = app.buttons["camera.scan"]
         XCTAssertTrue(scan.waitForExistence(timeout: 10))
         let ready = app.staticTexts["guide.ready"]
-        XCTAssertTrue(scanUntilReady(app: app, scan: scan, ready: ready))
-        XCTAssertTrue(ready.label.hasSuffix(" · Bereit"))
-        XCTAssertEqual(scan.label, "Szene scannen")
-        // Scanning may finish before XCTest can observe the hidden level.
-        // Check the stable states on either side of tracking loss instead.
+        var captured: XCUIElementSnapshot?
+        let reachedReady = scanUntilReady(app: app, scan: scan, ready: ready) {
+            guard let state = try? app.snapshot(), self.find("guide.ready", in: state) != nil else {
+                return false
+            }
+            captured = state
+            return true
+        }
+        XCTAssertTrue(reachedReady)
+        let state = try XCTUnwrap(captured)
+        let badge = try XCTUnwrap(find("guide.ready", in: state))
+        XCTAssertTrue(badge.label.hasSuffix(" · Bereit"))
+        XCTAssertEqual(find("camera.scan", in: state)?.label, "Szene scannen")
+        XCTAssertNotNil(find("camera.level", in: state), "Die Wasserwaage fehlt im Zustand Bereit.")
         let level = app.descendants(matching: .any)["camera.level"]
-        XCTAssertTrue(level.exists, "Die Wasserwaage fehlt im Zustand Bereit.")
         snapshot(app, name: "Sucher – Bereit")
         let failed = NSPredicate(format: "label == %@", "Motiv aus dem Blick. Scanne neu.")
         let hint = app.staticTexts["guide.hint"]
@@ -331,13 +339,6 @@ final class CameraUITests: XCTestCase {
         XCTAssertTrue(countdown.waitForExistence(timeout: 2))
         // Alle Zustände aus demselben Zeitpunkt lesen, auch auf langsamen Simulatoren.
         let state = try app.snapshot()
-        func find(_ id: String, in node: XCUIElementSnapshot) -> XCUIElementSnapshot? {
-            if node.identifier == id { return node }
-            for child in node.children {
-                if let match = find(id, in: child) { return match }
-            }
-            return nil
-        }
         let digit = try XCTUnwrap(find("camera.timer.countdown", in: state))
         XCTAssertTrue(["3", "2", "1"].contains(digit.label), "Ungültiger Countdown: \(digit.label)")
         XCTAssertNil(find("photo.preview", in: state))
@@ -747,14 +748,29 @@ final class CameraUITests: XCTestCase {
     /// The video loops independently of UI-test launch timing. Only retry a scan
     /// after a real analysis failure, never cancel a guide that is in progress.
     @MainActor
-    private func scanUntilReady(app: XCUIApplication, scan: XCUIElement, ready: XCUIElement) -> Bool {
+    private func find(_ id: String, in node: XCUIElementSnapshot) -> XCUIElementSnapshot? {
+        if node.identifier == id { return node }
+        for child in node.children {
+            if let match = find(id, in: child) { return match }
+        }
+        return nil
+    }
+
+    @MainActor
+    private func scanUntilReady(
+        app: XCUIApplication, scan: XCUIElement, ready: XCUIElement,
+        confirmReady: () -> Bool = { true }
+    ) -> Bool {
         let deadline = Date().addingTimeInterval(24)
         while Date() < deadline {
-            if ready.exists { return true }
+            if ready.exists {
+                if confirmReady() { return true }
+                continue
+            }
             let accept = app.buttons["proposal.accept"]
             if accept.exists { accept.tap() }
             else if scan.exists, scan.label == "Szene scannen" { scan.tap() }
-            if ready.waitForExistence(timeout: 1) { return true }
+            if ready.waitForExistence(timeout: 1), confirmReady() { return true }
         }
         return false
     }
