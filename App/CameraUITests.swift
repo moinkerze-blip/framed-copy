@@ -334,9 +334,11 @@ final class CameraUITests: XCTestCase {
         shutter.tap()
         // Avoid a polling delay before cancellation. Both controls must be present together.
         let started = try app.snapshot()
-        let firstDigit = try XCTUnwrap(find("camera.timer.countdown", in: started))
+        let shutterLabel = find("camera.shutter", in: started)?.label
+        let firstDigit = try XCTUnwrap(find("camera.timer.countdown", in: started),
+                                       "Auslöser: \(shutterLabel ?? "fehlt"), Vorschau: \(find("photo.preview", in: started) != nil)")
         XCTAssertFalse(firstDigit.frame.isEmpty)
-        XCTAssertEqual(find("camera.shutter", in: started)?.label, "Selbstauslöser abbrechen")
+        XCTAssertEqual(shutterLabel, "Selbstauslöser abbrechen")
         shutter.tap()
         XCTAssertTrue(countdown.waitForNonExistence(timeout: 2))
         XCTAssertEqual(shutter.label, "Foto aufnehmen")

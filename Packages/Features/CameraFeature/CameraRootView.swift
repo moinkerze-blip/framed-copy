@@ -620,15 +620,15 @@
             }
             .overlay {
                 if model.timerSeconds > 0 {
-                    // Keep a visible VoiceOver element while the animated digit fades between ticks.
-                    Circle()
-                        .fill(Color.black.opacity(0.35))
-                        .frame(width: 60, height: 60)
+                    // Expose a stable text element independently of the digit's animated opacity.
+                    Color.clear.frame(width: 60, height: 60)
                         .overlay { CountdownDigit(value: model.timerSeconds) }
                         .allowsHitTesting(false)
-                        .accessibilityElement(children: .ignore)
-                        .accessibilityLabel(String(model.timerSeconds))
-                        .accessibilityIdentifier("camera.timer.countdown")
+                        .accessibilityRepresentation {
+                            Text(verbatim: String(model.timerSeconds))
+                                .accessibilityAddTraits(.updatesFrequently)
+                                .accessibilityIdentifier("camera.timer.countdown")
+                        }
                 }
             }
             .overlay(alignment: .bottom) {
