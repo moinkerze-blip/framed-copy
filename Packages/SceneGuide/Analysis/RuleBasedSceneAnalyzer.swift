@@ -69,30 +69,20 @@ public struct RuleBasedSceneAnalyzer: SceneAnalyzing {
         }
         try Task.checkCancellation()
         // Der Name soll beschreiben, was im vorgeschlagenen Rahmen liegt, nicht das ganze Bild.
-        if result.rect.area <= regionLabelMaximumArea,
-            let region = await extractor.labels(of: frame, in: result.rect)
-        {
-            result.subject = subject(
-                labels: features.labels, regionLabels: region,
-                light: lightClassifier.classify(features.light))
+        // Große Ausschnitte behalten den Namen aus dem ganzen Bild (siehe `suggestion(for:)`).
+        if result.rect.area <= regionLabelMaximumArea {
+            let region = await extractor.labels(of: frame, in: result.rect) ?? []
+            result.subject = subject(regionLabels: region, light: lightClassifier.classify(features.light))
         }
         try Task.checkCancellation()
         return result
     }
 
-    /// Motivname aus den Etiketten des Ausschnitts. Ohne sicheres bekanntes Etikett dort gilt der Name
-    /// des ganzen Bildes nur, wenn der Ausschnitt dieses Etikett wenigstens schwach enthält. Sonst
-    /// könnte er etwas benennen, das außerhalb des Rahmens liegt; dann bleibt das neutrale Hauptwort.
-    public func subject(
-        labels: [ClassificationLabel], regionLabels: [ClassificationLabel], light: LightKind
-    ) -> String {
-        if namer.bestIdentifier(in: regionLabels) != nil {
-            return namer.name(labels: regionLabels, light: light)
-        }
-        guard let whole = namer.bestIdentifier(in: labels),
-              regionLabels.contains(where: { $0.identifier.lowercased() == whole })
-        else { return "\(SubjectNamer.fallbackNoun) \(SubjectNamer.suffix(for: light))" }
-        return namer.name(labels: labels, light: light)
+    /// Motivname eines Teilausschnitts nur aus dessen eigenen Etiketten (ab `SubjectNamer.minimumConfidence`).
+    /// Ohne sicheres bekanntes Etikett, auch bei fehlender Klassifikation, bleibt das neutrale Hauptwort:
+    /// Ein Etikett des ganzen Bildes könnte etwas außerhalb des Rahmens benennen.
+    public func subject(regionLabels: [ClassificationLabel], light: LightKind) -> String {
+        namer.name(labels: regionLabels, light: light)
     }
 
     /// Der rechnende Teil, getrennt testbar.
