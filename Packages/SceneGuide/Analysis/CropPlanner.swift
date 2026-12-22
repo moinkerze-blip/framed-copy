@@ -110,14 +110,13 @@ public struct CropPlanner: Sendable {
         guard interest.total > 0 else { return nil }
         let base = baseSize(imageAspect: features.imageAspect, photoAspect: photoAspect)
         let protected = features.faces + features.people
-        func photographicScore(_ rect: NormRect, aestheticScore: Double? = nil) -> Double {
-            let mass = interest.sum(rect)
+        func photographicScore(_ rect: NormRect, mass: Double, aestheticScore: Double? = nil) -> Double {
             guard mass > 0 else { return -.infinity }
             let coverage = min(1, mass / interest.total / 0.25)
             let centroid = interest.centroid(rect, mass: mass)
             let relative = NormPoint(x: (centroid.x - rect.x) / rect.width,
                                      y: (centroid.y - rect.y) / rect.height)
-            var value = (aestheticScore ?? aesthetics.score(rect)) + 0.20 * interest.density(rect)
+            var value = (aestheticScore ?? aesthetics.score(rect)) + 0.20 * interest.density(rect, mass: mass)
                 + 0.12 * coverage + 0.10 * thirdsScore(relative)
             // Avoid an aggressive crop that leaves a person or prominent shape cut in half.
             for region in protected {
@@ -128,10 +127,10 @@ public struct CropPlanner: Sendable {
             }
             return value
         }
-        func hasAnchor(_ rect: NormRect) -> Bool {
+        let known = features.objects + protected
+        func hasAnchor(_ rect: NormRect, mass: Double) -> Bool {
             // A well-contained region supplies a trackable focal point even when
             // its attention weight was low. A long uniform edge alone does not.
-            let known = features.objects + protected
             if known.contains(where: { region in
                 guard region.confidence >= 0.45, region.rect.area > 0 else { return false }
                 let fraction = region.rect.intersection(rect).area / region.rect.area
@@ -141,7 +140,6 @@ public struct CropPlanner: Sendable {
                 return fraction >= 0.98 && (0.10...0.90).contains(x) && (0.10...0.90).contains(y)
             }) { return true }
             if aesthetics.leadingLineScore(rect) > 0.35 { return true }
-            let mass = interest.sum(rect)
             guard mass > 0 else { return false }
             var horizontal = 0.0
             var vertical = 0.0
@@ -154,7 +152,7 @@ public struct CropPlanner: Sendable {
             }
             return horizontal / mass > 0.46 && vertical / mass > 0.46
         }
-        let primaryScore = photographicScore(primary)
+        let primaryScore = photographicScore(primary, mass: interest.sum(primary))
         guard primaryScore.isFinite else { return nil }
         var best: CropPlan?
         // Bounded coarse search across the entire view, including areas with low semantic attention.
@@ -181,8 +179,8 @@ public struct CropPlanner: Sendable {
                                   || cutAmount(object.rect, by: rect) == 0
                           }) else { continue }
                     let aestheticScore = aesthetics.score(rect)
-                    guard aestheticScore >= 0.22, hasAnchor(rect) else { continue }
-                    let value = photographicScore(rect, aestheticScore: aestheticScore)
+                    guard aestheticScore >= 0.22, hasAnchor(rect, mass: mass) else { continue }
+                    let value = photographicScore(rect, mass: mass, aestheticScore: aestheticScore)
                     guard value >= primaryScore + minimumGain, value > (best?.score ?? -.infinity) else { continue }
                     best = CropPlan(rect: rect, magnification: magnification, score: value)
                 }
@@ -442,9 +440,9 @@ struct SummedSaliency: Sendable {
 
     var total: Double { mass[mass.count - 1] }
 
-    func density(_ rect: NormRect) -> Double {
+    func density(_ rect: NormRect, mass inside: Double? = nil) -> Double {
         guard rect.area > 0, peak > 0 else { return 0 }
-        return min(1, max(0, sum(rect) / (rect.area * Double(columns * rows) * peak)))
+        return min(1, max(0, (inside ?? sum(rect)) / (rect.area * Double(columns * rows) * peak)))
     }
 
     func sum(_ rect: NormRect) -> Double {
