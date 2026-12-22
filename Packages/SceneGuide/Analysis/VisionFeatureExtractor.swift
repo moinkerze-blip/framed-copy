@@ -15,14 +15,14 @@
     /// dokumentiert. Vision-Anfragen werden je Aufruf neu angelegt.
     public final class VisionFeatureExtractor: SceneFeatureExtracting, @unchecked Sendable {
         private let context: CIContext
-        /// Wie viele Klassifikations-Etiketten weitergegeben werden.
+        /// Nicht positive Werte deaktivieren die Klassifikation beim Scan.
         public let maximumLabels: Int
         /// Breite / Höhe des Suchers (DECISIONS.md: 3:4). Analysiert wird nur der mittige
         /// Sucherausschnitt, alle Ergebnisse liegen im Sucherraum (wie bei `VisionSceneTracker`).
         public let viewfinderAspect: Double
 
         public init(maximumLabels: Int = 10, viewfinderAspect: Double = 0.75) {
-            self.maximumLabels = maximumLabels
+            self.maximumLabels = max(0, maximumLabels)
             self.viewfinderAspect = viewfinderAspect
             context = CIContext(options: [.cacheIntermediates: false])
         }
@@ -122,7 +122,9 @@
 
         /// Klassifiziert nur den Ausschnitt `rect` des Sucherbilds (F7–F11).
         func classify(_ frame: CameraFrame, in rect: NormRect) -> [ClassificationLabel]? {
-            guard !Task.isCancelled, let image = regionImage(frame, in: rect) else { return nil }
+            guard !Task.isCancelled else { return nil }
+            guard maximumLabels > 0 else { return rect.clampedToUnit().area > 0 ? [] : nil }
+            guard let image = regionImage(frame, in: rect) else { return nil }
             return classifyRegion(image)
         }
 
@@ -194,7 +196,9 @@
             let horizon = VNDetectHorizonRequest()
             let classify = VNClassifyImageRequest()
             try Task.checkCancellation()
-            try? handler.perform([attention, objectness, faces, people, horizon, classify])
+            var requests: [VNRequest] = [attention, objectness, faces, people, horizon]
+            if maximumLabels > 0 { requests.append(classify) }
+            try? handler.perform(requests)
             try Task.checkCancellation()
             if attention.results?.first == nil {
                 do {
