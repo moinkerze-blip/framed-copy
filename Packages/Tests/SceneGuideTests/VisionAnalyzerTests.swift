@@ -292,6 +292,26 @@
             }
         }
 
+        /// Das aufrechte Testbild hat 768 × 1024 Pixel. Kleine Regionen bleiben unskaliert.
+        func testRegionImageBoundsAndScale() throws {
+            let scene = try XCTUnwrap(Self.scenes.first)
+            let extractor = VisionFeatureExtractor()
+            for orientation in [ImageOrientation.up, .right] {
+                let frame = Self.frame(try Self.render(scene, orientation: orientation), orientation: orientation)
+                let full = try XCTUnwrap(extractor.regionImage(frame, in: .unit))
+                XCTAssertEqual(full.width, 384)
+                XCTAssertEqual(full.height, 512)
+
+                let corner = NormRect(x: 0.75, y: 0.75, width: 0.5, height: 0.5)
+                let clipped = try XCTUnwrap(extractor.regionImage(frame, in: corner))
+                XCTAssertEqual(clipped.width, 192)
+                XCTAssertEqual(clipped.height, 256)
+
+                let outside = NormRect(x: 1.25, y: 0, width: 0.25, height: 0.5)
+                XCTAssertNil(extractor.regionImage(frame, in: outside))
+            }
+        }
+
         /// F7–F11: Ausschnitt-Klassifikation läuft auf dem Sucherbild und lehnt leere Rahmen ab.
         func testRegionLabels() async throws {
             let scene = try XCTUnwrap(Self.scenes.first { $0.name == "Motiv 0.5/0.5" })
