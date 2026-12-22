@@ -410,6 +410,7 @@ final class SubjectNamerTests: XCTestCase {
 
 private struct FakeExtractor: SceneFeatureExtracting {
     var result: SceneFeatures
+    var cancelDuringLabels = false
     var regionLabels: [ClassificationLabel]?
     var ratings: [ShotRating]?
     var supportsAestheticRanking: Bool { ratings != nil }
@@ -424,7 +425,8 @@ private struct FakeExtractor: SceneFeatureExtracting {
 
     func features(of frame: CameraFrame) async throws -> SceneFeatures { result }
     func labels(of frame: CameraFrame, in rect: NormRect) async -> [ClassificationLabel]? {
-        regionLabels
+        if cancelDuringLabels { withUnsafeCurrentTask { $0?.cancel() } }
+        return regionLabels
     }
 }
 
@@ -507,6 +509,23 @@ final class RuleBasedSceneAnalyzerTests: XCTestCase {
         let suggestion = try analyzer.suggestion(
             for: scene, analysisZoom: 1, context: AnalysisContext(zoomRange: 1...8))
         XCTAssertNil(suggestion.recommendedLookID)
+    }
+
+    func testCancellationDuringRegionLabelsDiscardsSuggestion() async throws {
+        var extractor = FakeExtractor(result: scene, regionLabels: [ClassificationLabel("door", 0.9)])
+        extractor.cancelDuringLabels = true
+        var configured = RuleBasedSceneAnalyzer(extractor: extractor)
+        configured.regionLabelMaximumArea = 1
+        let analyzer = configured
+        let scan = Task {
+            try await analyzer.analyze(frame(zoom: 1), context: AnalysisContext(zoomRange: 0.5...8))
+        }
+        do {
+            _ = try await scan.value
+            XCTFail("Abgebrochener Scan lieferte einen Vorschlag")
+        } catch is CancellationError {
+            XCTAssertTrue(scan.isCancelled)
+        }
     }
 
     /// F7–F11: Der Name beschreibt den Ausschnitt, nicht das ganze Bild.
