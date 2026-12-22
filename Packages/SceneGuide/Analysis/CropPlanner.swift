@@ -110,14 +110,14 @@ public struct CropPlanner: Sendable {
         guard interest.total > 0 else { return nil }
         let base = baseSize(imageAspect: features.imageAspect, photoAspect: photoAspect)
         let protected = features.faces + features.people
-        func photographicScore(_ rect: NormRect) -> Double {
+        func photographicScore(_ rect: NormRect, aestheticScore: Double? = nil) -> Double {
             let mass = interest.sum(rect)
             guard mass > 0 else { return -.infinity }
             let coverage = min(1, mass / interest.total / 0.25)
             let centroid = interest.centroid(rect, mass: mass)
             let relative = NormPoint(x: (centroid.x - rect.x) / rect.width,
                                      y: (centroid.y - rect.y) / rect.height)
-            var value = aesthetics.score(rect) + 0.20 * interest.density(rect)
+            var value = (aestheticScore ?? aesthetics.score(rect)) + 0.20 * interest.density(rect)
                 + 0.12 * coverage + 0.10 * thirdsScore(relative)
             // Avoid an aggressive crop that leaves a person or prominent shape cut in half.
             for region in protected {
@@ -167,19 +167,22 @@ public struct CropPlanner: Sendable {
                                         y: (1 - height) * Double(row) / 6, width: width, height: height)
                     let intersection = rect.intersection(primary).area
                     let union = rect.area + primary.area - intersection
+                    // Cheap geometric checks first; summed-table and aesthetic queries only after.
+                    guard union > 0, intersection / union < 0.70 else { continue }
                     let mass = interest.sum(rect)
-                    let shared = interest.sum(rect.intersection(primary))
+                    guard mass > 0 else { continue }
                     // The independent search is for a different visual idea. Tighter
                     // views of the same subject are already handled by the main planner.
-                    guard union > 0, intersection / union < 0.70, mass > 0,
-                          shared / mass < 0.75,
-                          aesthetics.score(rect) >= 0.22, hasAnchor(rect),
+                    let shared = interest.sum(rect.intersection(primary))
+                    guard shared / mass < 0.75,
                           protected.allSatisfy({ cutAmount($0.rect, by: rect) == 0 }),
                           features.objects.allSatisfy({ object in
                               object.confidence < 0.30 || cutAmount(object.rect, by: primary) > 0
                                   || cutAmount(object.rect, by: rect) == 0
                           }) else { continue }
-                    let value = photographicScore(rect)
+                    let aestheticScore = aesthetics.score(rect)
+                    guard aestheticScore >= 0.22, hasAnchor(rect) else { continue }
+                    let value = photographicScore(rect, aestheticScore: aestheticScore)
                     guard value >= primaryScore + minimumGain, value > (best?.score ?? -.infinity) else { continue }
                     best = CropPlan(rect: rect, magnification: magnification, score: value)
                 }
