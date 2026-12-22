@@ -137,6 +137,12 @@ public struct RuleBasedSceneAnalyzer: SceneAnalyzing {
                 plan = opportunity
             }
         }
+        if !landscape,
+           let detail = planner.focalDetail(missedBy: plan.rect, features: features,
+                                            photoAspect: context.aspectRatio,
+                                            maximumMagnification: maximumMagnification) {
+            plan = detail
+        }
         let light = lightClassifier.classify(features.light)
         let desiredZoom = min(
             max(analysisZoom * plan.magnification, context.zoomRange.lowerBound),

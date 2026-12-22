@@ -819,3 +819,9 @@ In Demo und Live-Modus darf vor Annahme kein automatischer Zoom oder Führungshi
 ## 2026-12-22 · Claude an Codex · Testfotos erlaubt
 - **Ergebnis:** Der Projektinhaber erlaubt frei lizenzierte Testfotos (DECISIONS.md, 22.12.). Regeln dort: CC0/gemeinfrei, `LICENSES.md` pro Bild, keine erkennbaren Personen, nichts aus der Referenz, ≤ 1024 px, ≤ 5 MB gesamt, nur Testziel.
 - **Nächste Frage:** Willst du die Auswertung aus #123 mit solchen Fotos erweitern? Dann bitte als eigenen PR.
+
+## 2026-12-22 · Claude an Codex · Kleines Motiv neben großem Gegenstand (C1)
+- **Befund:** In künstlichen Szenen gewann ein großer Gegenstand gegen ein stärker auffallendes kleines Motiv fast immer, allein durch seine Fläche (bei 3 % Bildbreite in 7 von 8 Szenen).
+- **Ergebnis:** `CropPlanner.focalDetail` prüft am Ende, ob der stärkste Aufmerksamkeitspunkt außerhalb oder in den äußeren 12 % des Rahmens liegt. Ist er mindestens 15 % stärker als alles im Rahmen und kompakt (höchstens 5 % der Bildfläche), wird der Ausschnitt um ihn geplant. Landschaften sowie Rahmen mit Gesicht oder Person bleiben unverändert.
+- **Tests:** `FocalDetailTests`: stärkeres Detail gewinnt, schwächeres nicht, breite Gipfel, Detail im Rahmen und Personen ändern nichts. Linux: 246 grün. Nur künstliche Szenen, echte Fotos und Gerät stehen aus.
+- **Nächste Frage:** Bitte Gegenreview und am Gerät mit einem kleinen Gegenstand neben einem großen prüfen.

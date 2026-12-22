@@ -25,6 +25,8 @@ public struct CropPlannerConfiguration: Sendable, Equatable {
     public var minimumPeakRatio: Double = 2.0
     /// Weight of the local photo composition and color/light quality.
     public var aestheticWeight: Double = 0.55
+    /// Größte Fläche (Anteil am Bild), bis zu der ein Aufmerksamkeitsgipfel als kleines Motiv gilt.
+    public var focalDetailMaximumArea: Double = 0.05
 
     public init() {}
 }
@@ -230,6 +232,69 @@ public struct CropPlanner: Sendable {
             }
         }
         return best
+    }
+
+    /// Ein kleines Motiv, das die Aufmerksamkeit am stärksten anzieht, aber außerhalb von `primary`
+    /// oder ganz am Rand liegt: Ein großer Gegenstand gewinnt sonst allein durch seine Fläche.
+    /// `nil`, wenn der stärkste Punkt schon gut im Rahmen liegt, nicht klar stärker oder nicht kompakt ist,
+    /// oder wenn `primary` ein Gesicht oder eine Person zeigt.
+    func focalDetail(missedBy primary: NormRect, features: SceneFeatures, photoAspect: Double,
+                     maximumMagnification: Double) -> CropPlan? {
+        let map = features.saliency
+        guard map.values.count == map.columns * map.rows, map.values.count > 1,
+              !(features.faces + features.people).contains(where: {
+                  $0.rect.intersection(primary).area > 0.5 * $0.rect.area
+              }) else { return nil }
+        func center(_ index: Int) -> NormPoint {
+            NormPoint(x: (Double(index % map.columns) + 0.5) / Double(map.columns),
+                      y: (Double(index / map.columns) + 0.5) / Double(map.rows))
+        }
+        // Ein Motiv ganz am Rand des Rahmens gilt auch als verfehlt.
+        let marginX = primary.width * 0.12
+        let marginY = primary.height * 0.12
+        var peakIndex = 0
+        var insidePeak = 0.0
+        for (index, value) in map.values.enumerated() {
+            if value > map.values[peakIndex] { peakIndex = index }
+            let point = center(index)
+            if point.x >= primary.minX + marginX, point.x <= primary.maxX - marginX,
+               point.y >= primary.minY + marginY, point.y <= primary.maxY - marginY {
+                insidePeak = max(insidePeak, value)
+            }
+        }
+        let peak = map.values[peakIndex]
+        // Häufigster Fall zuerst: Der stärkste Punkt liegt schon gut im Rahmen.
+        guard peak > insidePeak else { return nil }
+        let floor = map.values.sorted()[map.values.count / 2]
+        guard peak - floor > 0.15, peak - floor >= 1.15 * (insidePeak - floor) else { return nil }
+
+        // Zusammenhängende Fläche über halber Höhe des Gipfels.
+        let threshold = floor + (peak - floor) / 2
+        var blob = [Double](repeating: 0, count: map.values.count)
+        var pending = [peakIndex]
+        blob[peakIndex] = peak - floor
+        var cells = 0
+        let maximumCells = Int(Double(map.values.count) * configuration.focalDetailMaximumArea)
+        while let index = pending.popLast() {
+            cells += 1
+            guard cells <= maximumCells else { return nil }
+            let column = index % map.columns
+            var neighbours = [index - map.columns, index + map.columns]
+            if column > 0 { neighbours.append(index - 1) }
+            if column < map.columns - 1 { neighbours.append(index + 1) }
+            for next in neighbours where blob.indices.contains(next) && blob[next] == 0 && map.values[next] >= threshold {
+                blob[next] = map.values[next] - floor
+                pending.append(next)
+            }
+        }
+        var local = features
+        local.saliency = SaliencyMap(columns: map.columns, rows: map.rows, values: blob)
+        local.aestheticGrid = nil
+        guard let detail = plan(local, photoAspect: photoAspect, maximumMagnification: maximumMagnification),
+              detail.magnification > 1,
+              (features.faces + features.people).allSatisfy({ cutAmount($0.rect, by: detail.rect) == 0 })
+        else { return nil }
+        return detail
     }
 
     /// Vision's broad attention floor can dominate a small interesting detail.
