@@ -157,6 +157,7 @@
         /// Die Extraktion enthält Vision und Rasteraufbau. Kein optionales iPhone-Ranking.
         func testVisionStageDurations() async throws {
             let analyzer = RuleBasedSceneAnalyzer.onDevice()
+            let extractor = try XCTUnwrap(analyzer.extractor as? VisionFeatureExtractor)
             let clock = ContinuousClock()
             func milliseconds(_ duration: Duration) -> Double {
                 Double(duration.components.seconds) * 1000
@@ -165,7 +166,7 @@
             let warmup = Self.frame(try Self.render(Self.scenes[0], orientation: .up), orientation: .up)
             _ = try await analyzer.analyze(warmup, context: context)
 
-            var rows = ["Szene | Merkmale inkl. Raster (ms) | Planung (ms) | Region (ms oder –)"]
+            var rows = ["Szene | Merkmale inkl. Raster (ms) | Planung (ms) | Region rendern (ms) | Vision inkl. Auswertung (ms)"]
             for scene in Self.scenes {
                 let frame = Self.frame(try Self.render(scene, orientation: .up), orientation: .up)
                 let start = clock.now
@@ -174,11 +175,15 @@
                 let plan = try analyzer.suggestion(
                     for: features, analysisZoom: frame.zoomFactor, context: context)
                 let planned = clock.now
-                var region = "–"
+                var region = "– | –"
                 if plan.rect.area <= analyzer.regionLabelMaximumArea {
-                    _ = await analyzer.extractor.labels(of: frame, in: plan.rect)
-                    let elapsed = clock.now - planned
-                    region = String(format: "%.2f", milliseconds(elapsed))
+                    let image = try XCTUnwrap(extractor.regionImage(frame, in: plan.rect))
+                    let rendered = clock.now
+                    let labels = extractor.classifyRegion(image)
+                    let classified = clock.now
+                    XCTAssertNotNil(labels, scene.name)
+                    region = String(format: "%.2f | %.2f", milliseconds(rendered - planned),
+                                    milliseconds(classified - rendered))
                 }
                 XCTAssertGreaterThan(plan.rect.area, 0, scene.name)
                 XCTAssertTrue(context.zoomRange.contains(plan.desiredZoom), scene.name)
@@ -296,6 +301,10 @@
                 let labels = await extractor.labels(
                     of: frame, in: NormRect(x: 0.3, y: 0.3, width: 0.4, height: 0.4))
                 XCTAssertNotNil(labels, "\(orientation)")
+                let crop = NormRect(x: 0.3, y: 0.3, width: 0.4, height: 0.4)
+                let image = try XCTUnwrap(extractor.regionImage(frame, in: crop))
+                let measured = try XCTUnwrap(extractor.classifyRegion(image))
+                XCTAssertEqual(measured.first?.identifier, labels?.first?.identifier, "\(orientation)")
                 XCTAssertTrue((labels ?? []).allSatisfy { (0...1).contains($0.confidence) })
                 let empty = await extractor.labels(
                     of: frame, in: NormRect(x: 0.3, y: 0.3, width: 0, height: 0.4))

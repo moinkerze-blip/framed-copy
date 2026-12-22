@@ -81,7 +81,7 @@
         }
 
         public func labels(of frame: CameraFrame, in rect: NormRect) async -> [ClassificationLabel]? {
-            classify(frame, in: rect.clampedToUnit())
+            classify(frame, in: rect)
         }
 
         public var supportsAestheticRanking: Bool {
@@ -120,6 +120,12 @@
 
         /// Klassifiziert nur den Ausschnitt `rect` des Sucherbilds (F7–F11).
         func classify(_ frame: CameraFrame, in rect: NormRect) -> [ClassificationLabel]? {
+            guard let image = regionImage(frame, in: rect) else { return nil }
+            return classifyRegion(image)
+        }
+
+        func regionImage(_ frame: CameraFrame, in requested: NormRect) -> CGImage? {
+            let rect = requested.clampedToUnit()
             guard rect.width > 0, rect.height > 0,
                 let orientation = CGImagePropertyOrientation(rawValue: frame.orientation.rawValue)
             else { return nil }
@@ -131,11 +137,12 @@
                 .transformed(by: CGAffineTransform(translationX: -crop.minX, y: -crop.minY))
             let scale = min(1, 512 / max(part.extent.width, part.extent.height, 1))
             let scaled = part.transformed(by: CGAffineTransform(scaleX: scale, y: scale))
-            guard
-                let small = context.createCGImage(
+            return context.createCGImage(
                     scaled, from: scaled.extent.integral, format: .RGBA8,
                     colorSpace: CGColorSpace(name: CGColorSpace.sRGB))
-            else { return nil }
+        }
+
+        func classifyRegion(_ small: CGImage) -> [ClassificationLabel]? {
             let classify = VNClassifyImageRequest()
             do {
                 try VNImageRequestHandler(cgImage: small, orientation: .up, options: [:])
