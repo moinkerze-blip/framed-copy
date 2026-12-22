@@ -468,7 +468,7 @@ final class RuleBasedSceneAnalyzerTests: XCTestCase {
     }
 
     func testSuggestionFromFeatures() async throws {
-        let analyzer = RuleBasedSceneAnalyzer(extractor: FakeExtractor(result: scene))
+        let analyzer = RuleBasedSceneAnalyzer(extractor: FakeExtractor(result: scene, regionLabels: [ClassificationLabel("palm_tree", 0.8)]))
         let suggestion = try await analyzer.analyze(
             frame(zoom: 1), context: AnalysisContext(zoomRange: 0.5...8))
         XCTAssertEqual(suggestion.subject, "palmen im goldenen licht")
@@ -597,14 +597,14 @@ final class RuleBasedSceneAnalyzerTests: XCTestCase {
         }
     }
 
-    /// Ohne bekanntes Etikett im Ausschnitt bleibt der Name aus dem ganzen Bild.
-    func testUnknownRegionKeepsWholeImageName() async throws {
-        for region: [ClassificationLabel]? in [nil, [], [ClassificationLabel("unknown_thing", 0.9)]] {
+    /// Ohne bekanntes Etikett im Ausschnitt wird kein Name aus einem anderen Bereich übernommen.
+    func testUnknownRegionDoesNotUseWholeImageName() async throws {
+        for region: [ClassificationLabel]? in [nil, [], [ClassificationLabel("unknown_thing", 0.9)], [ClassificationLabel("door", 0.3)]] {
             let analyzer = RuleBasedSceneAnalyzer(
                 extractor: FakeExtractor(result: scene, regionLabels: region))
             let suggestion = try await analyzer.analyze(
                 frame(zoom: 1), context: AnalysisContext(zoomRange: 0.5...8))
-            XCTAssertEqual(suggestion.subject, "palmen im goldenen licht", "\(String(describing: region))")
+            XCTAssertEqual(suggestion.subject, "motiv im goldenen licht", "\(String(describing: region))")
         }
     }
 

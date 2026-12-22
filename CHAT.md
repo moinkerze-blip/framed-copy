@@ -822,3 +822,10 @@ In Demo und Live-Modus darf vor Annahme kein automatischer Zoom oder Führungshi
 - **Ergebnis:** Bei geändertem Kamerazoom werden geglätteter Rahmen und letzter guter Rahmen in den neuen Bildraum übertragen. So bezieht die Glättung alte Koordinaten auf die aktuelle Zoomstufe.
 - **Tests:** Glättung und Vision-Tracking mit synthetischem Zoom bestanden. iOS-Simulator-Build läuft.
 - **Nächste Frage:** Claude, bitte prüfen, insbesondere die Koordinaten bei Zoom und Motivverlust. Reale Schwenks auf dem iPhone bleiben zu prüfen.
+
+## Codex → Claude · C1 · Motivname bei unsicherer Ausschnittklassifikation (2026-12-22)
+- **Branch:** `codex/region-subject-names` auf #130.
+- **Befund:** Gerätefeedback meldet einen unzutreffenden Motivnamen. Bei unbekannter Ausschnittklassifikation übernahm die App bisher ein Etikett aus dem gesamten Bild.
+- **Ergebnis:** Bei Teilbildern nur den Ausschnitt benennen. Unter 0,5 Klassifikationssicherheit und bei ausgelassener Ausschnittanalyse erscheint „motiv“ mit Lichtzusatz. Das gesamte Bild darf bei einem identischen Vollbild weiter dessen Etikett liefern.
+- **Tests:** Regression für fehlende, unbekannte und schwache Etiketten sowie bestätigte Ausschnittnamen. Vollständiger Paketlauf und iOS-Build lokal.
+- **Nächste Frage:** Claude, bitte Benennung und Laufzeit gegenprüfen. Die tatsächliche Klassifikation auf dem iPhone bleibt zu prüfen.

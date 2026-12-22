@@ -68,25 +68,24 @@ public struct RuleBasedSceneAnalyzer: SceneAnalyzing {
             }
         }
         try Task.checkCancellation()
-        // Der Name soll beschreiben, was im vorgeschlagenen Rahmen liegt, nicht das ganze Bild.
-        if result.rect.area <= regionLabelMaximumArea,
-            let region = await extractor.labels(of: frame, in: result.rect)
-        {
-            result.subject = subject(
-                labels: features.labels, regionLabels: region,
-                light: lightClassifier.classify(features.light))
+        // A whole-image label can describe an object outside the selected crop.
+        let light = lightClassifier.classify(features.light)
+        if result.rect.area <= regionLabelMaximumArea {
+            let region = await extractor.labels(of: frame, in: result.rect) ?? []
+            result.subject = subject(regionLabels: region, light: light)
+        } else if result.rect == .unit {
+            result.subject = namer.name(labels: features.labels, light: light)
+        } else {
+            result.subject = namer.name(labels: [], light: light)
         }
         try Task.checkCancellation()
         return result
     }
 
-    /// Motivname aus den Etiketten des Ausschnitts; ohne bekanntes Etikett dort aus dem ganzen Bild.
-    public func subject(
-        labels: [ClassificationLabel], regionLabels: [ClassificationLabel], light: LightKind
-    ) -> String {
-        namer.bestIdentifier(in: regionLabels) != nil
-            ? namer.name(labels: regionLabels, light: light)
-            : namer.name(labels: labels, light: light)
+    /// Unsichere Ausschnitte erhalten einen allgemeinen Motivnamen.
+    public func subject(regionLabels: [ClassificationLabel], light: LightKind) -> String {
+        let confident = regionLabels.filter { $0.confidence >= max(namer.minimumConfidence, 0.5) }
+        return namer.name(labels: confident, light: light)
     }
 
     /// Der rechnende Teil, getrennt testbar.
