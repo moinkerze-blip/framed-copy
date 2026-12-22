@@ -3,6 +3,29 @@ import XCTest
 @testable import SceneGuide
 
 final class AestheticShotTests: XCTestCase {
+    // Compare both crops in the same normalized source image, independent of labels.
+    private func compareCrops(_ original: NormRect, _ alternative: NormRect, subject: NormRect)
+        throws -> (iou: Double, originalCoverage: Double, alternativeCoverage: Double) {
+        let shared = original.intersection(alternative).area
+        let union = original.area + alternative.area - shared
+        guard union > 0, subject.area > 0 else { throw ComparisonError.emptyRegion }
+        return (shared / union, subject.intersection(original).area / subject.area,
+                subject.intersection(alternative).area / subject.area)
+    }
+
+    private enum ComparisonError: Error { case emptyRegion }
+
+    func testCropComparisonMeasuresOverlapAndSubjectRetention() throws {
+        let left = NormRect(x: 0, y: 0, width: 0.5, height: 1)
+        let right = NormRect(x: 0.25, y: 0, width: 0.5, height: 1)
+        let subject = NormRect(x: 0.375, y: 0.25, width: 0.25, height: 0.5)
+        let result = try compareCrops(left, right, subject: subject)
+        XCTAssertEqual(result.iou, 1.0 / 3.0, accuracy: 1e-9)
+        XCTAssertEqual(result.originalCoverage, 0.5)
+        XCTAssertEqual(result.alternativeCoverage, 1)
+        XCTAssertThrowsError(try compareCrops(left, right, subject: NormRect(x: 0, y: 0, width: 0, height: 1)))
+    }
+
     private typealias Color = SIMD3<Double>
     private struct Extractor: SceneFeatureExtracting {
         let scene: SceneFeatures
@@ -95,6 +118,9 @@ final class AestheticShotTests: XCTestCase {
                                                                  photoAspect: 0.75, maximumMagnification: 4))
         XCTAssertGreaterThan(opportunity.rect.center.x, 0.5)
         XCTAssertGreaterThan(subtle.intersection(opportunity.rect).area / subtle.area, 0.98)
+        let comparison = try compareCrops(baseline.rect, opportunity.rect, subject: subtle)
+        XCTAssertLessThan(comparison.iou, 0.70)
+        print("Visual opportunity IoU=\(comparison.iou) coverage=\(comparison.originalCoverage) -> \(comparison.alternativeCoverage)")
         let selected = try RuleBasedSceneAnalyzer(extractor: Extractor(scene: scene)).suggestion(
             for: scene, analysisZoom: 1, context: AnalysisContext(zoomRange: 1...4))
         XCTAssertGreaterThan(selected.rect.center.x, 0.5)
