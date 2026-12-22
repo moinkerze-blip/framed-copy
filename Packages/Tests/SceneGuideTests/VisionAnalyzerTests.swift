@@ -153,6 +153,42 @@
 
         let context = AnalysisContext(aspectRatio: 0.75, zoomRange: 1...10)
 
+        /// Separate Diagnose ohne Einfluss auf die Messschleife von testTwentyScenes.
+        /// Die Extraktion enthält Vision und Rasteraufbau. Kein optionales iPhone-Ranking.
+        func testVisionStageDurations() async throws {
+            let analyzer = RuleBasedSceneAnalyzer.onDevice()
+            let clock = ContinuousClock()
+            func milliseconds(_ duration: Duration) -> Double {
+                Double(duration.components.seconds) * 1000
+                    + Double(duration.components.attoseconds) / 1e15
+            }
+            let warmup = Self.frame(try Self.render(Self.scenes[0], orientation: .up), orientation: .up)
+            _ = try await analyzer.analyze(warmup, context: context)
+
+            var rows = ["Szene | Merkmale inkl. Raster (ms) | Planung (ms) | Region (ms oder –)"]
+            for scene in Self.scenes {
+                let frame = Self.frame(try Self.render(scene, orientation: .up), orientation: .up)
+                let start = clock.now
+                let features = try await analyzer.extractor.features(of: frame)
+                let extracted = clock.now
+                let plan = try analyzer.suggestion(
+                    for: features, analysisZoom: frame.zoomFactor, context: context)
+                let planned = clock.now
+                var region = "–"
+                if plan.rect.area <= analyzer.regionLabelMaximumArea {
+                    _ = await analyzer.extractor.labels(of: frame, in: plan.rect)
+                    let elapsed = clock.now - planned
+                    region = String(format: "%.2f", milliseconds(elapsed))
+                }
+                XCTAssertGreaterThan(plan.rect.area, 0, scene.name)
+                XCTAssertTrue(context.zoomRange.contains(plan.desiredZoom), scene.name)
+                let times = String(format: "%.2f | %.2f", milliseconds(extracted - start),
+                                   milliseconds(planned - extracted))
+                rows.append("\(scene.name) | \(times) | \(region)")
+            }
+            print(rows.joined(separator: "\n"))
+        }
+
         func testTwentyScenes() async throws {
             XCTAssertEqual(Self.scenes.count, 20)
             let analyzer = RuleBasedSceneAnalyzer.onDevice()
