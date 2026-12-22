@@ -161,6 +161,28 @@ public struct CropPlanner: Sendable {
         let primaryScore = photographicScore(primary, mass: interest.sum(primary))
         guard primaryScore.isFinite else { return nil }
         var best: CropPlan?
+        func consider(_ rect: NormRect, magnification: Double) {
+            let intersection = rect.intersection(primary).area
+            let union = rect.area + primary.area - intersection
+            // Cheap geometric checks first; summed-table and aesthetic queries only after.
+            guard union > 0, intersection / union < 0.70 else { return }
+            let mass = interest.sum(rect)
+            guard mass > 0 else { return }
+            // The independent search is for a different visual idea. Tighter
+            // views of the same subject are already handled by the main planner.
+            let shared = interest.sum(rect.intersection(primary))
+            guard shared / mass < 0.75,
+                  protected.allSatisfy({ cutAmount($0.rect, by: rect) == 0 }),
+                  features.objects.allSatisfy({ object in
+                      object.confidence < 0.30 || cutAmount(object.rect, by: primary) > 0
+                          || cutAmount(object.rect, by: rect) == 0
+                  }) else { return }
+            let aestheticScore = aesthetics.score(rect)
+            guard aestheticScore >= 0.22, hasAnchor(rect, mass: mass) else { return }
+            let value = photographicScore(rect, mass: mass, aestheticScore: aestheticScore)
+            guard value > (best?.score ?? -.infinity) else { return }
+            best = CropPlan(rect: rect, magnification: magnification, score: value)
+        }
         // Bounded coarse search across the entire view, including areas with low semantic attention.
         for magnification in configuration.zoomSteps where magnification <= maximumMagnification + 1e-9 {
             let width = base.width / magnification
@@ -169,29 +191,30 @@ public struct CropPlanner: Sendable {
                 for column in 0..<7 {
                     let rect = NormRect(x: (1 - width) * Double(column) / 6,
                                         y: (1 - height) * Double(row) / 6, width: width, height: height)
-                    let intersection = rect.intersection(primary).area
-                    let union = rect.area + primary.area - intersection
-                    // Cheap geometric checks first; summed-table and aesthetic queries only after.
-                    guard union > 0, intersection / union < 0.70 else { continue }
-                    let mass = interest.sum(rect)
-                    guard mass > 0 else { continue }
-                    // The independent search is for a different visual idea. Tighter
-                    // views of the same subject are already handled by the main planner.
-                    let shared = interest.sum(rect.intersection(primary))
-                    guard shared / mass < 0.75,
-                          protected.allSatisfy({ cutAmount($0.rect, by: rect) == 0 }),
-                          features.objects.allSatisfy({ object in
-                              object.confidence < 0.30 || cutAmount(object.rect, by: primary) > 0
-                                  || cutAmount(object.rect, by: rect) == 0
-                          }) else { continue }
-                    let aestheticScore = aesthetics.score(rect)
-                    guard aestheticScore >= 0.22, hasAnchor(rect, mass: mass) else { continue }
-                    let value = photographicScore(rect, mass: mass, aestheticScore: aestheticScore)
-                    guard value >= primaryScore + minimumGain, value > (best?.score ?? -.infinity) else { continue }
-                    best = CropPlan(rect: rect, magnification: magnification, score: value)
+                    consider(rect, magnification: magnification)
                 }
             }
         }
+        // Refine the independent idea between coarse grid points. This preserves
+        // small subjects and lets their surroundings determine the final framing.
+        if let coarse = best {
+            let width = coarse.rect.width
+            let height = coarse.rect.height
+            for divisor in [12.0, 24.0, 48.0] {
+                guard let center = best?.rect else { break }
+                let stepX = (1 - width) / divisor
+                let stepY = (1 - height) / divisor
+                for dx in [-stepX, 0, stepX] {
+                    for dy in [-stepY, 0, stepY] where dx != 0 || dy != 0 {
+                        let rect = NormRect(x: min(max(center.x + dx, 0), 1 - width),
+                                            y: min(max(center.y + dy, 0), 1 - height),
+                                            width: width, height: height)
+                        consider(rect, magnification: coarse.magnification)
+                    }
+                }
+            }
+        }
+        guard let best, best.score >= primaryScore + minimumGain else { return nil }
         return best
     }
 
