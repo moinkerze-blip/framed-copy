@@ -69,6 +69,53 @@ final class AestheticShotTests: XCTestCase {
         XCTAssertGreaterThan(crops[0].center.distance(to: crops[1].center), 0.35)
     }
 
+    func testInterestingSceneCanBeatObviousHighAttentionObject() throws {
+        // Left: a high-attention neutral rectangular object. Right: small dark
+        // subject, bright warm background, and coherent surrounding shapes.
+        let rgb = try grid { x, y in
+            if x < 0.48 {
+                return (0.10...0.34).contains(x) && (0.15...0.85).contains(y)
+                    ? Color(repeating: 0.58) : Color(repeating: 0.40)
+            }
+            if y > 0.66 { return Color(0.12, 0.18, 0.22) }
+            if (0.73...0.79).contains(x) && (0.43...0.70).contains(y) { return Color(0.06, 0.08, 0.10) }
+            return Color(0.93 - 0.4 * y, 0.48 + 0.15 * y, 0.25 + 0.35 * (1 - y))
+        }
+        let highAttention = NormRect(x: 0.10, y: 0.15, width: 0.24, height: 0.70)
+        let subtle = NormRect(x: 0.73, y: 0.43, width: 0.06, height: 0.24)
+        let saliency = SaliencyMap.fromRegions([.init(rect: highAttention, confidence: 1), .init(rect: subtle, confidence: 0.15)])
+        let scene = SceneFeatures(imageAspect: 0.75, saliency: saliency,
+                                  objects: [.init(rect: highAttention, confidence: 0.9)],
+                                  people: [.init(rect: subtle, confidence: 0.8)],
+                                  light: neutral, aestheticGrid: rgb)
+        let planner = CropPlanner()
+        let baseline = try XCTUnwrap(planner.plan(scene, photoAspect: 0.75, maximumMagnification: 4))
+        XCTAssertLessThan(baseline.rect.center.x, 0.5)
+        let opportunity = try XCTUnwrap(planner.visualOpportunity(to: baseline.rect, features: scene,
+                                                                 photoAspect: 0.75, maximumMagnification: 4))
+        XCTAssertGreaterThan(opportunity.rect.center.x, 0.5)
+        XCTAssertGreaterThan(subtle.intersection(opportunity.rect).area / subtle.area, 0.98)
+        let selected = try RuleBasedSceneAnalyzer(extractor: Extractor(scene: scene)).suggestion(
+            for: scene, analysisZoom: 1, context: AnalysisContext(zoomRange: 1...4))
+        XCTAssertGreaterThan(selected.rect.center.x, 0.5)
+    }
+
+    func testChangingObjectNameDoesNotChooseDifferentVisualRegion() throws {
+        let rgb = try grid { x, y in
+            if x > 0.55 && y > 0.35 && y < 0.65 { return Color(0.78, 0.24, 0.12) }
+            return Color(0.35, 0.5, 0.62)
+        }
+        var scene = features(rgb, subject: NormRect(x: 0.55, y: 0.35, width: 0.35, height: 0.3))
+        let context = AnalysisContext(zoomRange: 1...4)
+        let analyzer = RuleBasedSceneAnalyzer(extractor: Extractor(scene: scene))
+        scene.labels = [.init("door", 0.9)]
+        let door = try analyzer.suggestion(for: scene, analysisZoom: 1, context: context)
+        scene.labels = [.init("plant", 0.9)]
+        let plant = try analyzer.suggestion(for: scene, analysisZoom: 1, context: context)
+        XCTAssertEqual(door.rect, plant.rect)
+        XCTAssertEqual(door.desiredZoom, plant.desiredZoom)
+    }
+
     func testBlankWallDoesNotInventPhotoOpportunity() throws {
         let wall = try grid { _, _ in Color(repeating: 0.5) }
         XCTAssertNil(CropPlanner().plan(features(wall, subject: nil), photoAspect: 0.75, maximumMagnification: 4))

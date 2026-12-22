@@ -124,6 +124,23 @@ public struct RuleBasedSceneAnalyzer: SceneAnalyzing {
                !planner.hasFocusedGain(plan.rect, over: wide.rect, features: features) { plan = wide }
         }
 
+        // A clearly better independent photo region can beat the obvious object.
+        // This is a general visual comparison, not a hierarchy of object names.
+        if let opportunity = planner.visualOpportunity(to: plan.rect, features: features,
+                                                        photoAspect: context.aspectRatio,
+                                                        maximumMagnification: maximumMagnification,
+                                                        minimumGain: 0.12) {
+            // A broad panorama should retain its context unless a close-up has a
+            // compact visual subject or clear gain in localized attention.
+            let compactSubject = (features.objects + features.people + features.faces).contains { region in
+                region.confidence >= 0.35 && region.rect.area > 0 && region.rect.area < 0.15
+                    && region.rect.intersection(opportunity.rect).area / region.rect.area >= 0.98
+            }
+            if !landscape || opportunity.magnification <= landscapeMaximumMagnification || compactSubject
+                || planner.hasFocusedGain(opportunity.rect, over: plan.rect, features: features) {
+                plan = opportunity
+            }
+        }
         let light = lightClassifier.classify(features.light)
         let desiredZoom = min(
             max(analysisZoom * plan.magnification, context.zoomRange.lowerBound),
