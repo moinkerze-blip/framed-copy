@@ -104,3 +104,11 @@ Für jede Entscheidung Datum, Begründung und Folgen festhalten.
   - Höchstens 1024 px lange Seite und zusammen höchstens 5 MB.
   - Nur im Testziel, nie im App-Bundle.
 - **Folgen:** Tests mit diesen Fotos messen Qualität und Laufzeit. Die 300-ms-Grenze bleibt.
+
+## 2026-12-22 · Zielrahmen gleitet weich nach
+- Der Projektinhaber hat „Weich nachgleiten“ gewählt. Der Zielrahmen behält die Feder aus DESIGN.md §7 (Antwort 0,25 s, kein Überschwingen). Das Umspringen des Pfeils wird gelöst, ohne die Feder zu entfernen.
+
+## 2026-12-22 · Kräftigere eigene Looks
+- Die sechs Looks waren auf Tageslichtbildern kaum vom Original zu unterscheiden. Der Projektinhaber hat am 22.12. nach einem Vergleichsbild „Looks übernehmen“ gewählt.
+- Namen, Anzahl und Reihenfolge bleiben. Die Farben entstehen weiter aus eigenen Formeln in `tools/looks/make_looks.py`, nicht aus Farbtabellen oder Messwerten der Referenz.
+- Hauttöne werden etwas heller. Vor der Veröffentlichung mit echten Porträts auf dem Gerät prüfen.

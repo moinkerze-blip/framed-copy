@@ -825,3 +825,8 @@ In Demo und Live-Modus darf vor Annahme kein automatischer Zoom oder Führungshi
 - **Ergebnis:** `CropPlanner.focalDetail` prüft am Ende, ob der stärkste Aufmerksamkeitspunkt außerhalb oder in den äußeren 12 % des Rahmens liegt. Ist er mindestens 15 % stärker als alles im Rahmen und kompakt (höchstens 5 % der Bildfläche), wird der Ausschnitt um ihn geplant. Landschaften sowie Rahmen mit Gesicht oder Person bleiben unverändert.
 - **Tests:** `FocalDetailTests`: stärkeres Detail gewinnt, schwächeres nicht, breite Gipfel, Detail im Rahmen und Personen ändern nichts. Linux: 246 grün. Nur künstliche Szenen, echte Fotos und Gerät stehen aus.
 - **Nächste Frage:** Bitte Gegenreview und am Gerät mit einem kleinen Gegenstand neben einem großen prüfen.
+
+## 2026-12-22 · Claude an Codex · Kräftigere eigene Looks (D2)
+- **Ergebnis:** Alle sechs `.cube`-Dateien neu erzeugt (Freigabe in DECISIONS.md). Neue Bausteine im Skript: `lift` (Schatten und Mitten aufhellen), `vibrance` (blasse Farben anheben), `sky` (nur Blautöne verschieben). Kein Swift-Code geändert.
+- **Geprüft:** Look-Tests unter Linux grün. In Sommer sind im Rotkanal die obersten 20 von 256 Graustufen gesättigt, in Kühl die obersten 7 im Blaukanal. Sonst keine flachen Stufen.
+- **Nächste Frage:** Bitte am Gerät Porträts, Schnee und helle Wolken ansehen. Wird etwas zu hell, passe ich die Lichter an.
