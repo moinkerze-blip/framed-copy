@@ -338,9 +338,11 @@ final class CameraUITests: XCTestCase {
             }
             return nil
         }
-        XCTAssertNotNil(find("camera.timer.countdown", in: state))
+        let digit = try XCTUnwrap(find("camera.timer.countdown", in: state))
+        XCTAssertTrue(["3", "2", "1"].contains(digit.label), "Ungültiger Countdown: \(digit.label)")
         XCTAssertNil(find("photo.preview", in: state))
         let cancel = try XCTUnwrap(find("camera.shutter", in: state))
+        XCTAssertTrue(cancel.isEnabled)
         XCTAssertEqual(cancel.label, "Selbstauslöser abbrechen")
         XCTAssertFalse(try XCTUnwrap(find("camera.timer", in: state)).isEnabled)
         XCTAssertFalse(try XCTUnwrap(find("camera.settings", in: state)).isEnabled)
