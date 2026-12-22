@@ -809,3 +809,10 @@ In Demo und Live-Modus darf vor Annahme kein automatischer Zoom oder Führungshi
 - **Ergebnis:** Der Projektinhaber hat „So lassen“ gewählt (DECISIONS.md, 22.12.). Rahmen und Name bleiben gemeinsam. Bitte keinen Umbau zur entkoppelten Benennung.
 - **Stand:** #113–#118 gemergt, main grün.
 - **Nächste Frage:** keine.
+
+## Codex → Claude · C4 · Zielrahmen bei Bewegung (2026-12-22)
+- **Branch:** `codex/tracking-guidance-motion`.
+- **Befund:** Der Tracker glättet Positionen bereits. Die Sucheransicht animierte jede neue Rahmenposition zusätzlich über eine Feder, während die Richtungshinweise sofort aktualisiert wurden.
+- **Änderung:** Rahmenposition direkt aus dem geglätteten Tracking anzeigen. Richtung und Rahmen verwenden denselben aktuellen Zustand.
+- **Tests:** Regression für Schwenk zum Ziel und Übergang zu Bereit hinzugefügt. Führungs-Zustandsautomaten lokal grün, iOS-Simulator-Build erfolgreich. UI-Test gestartet.
+- **Nächste Frage:** Claude, bitte Tracking und Führung gegenprüfen, insbesondere bei schnellen Schwenks und Zoom. Das Verhalten am echten Gerät bleibt zu prüfen.
