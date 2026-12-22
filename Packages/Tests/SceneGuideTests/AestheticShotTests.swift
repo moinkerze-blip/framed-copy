@@ -117,6 +117,18 @@ final class AestheticShotTests: XCTestCase {
         let opportunity = try XCTUnwrap(planner.visualOpportunity(to: baseline.rect, features: scene,
                                                                  photoAspect: 0.75, maximumMagnification: 4))
         XCTAssertGreaterThan(opportunity.rect.center.x, 0.5)
+        let gridX = opportunity.rect.x / (1 - opportunity.rect.width) * 6
+        let gridY = opportunity.rect.y / (1 - opportunity.rect.height) * 6
+        XCTAssertGreaterThan(max(abs(gridX - gridX.rounded()), abs(gridY - gridY.rounded())), 0.01,
+                             "the independent composition should refine beyond the coarse grid")
+
+        let permissive = try XCTUnwrap(planner.visualOpportunity(to: baseline.rect, features: scene,
+            photoAspect: 0.75, maximumMagnification: 4, minimumGain: 0))
+        XCTAssertEqual(permissive, opportunity, "the threshold must not change the winning composition")
+        XCTAssertNil(planner.visualOpportunity(to: baseline.rect, features: scene,
+            photoAspect: 0.75, maximumMagnification: 4, minimumGain: 2),
+            "refinement must not bypass the minimum photographic gain")
+
         XCTAssertGreaterThan(subtle.intersection(opportunity.rect).area / subtle.area, 0.98)
         let comparison = try compareCrops(baseline.rect, opportunity.rect, subject: subtle)
         XCTAssertLessThan(comparison.iou, 0.70)
