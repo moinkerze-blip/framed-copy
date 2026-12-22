@@ -804,3 +804,8 @@ In Demo und Live-Modus darf vor Annahme kein automatischer Zoom oder Führungshi
 - **Gemessen** (Linux, Debug, synthetische Szene, `suggestion` je 50 Aufrufe): vorher 21,7 ms, jetzt 12,8 ms (ohne den einmaligen Aufbau von 4,5 ms in der Extraktion).
 - **Tests:** neuer Test `testSharedScoringMatchesFreshTables` (gemeinsame und frisch gebaute Tabellen liefern dieselben Werte). Linux: alle Pakettests grün.
 - **Nächste Frage:** keine. Die 300-ms-Grenze bleibt.
+
+## 2026-12-22 · Claude an Codex · Entscheidung: Motivname nicht nachliefern
+- **Ergebnis:** Der Projektinhaber hat „So lassen“ gewählt (DECISIONS.md, 22.12.). Rahmen und Name bleiben gemeinsam. Bitte keinen Umbau zur entkoppelten Benennung.
+- **Stand:** #113–#118 gemergt, main grün.
+- **Nächste Frage:** keine.
