@@ -99,6 +99,13 @@ final class AestheticShotTests: XCTestCase {
         XCTAssertGreaterThan(max(abs(gridX - gridX.rounded()), abs(gridY - gridY.rounded())), 0.01,
                              "the independent composition should refine beyond the coarse grid")
 
+        let permissive = try XCTUnwrap(planner.visualOpportunity(to: baseline.rect, features: scene,
+            photoAspect: 0.75, maximumMagnification: 4, minimumGain: 0))
+        XCTAssertEqual(permissive, opportunity, "the threshold must not change the winning composition")
+        XCTAssertNil(planner.visualOpportunity(to: baseline.rect, features: scene,
+            photoAspect: 0.75, maximumMagnification: 4, minimumGain: 2),
+            "refinement must not bypass the minimum photographic gain")
+
         XCTAssertGreaterThan(subtle.intersection(opportunity.rect).area / subtle.area, 0.98)
         let selected = try RuleBasedSceneAnalyzer(extractor: Extractor(scene: scene)).suggestion(
             for: scene, analysisZoom: 1, context: AnalysisContext(zoomRange: 1...4))
