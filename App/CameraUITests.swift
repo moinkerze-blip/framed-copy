@@ -603,7 +603,7 @@ final class CameraUITests: XCTestCase {
     }
 
     @MainActor
-    func testLastPhotoReopensSavedEditAndDiscardRemovesIt() {
+    func testLastPhotoReopensSavedEditAndDiscardRemovesIt() throws {
         let app = XCUIApplication()
         app.launchArguments = ["--demo-camera", "--test-photo-library"]
         app.launch()
@@ -633,6 +633,19 @@ final class CameraUITests: XCTestCase {
         XCTAssertEqual(last.label, "Letztes Foto öffnen")
         XCTAssertEqual(last.value as? String, "Frisch")
         snapshot(app, name: "Kamera – Letztes Foto")
+
+        // A new countdown locks the thumbnail. Discarding the new shot keeps the saved edit.
+        shutter.tap()
+        let countdown = app.descendants(matching: .any)["camera.timer.countdown"]
+        XCTAssertTrue(countdown.waitForExistence(timeout: 2))
+        let state = try app.snapshot()
+        XCTAssertNotNil(find("camera.timer.countdown", in: state))
+        XCTAssertFalse(try XCTUnwrap(find("camera.lastPhoto", in: state)).isEnabled)
+        XCTAssertTrue(preview.waitForExistence(timeout: 15))
+        app.buttons["photo.discard"].tap()
+        XCTAssertTrue(last.waitForExistence(timeout: 15))
+        XCTAssertTrue(last.isEnabled)
+        XCTAssertEqual(last.value as? String, "Frisch")
 
         last.tap()
         XCTAssertTrue(preview.waitForExistence(timeout: 15))
