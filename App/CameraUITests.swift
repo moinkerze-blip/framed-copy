@@ -329,6 +329,7 @@ final class CameraUITests: XCTestCase {
         XCTAssertEqual(cancel.label, "Selbstauslöser abbrechen")
         XCTAssertFalse(try XCTUnwrap(find("camera.timer", in: state)).isEnabled)
         XCTAssertFalse(try XCTUnwrap(find("camera.settings", in: state)).isEnabled)
+        XCTAssertFalse(try XCTUnwrap(find("camera.scan", in: state)).isEnabled)
         snapshot(app, name: "Selbstauslöser – Countdown")
         XCTAssertTrue(preview.waitForExistence(timeout: 10))
         XCTAssertFalse(countdown.exists)

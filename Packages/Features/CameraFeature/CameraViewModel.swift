@@ -483,7 +483,12 @@ final class CameraViewModel {
         guide.send(.cancelTapped)
     }
 
+    var canUseScanButton: Bool {
+        !photo.isCapturing && (timerSeconds == 0 || guide.viewState.button == .cancel || selection != nil)
+    }
+
     func scan() {
+        guard canUseScanButton else { return }
         if selection != nil { clearSelection(); return }
         guard status == .running, !shutterDimmed, !photo.isCapturing, photo.capture == nil else { return }
         switch guide.viewState.button {
