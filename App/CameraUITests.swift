@@ -307,7 +307,7 @@ final class CameraUITests: XCTestCase {
     }
 
     @MainActor
-    func testSelfTimerCountsDownCancelsAndTakesPhoto() {
+    func testSelfTimerCountsDownCancelsAndTakesPhoto() throws {
         let app = launchDemo()
         let timer = app.buttons["camera.timer"]
         let shutter = app.buttons["camera.shutter"]
@@ -329,10 +329,21 @@ final class CameraUITests: XCTestCase {
 
         shutter.tap()
         XCTAssertTrue(countdown.waitForExistence(timeout: 2))
-        XCTAssertFalse(preview.exists)
-        XCTAssertEqual(shutter.label, "Selbstauslöser abbrechen")
-        XCTAssertFalse(timer.isEnabled)
-        XCTAssertFalse(app.buttons["camera.settings"].isEnabled)
+        // Alle Zustände aus demselben Zeitpunkt lesen, auch auf langsamen Simulatoren.
+        let state = try app.snapshot()
+        func find(_ id: String, in node: XCUIElementSnapshot) -> XCUIElementSnapshot? {
+            if node.identifier == id { return node }
+            for child in node.children {
+                if let match = find(id, in: child) { return match }
+            }
+            return nil
+        }
+        XCTAssertNotNil(find("camera.timer.countdown", in: state))
+        XCTAssertNil(find("photo.preview", in: state))
+        let cancel = try XCTUnwrap(find("camera.shutter", in: state))
+        XCTAssertEqual(cancel.label, "Selbstauslöser abbrechen")
+        XCTAssertFalse(try XCTUnwrap(find("camera.timer", in: state)).isEnabled)
+        XCTAssertFalse(try XCTUnwrap(find("camera.settings", in: state)).isEnabled)
         snapshot(app, name: "Selbstauslöser – Countdown")
         XCTAssertTrue(preview.waitForExistence(timeout: 10))
         XCTAssertFalse(countdown.exists)
