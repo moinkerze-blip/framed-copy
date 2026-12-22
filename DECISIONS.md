@@ -39,7 +39,7 @@ Für jede Entscheidung Datum, Begründung und Folgen festhalten.
 
 ## 2026-12-20 · Selbstauslöser nur mit 3 Sekunden (F14)
 - **Begründung:** In den Referenzvideos ist nur das Uhr-Symbol zu sehen, die Funktion nicht ([V] 3 s/10 s). Für Gruppenfotos ist ein Timer nötig. Der Nutzer hat entschieden: nur 3 Sekunden.
-- **Folgen:** Das Uhr-Symbol unter dem Hinweistext schaltet zwischen „Aus“ und „3 s“. Mit eingeschaltetem Timer startet der Auslöser einen Countdown 3, 2, 1 in der Mitte des Suchers, danach wird das Foto aufgenommen. Ein erneutes Tippen auf den Auslöser bricht ab. Die Einstellung bleibt bis zum Ausschalten erhalten. Während des Countdowns sind Timer-Umschalter, manueller Rahmen und Kamerawechsel gesperrt; Scan und Führung laufen weiter. 10 Sekunden gibt es nicht.
+- **Folgen:** Das Uhr-Symbol unter dem Hinweistext schaltet zwischen „Aus“ und „3 s“. Mit eingeschaltetem Timer startet der Auslöser einen Countdown 3, 2, 1 in der Mitte des Suchers, danach wird das Foto aufgenommen. Ein erneutes Tippen auf den Auslöser bricht ab. Die Einstellung bleibt bis zum Ausschalten erhalten. Während des Countdowns sind Timer-Umschalter, manueller Rahmen, Kamerawechsel und der Start eines neuen oder erneuten Scans gesperrt. Eine laufende Analyse oder Führung geht weiter und lässt sich über „Scan abbrechen“ beenden. 10 Sekunden gibt es nicht.
 
 ## 2026-12-20 · Miniatur des letzten Fotos (F16)
 - **Begründung:** In den Referenzvideos ist links neben dem Auslöser nur eine kleine Miniatur zu sehen ([T]), was sie öffnet, ist offen ([V]). Der Nutzer hat entschieden: bauen, und zwar nur für das zuletzt gespeicherte Foto, ohne Galerie.
