@@ -77,7 +77,8 @@
         }()
 
         public func features(of frame: CameraFrame) async throws -> SceneFeatures {
-            try extract(frame)
+            try Task.checkCancellation()
+            return try extract(frame)
         }
 
         public func labels(of frame: CameraFrame, in rect: NormRect) async -> [ClassificationLabel]? {
@@ -109,6 +110,7 @@
                 let scaled = part.transformed(by: CGAffineTransform(scaleX: scale, y: scale))
                 guard let small = context.createCGImage(scaled, from: scaled.extent.integral, format: .RGBA8,
                                                        colorSpace: CGColorSpace(name: CGColorSpace.sRGB)) else { return nil }
+                guard !Task.isCancelled else { return nil }
                 let request = VNCalculateImageAestheticsScoresRequest()
                 do { try VNImageRequestHandler(cgImage: small, orientation: .up, options: [:]).perform([request]) }
                 catch { return nil }
@@ -120,7 +122,7 @@
 
         /// Klassifiziert nur den Ausschnitt `rect` des Sucherbilds (F7–F11).
         func classify(_ frame: CameraFrame, in rect: NormRect) -> [ClassificationLabel]? {
-            guard let image = regionImage(frame, in: rect) else { return nil }
+            guard !Task.isCancelled, let image = regionImage(frame, in: rect) else { return nil }
             return classifyRegion(image)
         }
 
@@ -143,6 +145,7 @@
         }
 
         func classifyRegion(_ small: CGImage) -> [ClassificationLabel]? {
+            guard !Task.isCancelled else { return nil }
             let classify = VNClassifyImageRequest()
             do {
                 try VNImageRequestHandler(cgImage: small, orientation: .up, options: [:])
@@ -150,6 +153,7 @@
             } catch {
                 return nil
             }
+            guard !Task.isCancelled else { return nil }
             return (classify.results ?? [])
                 .filter { $0.confidence > 0.05 }
                 .sorted { $0.confidence > $1.confidence }
@@ -189,7 +193,9 @@
             let people = Self.peopleRequest()
             let horizon = VNDetectHorizonRequest()
             let classify = VNClassifyImageRequest()
+            try Task.checkCancellation()
             try? handler.perform([attention, objectness, faces, people, horizon, classify])
+            try Task.checkCancellation()
             if attention.results?.first == nil {
                 do {
                     try handler.perform([attention])
