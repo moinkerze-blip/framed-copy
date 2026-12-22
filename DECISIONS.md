@@ -112,3 +112,8 @@ Für jede Entscheidung Datum, Begründung und Folgen festhalten.
 - Die sechs Looks waren auf Tageslichtbildern kaum vom Original zu unterscheiden. Der Projektinhaber hat am 22.12. nach einem Vergleichsbild „Looks übernehmen“ gewählt.
 - Namen, Anzahl und Reihenfolge bleiben. Die Farben entstehen weiter aus eigenen Formeln in `tools/looks/make_looks.py`, nicht aus Farbtabellen oder Messwerten der Referenz.
 - Hauttöne werden etwas heller. Vor der Veröffentlichung mit echten Porträts auf dem Gerät prüfen.
+
+## 2026-12-22 · Eigener Look „Winter“ für Schnee und Skiaufnahmen
+- Der Projektinhaber wünscht einen Look, der im Winter und Schnee gut aussieht. Er steht zwischen Sommer und Frisch.
+- Er nimmt den Blaustich nur aus hellem, blassem Schnee, vertieft blauen Himmel und lässt Haut warm. Eigene Formel in `tools/looks/make_looks.py`.
+- Er wird nicht automatisch empfohlen. Die freigegebene Zuordnung Licht → Look bleibt unverändert.

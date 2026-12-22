@@ -47,7 +47,7 @@ def channel_gain(c, gains):
     return c * np.array(gains)
 
 
-# --- Die sechs Looks --------------------------------------------------------------------
+# --- Die sieben Looks --------------------------------------------------------------------
 
 
 def lift(c, amount):
@@ -74,6 +74,21 @@ def sommer(c):  # warme Lichter, Himmel Richtung Türkis
     c = contrast(c, 0.45)
     c = vibrance(c, 0.38)
     return fade(c, 0.015)
+
+
+def winter(c):  # Schnee und Berge: weißer Schnee, tiefer Himmel, kräftige Farben
+    y = luma(c)
+    spread = c.max(-1, keepdims=True) - c.min(-1, keepdims=True)
+    pale = np.clip(1 - spread / 0.42, 0, 1)
+    bluish = np.clip((c[..., 2:3] - c[..., 0:1]) * 12, 0, 1)
+    snow = pale**2 * (3 - 2 * pale) * bluish * np.clip(y * 1.6 - 0.2, 0, 1)
+    c = c + 0.70 * snow * (y - c)  # Blaustich nur aus hellem, blassem Schnee nehmen
+    c = lift(c, 0.17)
+    c = sky(c, (-0.10, -0.05, -0.02))
+    c = contrast(c, 0.50)
+    c = vibrance(c, 0.38)
+    c = tone(c, (-0.008, 0.0, 0.018), (0.012, 0.004, -0.004))
+    return fade(c, 0.01, 0.012)
 
 
 def frisch(c):  # klar und knackig, kräftiges Blau
@@ -121,6 +136,7 @@ def grafit(c):  # Schwarzweiß mit starkem Kontrast, dunkler Himmel
 
 LOOKS = [
     ("sommer", sommer),
+    ("winter", winter),
     ("frisch", frisch),
     ("matt", matt),
     ("kuehl", kuehl),
@@ -231,6 +247,24 @@ def scene_city():
     return pil
 
 
+def scene_snow():
+    snow, shade = (226, 232, 243), (150, 172, 212)
+    sky_part = np.broadcast_to(vertical((0.23, 0.41, 0.69), (0.59, 0.73, 0.89)), (H, W, 3))
+    pil = Image.fromarray((sky_part * 255).astype(np.uint8))
+    d = ImageDraw.Draw(pil)
+    d.polygon([(0, 85), (35, 35), (60, 70), (95, 25), (150, 90), (150, 200), (0, 200)], fill=shade)
+    d.polygon([(95, 25), (150, 90), (105, 100), (90, 60)], fill=snow)
+    d.polygon([(0, 108), (150, 90), (150, 200), (0, 200)], fill=snow)
+    for i in range(8):
+        d.polygon([(4 + i * 7, 112), (8 + i * 7, 92), (12 + i * 7, 112)], fill=(34, 52, 44))
+    d.polygon([(72, 165), (128, 172), (92, 176)], fill=shade)
+    d.rectangle((64, 142, 78, 168), fill=(36, 40, 58))
+    d.rectangle((61, 112, 81, 145), fill=(196, 44, 38))
+    d.ellipse((63, 94, 79, 113), fill=(222, 170, 142))
+    d.pieslice((62, 90, 80, 111), 180, 360, fill=(240, 190, 40))
+    return pil.filter(ImageFilter.GaussianBlur(0.7))
+
+
 def scene_chart():
     pil = Image.new("RGB", (W, H), (0, 0, 0))
     d = ImageDraw.Draw(pil)
@@ -250,7 +284,7 @@ def scene_chart():
 
 
 def board():
-    scenes = [scene_sunset(), scene_portrait(), scene_foliage(), scene_city(), scene_chart()]
+    scenes = [scene_sunset(), scene_portrait(), scene_foliage(), scene_city(), scene_snow(), scene_chart()]
     arrays = [np.asarray(s, dtype=np.float64) / 255 for s in scenes]
     tables = [("original", None)] + [(n, t) for n, t in TABLES]
     pad, label = 6, 18

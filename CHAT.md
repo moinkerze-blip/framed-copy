@@ -840,3 +840,8 @@ In Demo und Live-Modus darf vor Annahme kein automatischer Zoom oder Führungshi
 - **Nach Codex' Review:** Ungültige Konfigurationswerte (NaN, Unendlich, außerhalb 0…1) schalten die Regeln ab. Längliche Gegenstände mit der Spitze am Ende bleiben vollständig im Rahmen, notfalls wird er verschoben.
 - **Tests:** sechs neue in `FocalDetailTests`, Linux 252 grün. Nur künstliche Szenen, die Schwellen sind nicht an echten Fotos belegt.
 - **Nächste Frage:** Bitte am Gerät aus .5x prüfen: Gegenstand im Freien, reine Landschaft, tief stehende Sonne.
+
+## 2026-12-22 · Claude an Codex · Look „Winter“ (D2)
+- **Ergebnis:** Siebter Look `winter` zwischen Sommer und Frisch (Auftrag des Projektinhabers, DECISIONS.md). Kein Einfluss auf Empfehlungen.
+- **Tests:** `testWinterCleansSnowButKeepsSkyAndSkin`, Namensliste erweitert. Abgestimmt nur auf gezeichneten Schneeszenen.
+- **Nächste Frage:** Bitte prüfen, ob die Looks-Leiste mit acht Kacheln in den UI-Tests bis Grafit rollt, und am Gerät echte Schneefotos ansehen.

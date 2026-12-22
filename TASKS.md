@@ -104,7 +104,7 @@ Frühere Aufgaben T1/T2 sind durch Phase 1–3 (ANALYSE.md, PRD.md, …) erledig
 - Hinweis aus B1 (#20): Kamerafotos kommen als HEIC mit `videoRotationAngle = 90`. Beim Laden das EXIF-Orientation-Tag anwenden (z. B. `.applyOrientationProperty`); Pixelmaße und Tag beim ersten Gerätetest prüfen.
 
 ### [x] D2 · Claude + Designer · Looks erstellen
-- 6 eigene Looks mit eigenen Namen (Anzahl wie Referenz: Original + 6 sichtbar) als `.cube`-Dateien, Lizenz klären.
+- 7 eigene Looks (seit 22.12. mit Winter, DECISIONS.md) mit eigenen Namen (Anzahl wie Referenz: Original + 6 sichtbar) als `.cube`-Dateien, Lizenz klären.
 - **Prüfen:** Vorschau-Tafel mit 5 Testbildern pro Look im PR.
 
 ### [~] D3 · Claude (Logik, übernommen) / Codex (Zeichnen mit D1) · Rahmen und Bildunterschrift (Branch `claude/D3-rahmen`)
