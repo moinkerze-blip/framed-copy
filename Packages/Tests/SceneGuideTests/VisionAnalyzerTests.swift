@@ -313,6 +313,26 @@
         }
 
         /// F7–F11: Ausschnitt-Klassifikation läuft auf dem Sucherbild und lehnt leere Rahmen ab.
+        func testCancelledVisionWorkSkipsClassification() async throws {
+            let scene = try XCTUnwrap(Self.scenes.first)
+            let frame = Self.frame(try Self.render(scene, orientation: .up), orientation: .up)
+            let extractor = VisionFeatureExtractor()
+            let scan = Task {
+                let image = try XCTUnwrap(extractor.regionImage(frame, in: .unit))
+                withUnsafeCurrentTask { $0?.cancel() }
+                XCTAssertNil(extractor.classifyRegion(image))
+                let labels = await extractor.labels(of: frame, in: .unit)
+                XCTAssertNil(labels)
+                do {
+                    _ = try await extractor.features(of: frame)
+                    XCTFail("Abgebrochene Extraktion lieferte Merkmale")
+                } catch is CancellationError {
+                    XCTAssertTrue(Task.isCancelled)
+                }
+            }
+            try await scan.value
+        }
+
         func testRegionLabels() async throws {
             let scene = try XCTUnwrap(Self.scenes.first { $0.name == "Motiv 0.5/0.5" })
             let extractor = VisionFeatureExtractor()
