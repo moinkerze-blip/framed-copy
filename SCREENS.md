@@ -40,7 +40,7 @@ Die Kamera ist der Start-Screen [V]. Der Editor ist ein Vollbild-Screen ohne eig
 | `manualSizing` | „Rahmen aufziehen.“ (gelb) | × | Rahmen mit Griff |
 | `manualAdjusting` | „Rahmen verschieben oder am Griff anpassen.“ | × | Rahmen mit Griffen rechts und unten, Annehmen/Ablehnen |
 | `countdown` | wie oben | × | Zahl 2, 1 |
-| `timerCountdown` | wie vorher (Führung läuft weiter) | wie vorher | Zahl 3, 2, 1 in der Suchermitte; Auslöser bricht ab |
+| `timerCountdown` | wie vorher (Führung läuft weiter) | Scan und erneuter Scan gesperrt, „Scan abbrechen“ bleibt aktiv | Zahl 3, 2, 1 in der Suchermitte. Der Auslöser bricht den Selbstauslöser ab. |
 | `capturing` | – | gesperrt | Abdunkeln |
 | `starting` | „Kamera wird gestartet…“ (Fortschrittsanzeige im Sucher) | ausgeblendet | – |
 | `noPermission` | „Erlaube den Kamerazugriff, um dein Motiv im Sucher zu sehen.“ + Knopf „Einstellungen öffnen“ | ausgeblendet | kein Sucher |
