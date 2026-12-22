@@ -410,6 +410,7 @@ final class SubjectNamerTests: XCTestCase {
 
 private struct FakeExtractor: SceneFeatureExtracting {
     var result: SceneFeatures
+    var cancelDuringFeatures = false
     var cancelDuringLabels = false
     var regionLabels: [ClassificationLabel]?
     var ratings: [ShotRating]?
@@ -423,7 +424,10 @@ private struct FakeExtractor: SceneFeatureExtracting {
 
     func aestheticRatings(of frame: CameraFrame, in rects: [NormRect]) async -> [ShotRating]? { ratings }
 
-    func features(of frame: CameraFrame) async throws -> SceneFeatures { result }
+    func features(of frame: CameraFrame) async throws -> SceneFeatures {
+        if cancelDuringFeatures { withUnsafeCurrentTask { $0?.cancel() } }
+        return result
+    }
     func labels(of frame: CameraFrame, in rect: NormRect) async -> [ClassificationLabel]? {
         if cancelDuringLabels { withUnsafeCurrentTask { $0?.cancel() } }
         return regionLabels
@@ -509,6 +513,24 @@ final class RuleBasedSceneAnalyzerTests: XCTestCase {
         let suggestion = try analyzer.suggestion(
             for: scene, analysisZoom: 1, context: AnalysisContext(zoomRange: 1...8))
         XCTAssertNil(suggestion.recommendedLookID)
+    }
+
+    /// Ein Abbruch während der Extraktion hat Vorrang vor einem fehlenden Motiv.
+    func testCancellationDuringExtractionPrecedesNoSubject() async throws {
+        let flat = features(
+            SaliencyMap(columns: 4, rows: 4, values: Array(repeating: 1, count: 16)))
+        var extractor = FakeExtractor(result: flat)
+        extractor.cancelDuringFeatures = true
+        let analyzer = RuleBasedSceneAnalyzer(extractor: extractor)
+        let scan = Task {
+            try await analyzer.analyze(frame(zoom: 1), context: AnalysisContext(zoomRange: 1...8))
+        }
+        do {
+            _ = try await scan.value
+            XCTFail("Abgebrochener Scan lieferte einen Vorschlag")
+        } catch is CancellationError {
+            XCTAssertTrue(scan.isCancelled)
+        }
     }
 
     func testCancellationDuringRegionLabelsDiscardsSuggestion() async throws {
