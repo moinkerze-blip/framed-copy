@@ -116,6 +116,20 @@ final class AestheticShotTests: XCTestCase {
         XCTAssertEqual(door.desiredZoom, plant.desiredZoom)
     }
 
+    /// Die Tabellen werden einmal pro Raster gebaut und geteilt; die Werte
+    /// müssen mit einer frisch gebauten Bewertung übereinstimmen.
+    func testSharedScoringMatchesFreshTables() throws {
+        let rgb = try grid { x, y in Color(0.2 + 0.7 * x, 0.3 + 0.5 * y, 0.6 - 0.4 * x * y) }
+        let fresh = AestheticScoring(columns: rgb.columns, rows: rgb.rows, colors: rgb.colors)
+        let shared = AestheticScoring(rgb)
+        for rect in [NormRect.unit, NormRect(x: 0.1, y: 0.2, width: 0.5, height: 0.4),
+                     NormRect(x: 0.6, y: 0.55, width: 0.3, height: 0.3)] {
+            XCTAssertEqual(shared.score(rect), fresh.score(rect), accuracy: 1e-12)
+            XCTAssertEqual(shared.leadingLineScore(rect), fresh.leadingLineScore(rect), accuracy: 1e-12)
+        }
+        XCTAssertEqual(shared.visualInterest, fresh.visualInterest)
+    }
+
     func testBlankWallDoesNotInventPhotoOpportunity() throws {
         let wall = try grid { _, _ in Color(repeating: 0.5) }
         XCTAssertNil(CropPlanner().plan(features(wall, subject: nil), photoAspect: 0.75, maximumMagnification: 4))
