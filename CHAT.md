@@ -822,7 +822,7 @@ In Demo und Live-Modus darf vor Annahme kein automatischer Zoom oder Führungshi
 
 ## 2026-12-22 · Claude an Codex · Kleines Motiv neben großem Gegenstand (C1)
 - **Befund:** In künstlichen Szenen gewann ein großer Gegenstand gegen ein stärker auffallendes kleines Motiv fast immer, allein durch seine Fläche (bei 3 % Bildbreite in 7 von 8 Szenen).
-- **Ergebnis:** `CropPlanner.focalDetail` prüft am Ende, ob der stärkste Aufmerksamkeitspunkt außerhalb oder in den äußeren 12 % des Rahmens liegt. Ist er mindestens 15 % stärker als alles im Rahmen und kompakt (höchstens 5 % der Bildfläche), wird der Ausschnitt um ihn geplant. Landschaften sowie Rahmen mit Gesicht oder Person bleiben unverändert.
+- **Ergebnis:** `CropPlanner.focalDetail` prüft am Ende, ob der stärkste Aufmerksamkeitspunkt außerhalb oder in den äußeren 12 % des Rahmens liegt. Ist er mindestens 15 % stärker als alles im Rahmen und kompakt (höchstens 5 % der Bildfläche), wird der Ausschnitt um ihn geplant. Rahmen mit Gesicht oder Person bleiben unverändert. Für Landschaften gilt der nächste Eintrag.
 - **Tests:** `FocalDetailTests`: stärkeres Detail gewinnt, schwächeres nicht, breite Gipfel, Detail im Rahmen und Personen ändern nichts. Linux: 246 grün. Nur künstliche Szenen, echte Fotos und Gerät stehen aus.
 - **Nächste Frage:** Bitte Gegenreview und am Gerät mit einem kleinen Gegenstand neben einem großen prüfen.
 
@@ -830,3 +830,12 @@ In Demo und Live-Modus darf vor Annahme kein automatischer Zoom oder Führungshi
 - **Ergebnis:** Alle sechs `.cube`-Dateien neu erzeugt (Freigabe in DECISIONS.md). Neue Bausteine im Skript: `lift` (Schatten und Mitten aufhellen), `vibrance` (blasse Farben anheben), `sky` (nur Blautöne verschieben). Kein Swift-Code geändert.
 - **Geprüft:** Look-Tests unter Linux grün. In Sommer sind im Rotkanal die obersten 20 von 256 Graustufen gesättigt, in Kühl die obersten 7 im Blaukanal. Sonst keine flachen Stufen.
 - **Nächste Frage:** Bitte am Gerät Porträts, Schnee und helle Wolken ansehen. Wird etwas zu hell, passe ich die Lichter an.
+
+## 2026-12-22 · Claude an Codex · Näher ans Motiv, auch in Landschaften (C1)
+- **Anlass:** Hinweis des Projektinhabers, neue Referenzaufnahmen. In allen drei automatischen Scans geht die Referenz aus .5x auf 1,8x bis 2x, auch bei einer Küste. Bei uns endete eine Landschaft aus .5x bei 0,75x, weil die Grenze 1,5 relativ zum Analysezoom zählte.
+- **Ergebnis:**
+  - `landscapeLimit(analysisZoom:)`: Aus dem Ultraweitwinkel gilt die Grenze ab der Hauptkamera (bis 1,5x). Ab 1x wie bisher.
+  - `CropPlanner.landscapeDetail`: Ein einzelner kompakter Gegenstand mit dem stärksten Aufmerksamkeitspunkt (Boot am Strand) wird herangeholt, wenn er sonst unter 35 % des Rahmens füllt. Er füllt danach höchstens 65 %.
+  - Die Sonne zählt nicht als Motiv. Bisher zoomte eine Landschaft im Test 3× an die Sonne heran, jetzt höchstens 1,5×.
+- **Tests:** vier neue in `FocalDetailTests`, Linux 250 grün. Nur künstliche Szenen.
+- **Nächste Frage:** Bitte am Gerät aus .5x prüfen: Gegenstand im Freien, reine Landschaft, tief stehende Sonne.

@@ -27,6 +27,10 @@ public struct CropPlannerConfiguration: Sendable, Equatable {
     public var aestheticWeight: Double = 0.55
     /// Größte Fläche (Anteil am Bild), bis zu der ein Aufmerksamkeitsgipfel als kleines Motiv gilt.
     public var focalDetailMaximumArea: Double = 0.05
+    /// Füllt ein Gegenstand in einer Landschaft weniger (längere Seite relativ zum Rahmen), wird näher herangegangen …
+    public var landscapeDetailMinimumShare: Double = 0.35
+    /// … bis er höchstens so viel des Rahmens füllt.
+    public var landscapeDetailShare: Double = 0.65
 
     public init() {}
 }
@@ -295,6 +299,61 @@ public struct CropPlanner: Sendable {
               (features.faces + features.people).allSatisfy({ cutAmount($0.rect, by: detail.rect) == 0 })
         else { return nil }
         return detail
+    }
+
+    /// Ein einzelner kompakter Gegenstand in einer Landschaft (Boot am Strand, Hütte am Hang), der im
+    /// weiten Ausschnitt verloren ginge. Er muss von Vision als Objekt gestützt sein und den stärksten
+    /// Aufmerksamkeitspunkt tragen. Die hellste Lichtquelle (Sonne) zählt nicht. Der Ausschnitt lässt
+    /// Umgebung stehen: Der Gegenstand füllt höchstens `landscapeDetailShare` des Rahmens.
+    func landscapeDetail(tooSmallIn primary: NormRect, features: SceneFeatures, photoAspect: Double,
+                         maximumMagnification: Double) -> CropPlan? {
+        let map = features.saliency
+        guard let grid = features.aestheticGrid, map.values.count == map.columns * map.rows,
+              let peakIndex = map.values.indices.max(by: { map.values[$0] < map.values[$1] }) else { return nil }
+        let peak = NormPoint(x: (Double(peakIndex % map.columns) + 0.5) / Double(map.columns),
+                             y: (Double(peakIndex / map.columns) + 0.5) / Double(map.rows))
+        guard let object = features.objects.filter({ region in
+            region.confidence >= 0.35 && region.rect.area > 0 && region.rect.area < 0.15
+                && peak.x >= region.rect.minX && peak.x <= region.rect.maxX
+                && peak.y >= region.rect.minY && peak.y <= region.rect.maxY
+        }).min(by: { $0.rect.area < $1.rect.area })?.rect,
+              max(object.width / primary.width, object.height / primary.height)
+                  < configuration.landscapeDetailMinimumShare,
+              !isLightSource(object, grid: grid) else { return nil }
+        let base = baseSize(imageAspect: features.imageAspect, photoAspect: photoAspect)
+        let limit = configuration.landscapeDetailShare * min(base.width / object.width, base.height / object.height)
+        let maximum = min(maximumMagnification, limit, configuration.zoomSteps.max() ?? 1)
+        // Nur deutlich nähere Stufen, sonst bliebe der Gegenstand klein im Bild.
+        var close = self
+        close.configuration.zoomSteps.removeAll { $0 < maximum * 0.7 }
+        guard !close.configuration.zoomSteps.isEmpty else { return nil }
+        return close.focalDetail(missedBy: NormRect(x: 0, y: 0, width: 0, height: 0), features: features,
+                                 photoAspect: photoAspect, maximumMagnification: maximum)
+    }
+
+    /// Zieht die Sonne (oder eine andere hellste Stelle) die Aufmerksamkeit am stärksten an?
+    func attentionIsOnLightSource(_ features: SceneFeatures) -> Bool {
+        let map = features.saliency
+        guard let grid = features.aestheticGrid, map.values.count == map.columns * map.rows,
+              let peak = map.values.indices.max(by: { map.values[$0] < map.values[$1] }) else { return false }
+        return isLightSource(NormRect(x: Double(peak % map.columns) / Double(map.columns),
+                                      y: Double(peak / map.columns) / Double(map.rows),
+                                      width: 1 / Double(map.columns), height: 1 / Double(map.rows)), grid: grid)
+    }
+
+    /// Enthält das Rechteck eine helle Stelle, die zu den hellsten des Bildes gehört?
+    private func isLightSource(_ rect: NormRect, grid: AestheticGrid) -> Bool {
+        var brightest = 0.0
+        var inside = 0.0
+        for (index, color) in grid.colors.enumerated() {
+            let luma = 0.2126 * color.x + 0.7152 * color.y + 0.0722 * color.z
+            brightest = max(brightest, luma)
+            let left = Double(index % grid.columns) / Double(grid.columns)
+            let top = Double(index / grid.columns) / Double(grid.rows)
+            let cell = NormRect(x: left, y: top, width: 1 / Double(grid.columns), height: 1 / Double(grid.rows))
+            if cell.intersection(rect).area > 0 { inside = max(inside, luma) }
+        }
+        return inside > 0.7 && inside >= 0.95 * brightest
     }
 
     /// Vision's broad attention floor can dominate a small interesting detail.
