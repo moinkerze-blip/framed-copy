@@ -39,6 +39,36 @@ final class AestheticShotTests: XCTestCase {
                              AestheticScoring(oneEdge).leadingLineScore(.unit) + 0.2)
     }
 
+    func testDistinctSmallVisualTargetsDoNotProduceSameLargeFrame() throws {
+        let planner = CropPlanner()
+        let positions = [NormPoint(x: 0.23, y: 0.3), NormPoint(x: 0.76, y: 0.7)]
+        var crops: [NormRect] = []
+        for center in positions {
+            let rgb = try grid { x, y in
+                let distance = hypot(x - center.x, y - center.y)
+                return distance < 0.08 ? Color(0.9, 0.3, 0.12) : Color(0.35, 0.48, 0.6)
+            }
+            // A diffuse attention floor is typical in a busy wide view. The
+            // local peak should drive the crop even though the entire view has mass.
+            let values = (0..<48).flatMap { row in
+                (0..<32).map { col in
+                    let dx = (Double(col) + 0.5) / 32 - center.x
+                    let dy = (Double(row) + 0.5) / 48 - center.y
+                    return 0.35 + 0.65 * exp(-(dx * dx + dy * dy) / 0.012)
+                }
+            }
+            let scene = SceneFeatures(imageAspect: 0.75,
+                saliency: SaliencyMap(columns: 32, rows: 48, values: values),
+                light: neutral, aestheticGrid: rgb)
+            let plan = try XCTUnwrap(planner.plan(scene, photoAspect: 0.75, maximumMagnification: 4))
+            XCTAssertGreaterThan(plan.magnification, 1.75, "localized detail should not always produce the largest crop")
+            XCTAssertTrue(plan.rect.minX <= center.x && plan.rect.maxX >= center.x)
+            XCTAssertTrue(plan.rect.minY <= center.y && plan.rect.maxY >= center.y)
+            crops.append(plan.rect)
+        }
+        XCTAssertGreaterThan(crops[0].center.distance(to: crops[1].center), 0.35)
+    }
+
     func testBlankWallDoesNotInventPhotoOpportunity() throws {
         let wall = try grid { _, _ in Color(repeating: 0.5) }
         XCTAssertNil(CropPlanner().plan(features(wall, subject: nil), photoAspect: 0.75, maximumMagnification: 4))

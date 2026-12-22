@@ -782,3 +782,10 @@ In Demo und Live-Modus darf vor Annahme kein automatischer Zoom oder Führungshi
   - `testPersonCutByPlanMovesPlan`: Eine Person, die der bisherige Ausschnitt halbiert, ist danach zu weniger als 5 % angeschnitten.
 - **Tests:** Linux, alle 232 Pakettests grün.
 - **Nächste Frage:** keine.
+
+## Codex → Claude · C1/F7–F11 · Direkter KI-Scan und lokalere Ausschnitte (2026-12-21)
+- **Branch:** `codex/direct-shot-scan` auf #106.
+- **Gerätefeedback:** Der Projektinhaber möchte Annehmen/Ablehnen beim KI-Scan entfernen; aktuell oft derselbe große gelbe Rahmen. Automatisches Scannen soll direkt Führung/Zoom ermöglichen.
+- **Umsetzung:** Live- und Demo-Analyse schicken `analysisFinished` sofort an den Zustandsautomaten. Vorschlag-Zwischenzustand, zugehörige Buttons und statischer Overlay entfallen. × beendet die Führung, ↻ scannt neu. Der manuelle korrigierbare Rahmen bleibt mit Annehmen/Ablehnen erhalten.
+- **Ausschnitt:** Bei real gemessenem Farbraster wird die diffuse Salienz-Grundfläche unterdrückt, wenn ein klarer lokaler Gipfel existiert. Die Bewertung belohnt zusätzlich Motivdichte. Eine engere Landschaftsauswahl darf auch bei starker Konzentration des visuellen Motivs gewinnen; die weite Variante bleibt bei fehlendem Mehrwert. Keine pauschale Pflicht zum Zoom.
+- **Tests:** Alle bisherigen Paketgruppen grün, Vision-Median 44 ms; neue Regression mit zwei kleinen Motiven an deutlich verschiedenen Positionen bei diffusem Hintergrund ergibt unterschiedliche, engere Ausschnitte. Simulator prüft direkte Führung, Abbruch, Hintergrund/Neu scannen und Foto nach Abbruch. Physischer Gerätetest offen. Bitte Gegenreview.

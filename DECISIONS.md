@@ -71,7 +71,8 @@ Für jede Entscheidung Datum, Begründung und Folgen festhalten.
 - **Begründung:** PRD.md F29 lässt den Inhalt von S4 offen. Codex hat zwei Statuszeilen für Kamera und „Fotos hinzufügen“ vorgeschlagen (#79). Sie helfen beim Gerätetest, eine fehlende Freigabe sofort zu erkennen. Der Nutzer hat entschieden: behalten.
 - **Folgen:** S4 zeigt „Kamera“ und „Fotos hinzufügen“ mit „Erlaubt“, „Nicht erlaubt“, „Eingeschränkt“, „Noch nicht angefragt“ oder „Unbekannt“. Die Anzeige fragt keine Berechtigung an und aktualisiert sich bei der Rückkehr in die App.
 
-## 2026-12-21 · Vorschlag nach dem Scan erst bestätigen (F7–F11)
+## 2026-12-21 · Vorschlag nach dem Scan erst bestätigen (F7–F11) – ersetzt
+- **Ersetzt** durch „KI-Scan führt direkt ohne Bestätigung“ (unten). Der Projektinhaber hat am 22.12. erneut „ohne Bestätigung“ gewählt.
 - **Begründung:** Codex hat in #86 vorgeschlagen, den Vorschlag nach dem Scan erst annehmen zu lassen. Der Nutzer hat zuerst „wie bisher“ gesagt, nach Abstimmung im Team dann entschieden: **mit Bestätigung**. Dieser Eintrag ersetzt den früheren Eintrag „Kein Bestätigungsschritt nach dem Scan“ vom selben Tag.
 - **Folgen:** Nach einem erfolgreichen Scan zeigt der Sucher den Motivnamen und den vorgeschlagenen Rahmen; Zoom und Führung starten noch nicht. „Annehmen“ startet Führung und Auto-Zoom für genau diesen Vorschlag. „Ablehnen“ verwirft ihn, die Kamera bleibt beim bisherigen Zoom. „Neu scannen“ sucht erneut, auch das neue Ergebnis braucht eine eigene Zustimmung. Manueller Zoom, Aufnahme und Wechsel in den Hintergrund verwerfen den Vorschlag. Umsetzung im Sucher: Codex (#89). Motivname passend zum Rahmen: Claude (SceneGuide).
 
@@ -85,3 +86,6 @@ Für jede Entscheidung Datum, Begründung und Folgen festhalten.
 - Der Projektinhaber bestätigt allgemeine Erkennung attraktiver Bildausschnitte, unabhängig von den Beispielmotiven. Das Apple-Vision-Framework ist bereits Bestandteil der iPhone-App. Auf iOS 18+ kann dessen lokale Ästhetikbewertung zwei geometrisch zulässige Kandidaten vergleichen; iOS 17 behält die lokale regelbasierte Auswahl. Keine neue Abhängigkeit, kein Server und keine Vision-Pro-App.
 ## 2026-12-21 · Frei rechteckiger manueller Motivrahmen
 - Der Projektinhaber wünscht unabhängige Breite und Höhe. Der Rahmen markiert das Motiv; der optische Zoom richtet sich nach der längeren normierten Seite, sodass das ganze Motiv im unveränderten 3:4-Foto bleibt.
+
+## 2026-12-21 · KI-Scan führt direkt ohne Bestätigung
+- Der Projektinhaber widerruft den Bestätigungsschritt für den automatischen KI-Scan. Der Scan-Knopf startet Suche, danach sofort Führung und Auto-Zoom bei Zentrierung. × bricht ab, ↻ scannt neu. Der manuelle frei verstellbare Rahmen behält seine eigenständige Bestätigung.

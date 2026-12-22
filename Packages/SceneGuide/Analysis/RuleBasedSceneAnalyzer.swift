@@ -120,7 +120,8 @@ public struct RuleBasedSceneAnalyzer: SceneAnalyzing {
            let wide = planner.plan(features, photoAspect: context.aspectRatio,
                                    maximumMagnification: min(maximumMagnification, landscapeMaximumMagnification)) {
             let scoring = AestheticScoring(grid)
-            if scoring.score(plan.rect) - scoring.score(wide.rect) < 0.06 { plan = wide }
+            if scoring.score(plan.rect) - scoring.score(wide.rect) < 0.06,
+               !planner.hasFocusedGain(plan.rect, over: wide.rect, features: features) { plan = wide }
         }
 
         let light = lightClassifier.classify(features.light)
