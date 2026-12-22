@@ -155,16 +155,41 @@ final class CropPlannerTests: XCTestCase {
     }
 
     /// Ohne Personen bleibt der bisherige Plan erhalten; Personen sind optional.
-    func testPeopleDefaultsToEmptyAndKeepsPlan() throws {
-        let saliency = map([(0.6, 0.4, 0.08, 1)])
-        let plain = features(saliency)
-        XCTAssertEqual(plain.people, [])
-        var withPeople = plain
-        withPeople.people = [DetectedRegion(rect: NormRect(x: 0.1, y: 0.5, width: 0.05, height: 0.15), confidence: 0.9)]
-        XCTAssertNotEqual(withPeople, plain)
+    func testPeopleDefaultsToEmpty() {
+        XCTAssertEqual(features(map([(0.6, 0.4, 0.08, 1)])).people, [])
+    }
+
+    /// Eine Person, die ganz im Ausschnitt liegt, ändert ihn nicht
+    /// (kein Horizont, kein zweites Objekt, also kein Kontextbonus).
+    func testPersonInsidePlanKeepsPlan() throws {
+        let plain = features(map([(0.6, 0.4, 0.08, 1)]))
         let before = try XCTUnwrap(planner.plan(plain, photoAspect: 0.75, maximumMagnification: 4))
-        let explicitEmpty = try XCTUnwrap(planner.plan(features(saliency), photoAspect: 0.75, maximumMagnification: 4))
-        XCTAssertEqual(explicitEmpty.rect, before.rect)
+        let person = NormRect(x: before.rect.center.x - before.rect.width * 0.1,
+                              y: before.rect.center.y - before.rect.height * 0.1,
+                              width: before.rect.width * 0.2, height: before.rect.height * 0.2)
+        var withPerson = plain
+        withPerson.people = [DetectedRegion(rect: person, confidence: 0.9)]
+        let after = try XCTUnwrap(planner.plan(withPerson, photoAspect: 0.75, maximumMagnification: 4))
+        XCTAssertEqual(after.rect, before.rect)
+    }
+
+    /// Eine Person, die der bisherige Ausschnitt halbiert, wird nicht angeschnitten.
+    func testPersonCutByPlanMovesPlan() throws {
+        let plain = features(map([(0.6, 0.4, 0.08, 1)]))
+        let before = try XCTUnwrap(planner.plan(plain, photoAspect: 0.75, maximumMagnification: 4))
+        let person = NormRect(x: before.rect.maxX - 0.04, y: before.rect.center.y - 0.06,
+                              width: 0.08, height: 0.12)
+        XCTAssertGreaterThan(cutFraction(person, by: before.rect), 0.3, "Vorbedingung: Person halb angeschnitten")
+        var withPerson = plain
+        withPerson.people = [DetectedRegion(rect: person, confidence: 0.9)]
+        let after = try XCTUnwrap(planner.plan(withPerson, photoAspect: 0.75, maximumMagnification: 4))
+        XCTAssertNotEqual(after.rect, before.rect)
+        XCTAssertLessThan(cutFraction(person, by: after.rect), 0.05)
+    }
+
+    private func cutFraction(_ region: NormRect, by crop: NormRect) -> Double {
+        let inside = region.intersection(crop).area / region.area
+        return min(inside, 1 - inside)
     }
 
     func testFlatMapWithoutObjectsHasNoSubject() {
