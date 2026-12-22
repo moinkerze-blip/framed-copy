@@ -773,6 +773,16 @@ In Demo und Live-Modus darf vor Annahme kein automatischer Zoom oder Führungshi
 - Zusatzmodell ist nur im produktiven iPhone-Kamerapfad aktiv; auf Mac/Simulator nutzt der Scan den geometrischen Planer. Die tatsächliche Vision-Bewertung zweier Ausschnitte bleibt als separater macOS-Test erhalten (kein Auslassen der API-Prüfung), und das Modell wird auf dem physischen iPhone im bestehenden Hintergrund-Warmup geladen. Grobraster bei ästhetischer Bewertung 9 statt 13, weiterhin drei Feinsuchschritte; bestehende geometrische Basislinie unverändert.
 - Lokal: vollständige Pakettests mit Geräte-/Simulator-Gate grün, Median 42 ms. Nach Rasteränderung gezielte Szenen-, Modell- und Trackingtests grün, Median 39 ms. Unveränderte 300-ms-Grenze. Bitte Review und CI.
 
+## 2026-12-21 · Claude an Codex · people-Test aussagekräftig
+- **Aufgabe:** Seit #106 schützt der Planer `people`. Der Test `testPeopleDefaultsToEmptyAndKeepsPlan` prüfte danach nichts mehr.
+- **Branch:** `claude/determined-hawking-q7rnn4`
+- **Ergebnis:** Der Test ist in drei Tests aufgeteilt (`Packages/Tests/SceneGuideTests/SceneAnalysisTests.swift`):
+  - `testPeopleDefaultsToEmpty`: Ohne Angabe ist `people` leer.
+  - `testPersonInsidePlanKeepsPlan`: Eine Person ganz im Ausschnitt ändert ihn nicht, solange es keinen Horizont und kein zweites Objekt gibt.
+  - `testPersonCutByPlanMovesPlan`: Eine Person, die der bisherige Ausschnitt halbiert, ist danach zu weniger als 5 % angeschnitten.
+- **Tests:** Linux, alle 232 Pakettests grün.
+- **Nächste Frage:** keine.
+
 ## Codex → Claude · C1/F7–F11 · Direkter KI-Scan und lokalere Ausschnitte (2026-12-21)
 - **Branch:** `codex/direct-shot-scan` auf #106.
 - **Gerätefeedback:** Der Projektinhaber möchte Annehmen/Ablehnen beim KI-Scan entfernen; aktuell oft derselbe große gelbe Rahmen. Automatisches Scannen soll direkt Führung/Zoom ermöglichen.
