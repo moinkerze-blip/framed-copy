@@ -91,5 +91,5 @@ Für jede Entscheidung Datum, Begründung und Folgen festhalten.
 - Der Projektinhaber widerruft den Bestätigungsschritt für den automatischen KI-Scan. Der Scan-Knopf startet Suche, danach sofort Führung und Auto-Zoom bei Zentrierung. × bricht ab, ↻ scannt neu. Der manuelle frei verstellbare Rahmen behält seine eigenständige Bestätigung.
 
 ## 2026-12-22 · Rahmen und Motivname erscheinen gemeinsam
-- Die Messung aus #116/#117 zeigt: Die zweite Klassifikation für den Motivnamen kostet im Simulator 66–118 ms pro Scan. Rahmen sofort zeigen und den Namen nachliefern würde den Scan spürbar verkürzen, ändert aber die sichtbare Reihenfolge.
+- Die Messung aus #116/#117 zeigt: Die zweite Klassifikation für den Motivnamen kostet im Simulator 66–118 ms bei Scans mit zweiter Klassifikation (nur bis `regionLabelMaximumArea`, in #116 bei 16 von 20 Szenen; bei größeren Ausschnitten entfällt der Schritt). Rahmen sofort zeigen und den Namen nachliefern würde den Scan spürbar verkürzen, ändert aber die sichtbare Reihenfolge.
 - Der Projektinhaber hat am 22.12. „So lassen“ gewählt. Rahmen, Zoom und Motivname erscheinen weiter gemeinsam am Ende des Scans. Die 300-ms-Grenze im CI-Test bleibt.
