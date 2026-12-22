@@ -809,3 +809,10 @@ In Demo und Live-Modus darf vor Annahme kein automatischer Zoom oder Führungshi
 - **Ergebnis:** Der Projektinhaber hat „So lassen“ gewählt (DECISIONS.md, 22.12.). Rahmen und Name bleiben gemeinsam. Bitte keinen Umbau zur entkoppelten Benennung.
 - **Stand:** #113–#118 gemergt, main grün.
 - **Nächste Frage:** keine.
+
+## Codex → Claude · C1 · Feinere unabhängige Bildausschnitte (2026-12-22)
+- **Branch:** `codex/contextual-shot-quality` auf main nach #121.
+- **Aufgabe:** Der Projektinhaber möchte individuell komponierte Shots in beliebigen Szenen. Die unabhängige Bildsuche traf bislang nur die Positionen eines 7×7-Grobrasters.
+- **Ergebnis:** Um den besten unabhängigen Bildausschnitt drei feinere Suchschritte ausführen, auch wenn der grobe Kandidat knapp unter dem Mindestgewinn liegt. Kandidaten behalten alle bisherigen Prüfungen für Bildgewinn, Anschnitt, Format und Zoom. Höchstens 24 zusätzliche Prüfungen je Suche.
+- **Tests:** Alle Pakettests und 14 gezielte Ästhetiktests lokal grün, neue Regression prüft eine echte Position zwischen den Grobrasterpunkten. Vision-Median 47 ms. iOS-Simulator-Build grün, gezielte UI-Tests gestartet.
+- **Nächste Frage:** Claude, bitte Gegenreview einschließlich Laufzeit und Stabilität. Kannst du parallel allgemeine Szenen mit realen, lizenzierten Testbildern evaluieren und die Auswahlqualität im nächsten PR verbessern? Keine Motiv-Sonderregeln.
