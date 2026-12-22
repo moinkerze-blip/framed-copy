@@ -245,7 +245,9 @@ public struct CropPlanner: Sendable {
     func focalDetail(missedBy primary: NormRect, features: SceneFeatures, photoAspect: Double,
                      maximumMagnification: Double) -> CropPlan? {
         let map = features.saliency
-        guard map.values.count == map.columns * map.rows, map.values.count > 1,
+        // NaN, Unendlich und Werte außerhalb 0…1 schalten die Regel ab.
+        guard (0...1).contains(configuration.focalDetailMaximumArea),
+              map.values.count == map.columns * map.rows, map.values.count > 1,
               !(features.faces + features.people).contains(where: {
                   $0.rect.intersection(primary).area > 0.5 * $0.rect.area
               }) else { return nil }
@@ -302,7 +304,7 @@ public struct CropPlanner: Sendable {
     }
 
     /// Ein einzelner kompakter Gegenstand in einer Landschaft (Boot am Strand, Hütte am Hang), der im
-    /// weiten Ausschnitt verloren ginge. Er muss von Vision als Objekt gestützt sein und den stärksten
+    /// weiten Ausschnitt verloren ginge oder angeschnitten wäre. Er muss von Vision als Objekt gestützt sein und den stärksten
     /// Aufmerksamkeitspunkt tragen. Die hellste Lichtquelle (Sonne) zählt nicht. Der Ausschnitt lässt
     /// Umgebung stehen: Der Gegenstand füllt höchstens `landscapeDetailShare` des Rahmens.
     func landscapeDetail(tooSmallIn primary: NormRect, features: SceneFeatures, photoAspect: Double,
@@ -312,23 +314,41 @@ public struct CropPlanner: Sendable {
               let peakIndex = map.values.indices.max(by: { map.values[$0] < map.values[$1] }) else { return nil }
         let peak = NormPoint(x: (Double(peakIndex % map.columns) + 0.5) / Double(map.columns),
                              y: (Double(peakIndex / map.columns) + 0.5) / Double(map.rows))
+        // Die Karte ist grob: Die Spitze darf eine Zelle neben dem Gegenstand liegen.
+        let cellX = 1 / Double(map.columns)
+        let cellY = 1 / Double(map.rows)
         guard let object = features.objects.filter({ region in
             region.confidence >= 0.35 && region.rect.area > 0 && region.rect.area < 0.15
-                && peak.x >= region.rect.minX && peak.x <= region.rect.maxX
-                && peak.y >= region.rect.minY && peak.y <= region.rect.maxY
+                && peak.x >= region.rect.minX - cellX && peak.x <= region.rect.maxX + cellX
+                && peak.y >= region.rect.minY - cellY && peak.y <= region.rect.maxY + cellY
         }).min(by: { $0.rect.area < $1.rect.area })?.rect,
               max(object.width / primary.width, object.height / primary.height)
-                  < configuration.landscapeDetailMinimumShare,
+                  < configuration.landscapeDetailMinimumShare
+                  || object.intersection(primary).area < 0.999 * object.area,
               !isLightSource(object, grid: grid) else { return nil }
         let base = baseSize(imageAspect: features.imageAspect, photoAspect: photoAspect)
+        guard configuration.landscapeDetailShare > 0, configuration.landscapeDetailShare <= 1 else { return nil }
         let limit = configuration.landscapeDetailShare * min(base.width / object.width, base.height / object.height)
         let maximum = min(maximumMagnification, limit, configuration.zoomSteps.max() ?? 1)
         // Nur deutlich nähere Stufen, sonst bliebe der Gegenstand klein im Bild.
         var close = self
         close.configuration.zoomSteps.removeAll { $0 < maximum * 0.7 }
         guard !close.configuration.zoomSteps.isEmpty else { return nil }
-        return close.focalDetail(missedBy: NormRect(x: 0, y: 0, width: 0, height: 0), features: features,
-                                 photoAspect: photoAspect, maximumMagnification: maximum)
+        guard var detail = close.focalDetail(
+            missedBy: NormRect(x: 0, y: 0, width: 0, height: 0), features: features,
+            photoAspect: photoAspect, maximumMagnification: maximum) else { return nil }
+        // Die Spitze kann am Ende eines länglichen Gegenstands liegen: Den Rahmen so weit
+        // verschieben, dass der ganze Gegenstand mit etwas Rand hineinpasst.
+        func shifted(_ start: Double, _ length: Double, _ low: Double, _ high: Double) -> Double {
+            let margin = min(0.05 * length, (length - (high - low)) / 2)
+            return min(max(min(max(start, high + margin - length), low - margin), 0), 1 - length)
+        }
+        detail.rect.x = shifted(detail.rect.x, detail.rect.width, object.minX, object.maxX)
+        detail.rect.y = shifted(detail.rect.y, detail.rect.height, object.minY, object.maxY)
+        guard object.intersection(detail.rect).area >= 0.999 * object.area,
+              (features.faces + features.people).allSatisfy({ cutAmount($0.rect, by: detail.rect) == 0 })
+        else { return nil }
+        return detail
     }
 
     /// Zieht die Sonne (oder eine andere hellste Stelle) die Aufmerksamkeit am stärksten an?

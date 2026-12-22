@@ -91,11 +91,13 @@ final class FocalDetailTests: XCTestCase {
     // MARK: Landschaft
 
     /// Strand: heller Himmel über dunklem Sand, Horizont bei 0,45, ein kleiner Gegenstand oder die Sonne.
-    private func beach(object: NormRect, color: SIMD3<Double>, saliency: Double = 0.7) -> SceneFeatures {
+    private func beach(object: NormRect, color: SIMD3<Double>, saliency: Double = 0.7,
+                       peak: NormPoint? = nil) -> SceneFeatures {
+        let peak = peak ?? object.center
         let side = 68
         let values = (0..<side * side).map { index -> Double in
-            let x = (Double(index % side) + 0.5) / Double(side) - object.center.x
-            let y = (Double(index / side) + 0.5) / Double(side) - object.center.y
+            let x = (Double(index % side) + 0.5) / Double(side) - peak.x
+            let y = (Double(index / side) + 0.5) / Double(side) - peak.y
             return 0.15 + saliency * exp(-(x * x + y * y) / (2 * 0.03 * 0.03))
         }
         let colors = (0..<48).map { row in
@@ -140,6 +142,43 @@ final class FocalDetailTests: XCTestCase {
             XCTAssertGreaterThan(visible(boat, in: result.rect), 0.98, "\(width)")
             XCTAssertGreaterThanOrEqual(result.desiredZoom, 1.5, "\(width)")
             XCTAssertLessThan(result.rect.width, 0.34, "\(width)")
+        }
+    }
+
+    /// Längliche Gegenstände mit der Aufmerksamkeitsspitze an einem Ende bleiben ganz im Rahmen.
+    func testElongatedObjectWithPeakAtItsEndIsNotCut() throws {
+        let objects = [
+            NormRect(x: 0.35, y: 0.55, width: 0.25, height: 0.03), NormRect(x: 0.02, y: 0.6, width: 0.25, height: 0.03),
+            NormRect(x: 0.73, y: 0.6, width: 0.25, height: 0.03), NormRect(x: 0.5, y: 0.4, width: 0.03, height: 0.25),
+            NormRect(x: 0.5, y: 0.73, width: 0.03, height: 0.25),
+        ]
+        for object in objects {
+            for end in [0.03, 0.97] {
+                let peak = NormPoint(x: object.x + object.width * end, y: object.y + object.height * end)
+                let scene = beach(object: object, color: SIMD3(0.75, 0.15, 0.12), peak: peak)
+                let label = "\(object), \(end)"
+                let detail = try XCTUnwrap(CropPlanner().landscapeDetail(
+                    tooSmallIn: .unit, features: scene, photoAspect: 0.75, maximumMagnification: 16), label)
+                XCTAssertGreaterThan(visible(object, in: detail.rect), 0.998, label)
+                XCTAssertTrue(detail.rect.minX >= -1e-9 && detail.rect.maxX <= 1 + 1e-9, label)
+                XCTAssertTrue(detail.rect.minY >= -1e-9 && detail.rect.maxY <= 1 + 1e-9, label)
+                XCTAssertGreaterThan(visible(object, in: try landscape(scene, zoom: 0.5).rect), 0.998, label)
+            }
+        }
+    }
+
+    /// Ungültige Werte der öffentlichen Konfiguration schalten die Regeln ab, ohne abzustürzen.
+    func testInvalidConfigurationDisablesDetailRules() {
+        let boat = beach(object: NormRect(x: 0.3, y: 0.55, width: 0.12, height: 0.05), color: SIMD3(0.75, 0.15, 0.12))
+        for value in [Double.nan, .infinity, -.infinity, -0.1, 1.5] {
+            var planner = CropPlanner()
+            planner.configuration.focalDetailMaximumArea = value
+            XCTAssertNil(planner.focalDetail(
+                missedBy: large, features: scene(smallPeak: 0.8), photoAspect: 0.75, maximumMagnification: 8), "\(value)")
+            planner = CropPlanner()
+            planner.configuration.landscapeDetailShare = value
+            XCTAssertNil(planner.landscapeDetail(
+                tooSmallIn: .unit, features: boat, photoAspect: 0.75, maximumMagnification: 8), "\(value)")
         }
     }
 

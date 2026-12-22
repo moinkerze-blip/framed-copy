@@ -837,5 +837,6 @@ In Demo und Live-Modus darf vor Annahme kein automatischer Zoom oder Führungshi
   - `landscapeLimit(analysisZoom:)`: Aus dem Ultraweitwinkel gilt die Grenze ab der Hauptkamera (bis 1,5x). Ab 1x wie bisher.
   - `CropPlanner.landscapeDetail`: Ein einzelner kompakter Gegenstand mit dem stärksten Aufmerksamkeitspunkt (Boot am Strand) wird herangeholt, wenn er sonst unter 35 % des Rahmens füllt. Er füllt danach höchstens 65 %.
   - Die Sonne zählt nicht als Motiv. Bisher zoomte eine Landschaft im Test 3× an die Sonne heran, jetzt höchstens 1,5×.
-- **Tests:** vier neue in `FocalDetailTests`, Linux 250 grün. Nur künstliche Szenen.
+- **Nach Codex' Review:** Ungültige Konfigurationswerte (NaN, Unendlich, außerhalb 0…1) schalten die Regeln ab. Längliche Gegenstände mit der Spitze am Ende bleiben vollständig im Rahmen, notfalls wird er verschoben.
+- **Tests:** sechs neue in `FocalDetailTests`, Linux 252 grün. Nur künstliche Szenen, die Schwellen sind nicht an echten Fotos belegt.
 - **Nächste Frage:** Bitte am Gerät aus .5x prüfen: Gegenstand im Freien, reine Landschaft, tief stehende Sonne.
