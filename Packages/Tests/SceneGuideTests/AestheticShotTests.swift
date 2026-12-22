@@ -124,6 +124,16 @@ final class AestheticShotTests: XCTestCase {
         let selected = try RuleBasedSceneAnalyzer(extractor: Extractor(scene: scene)).suggestion(
             for: scene, analysisZoom: 1, context: AnalysisContext(zoomRange: 1...4))
         XCTAssertGreaterThan(selected.rect.center.x, 0.5)
+
+        // The gain threshold gates acceptance without changing the winning composition.
+        let relaxed = try XCTUnwrap(planner.visualOpportunity(
+            to: baseline.rect, features: scene, photoAspect: 0.75,
+            maximumMagnification: 4, minimumGain: 0))
+        XCTAssertEqual(relaxed.rect, opportunity.rect)
+        XCTAssertEqual(relaxed.score, opportunity.score, accuracy: 1e-9)
+        XCTAssertNil(planner.visualOpportunity(
+            to: baseline.rect, features: scene, photoAspect: 0.75,
+            maximumMagnification: 4, minimumGain: 100))
     }
 
     func testChangingObjectNameDoesNotChooseDifferentVisualRegion() throws {
