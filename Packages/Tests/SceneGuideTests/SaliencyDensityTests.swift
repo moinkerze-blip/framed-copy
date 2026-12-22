@@ -1,3 +1,4 @@
+import CameraKit
 import XCTest
 @testable import SceneGuide
 
