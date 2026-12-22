@@ -620,8 +620,10 @@
             }
             .overlay {
                 if model.timerSeconds > 0 {
-                    // The digit fades out each second; the stable container keeps it findable for VoiceOver.
-                    Color.clear.frame(width: 60, height: 60)
+                    // Keep a visible VoiceOver element while the animated digit fades between ticks.
+                    Circle()
+                        .fill(Color.black.opacity(0.35))
+                        .frame(width: 60, height: 60)
                         .overlay { CountdownDigit(value: model.timerSeconds) }
                         .allowsHitTesting(false)
                         .accessibilityElement(children: .ignore)
