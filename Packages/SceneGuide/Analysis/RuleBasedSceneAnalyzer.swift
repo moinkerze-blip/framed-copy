@@ -39,8 +39,10 @@ public struct RuleBasedSceneAnalyzer: SceneAnalyzing {
     public func analyze(_ frame: CameraFrame, context: AnalysisContext) async throws
         -> SceneSuggestion
     {
+        try Task.checkCancellation()
         let started = ContinuousClock.now
         let features = try await extractor.features(of: frame)
+        try Task.checkCancellation()
         var result = try suggestion(
             for: features, analysisZoom: frame.zoomFactor, context: context)
         // On current iPhones compare two plausible crops with the local aesthetics model.
@@ -74,6 +76,7 @@ public struct RuleBasedSceneAnalyzer: SceneAnalyzing {
                 labels: features.labels, regionLabels: region,
                 light: lightClassifier.classify(features.light))
         }
+        try Task.checkCancellation()
         return result
     }
 
