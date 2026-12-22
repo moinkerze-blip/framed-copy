@@ -7,6 +7,9 @@ public struct AestheticGrid: Sendable, Equatable {
     public let columns: Int
     public let rows: Int
     public let colors: [SIMD3<Double>]
+    /// Summed tables for scoring, built once per grid. Planner, alternative
+    /// search and landscape comparison share them instead of rebuilding.
+    let scoring: AestheticScoring
 
     public init?(grid: [[SIMD3<Double>]]) {
         guard let columns = grid.first?.count, columns >= 4, grid.count >= 4,
@@ -15,9 +18,15 @@ public struct AestheticGrid: Sendable, Equatable {
         else { return nil }
         self.columns = columns
         rows = grid.count
-        colors = grid.flatMap { $0 }.map { color in
+        let colors = grid.flatMap { $0 }.map { color in
             SIMD3(min(1, max(0, color.x)), min(1, max(0, color.y)), min(1, max(0, color.z)))
         }
+        self.colors = colors
+        scoring = AestheticScoring(columns: columns, rows: grid.count, colors: colors)
+    }
+
+    public static func == (lhs: AestheticGrid, rhs: AestheticGrid) -> Bool {
+        lhs.columns == rhs.columns && lhs.rows == rhs.rows && lhs.colors == rhs.colors
     }
 }
 
@@ -38,22 +47,25 @@ struct AestheticScoring: Sendable {
     let visualInterest: SaliencyMap
 
     init(_ grid: AestheticGrid) {
+        self = grid.scoring
+    }
+
+    init(columns: Int, rows: Int, colors: [SIMD3<Double>]) {
         func map(_ values: [Double]) -> SaliencyMap {
-            SaliencyMap(columns: grid.columns, rows: grid.rows, values: values)
+            SaliencyMap(columns: columns, rows: rows, values: values)
         }
-        let colors = grid.colors
         let light = colors.map { 0.2126 * $0.x + 0.7152 * $0.y + 0.0722 * $0.z }
         let chroma = colors.map { max($0.x, $0.y, $0.z) - min($0.x, $0.y, $0.z) }
         var gradients = [Double](repeating: 0, count: colors.count)
         var left = gradients
         var right = gradients
-        for row in 0..<grid.rows {
-            for column in 0..<grid.columns {
-                let i = row * grid.columns + column
-                let neighbors = [row > 0 ? i - grid.columns : i,
-                                 row + 1 < grid.rows ? i + grid.columns : i,
+        for row in 0..<rows {
+            for column in 0..<columns {
+                let i = row * columns + column
+                let neighbors = [row > 0 ? i - columns : i,
+                                 row + 1 < rows ? i + columns : i,
                                  column > 0 ? i - 1 : i,
-                                 column + 1 < grid.columns ? i + 1 : i]
+                                 column + 1 < columns ? i + 1 : i]
                 let gx = light[neighbors[3]] - light[neighbors[2]]
                 let gy = light[neighbors[1]] - light[neighbors[0]]
                 let strength = min(1, hypot(gx, gy))
