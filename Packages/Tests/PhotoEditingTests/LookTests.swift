@@ -206,6 +206,11 @@ final class LookCatalogTests: XCTestCase {
         let sky = SIMD3<Float>(0.23, 0.41, 0.69)
         let skyOut = lut.apply(sky)
         XCTAssertGreaterThan(skyOut.z - skyOut.x, sky.z - sky.x)
+        // Der Himmel wird satter, aber nicht deutlich heller (Abstimmung an echten Schneefotos).
+        XCTAssertLessThan(luma(skyOut), luma(sky) + 0.02)
+        // Spuren im Schnee: Der Abstand zweier heller Töne bleibt weitgehend erhalten.
+        let track = luma(lut.apply(SIMD3(repeating: 0.94))) - luma(lut.apply(SIMD3(repeating: 0.84)))
+        XCTAssertGreaterThan(track, 0.09)
         for skin in [SIMD3<Float>(0.87, 0.67, 0.56), SIMD3(0.55, 0.33, 0.14)] {
             let out = lut.apply(skin)
             XCTAssertTrue(out.x > out.y && out.y > out.z)

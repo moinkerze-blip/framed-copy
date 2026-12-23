@@ -76,19 +76,20 @@ def sommer(c):  # warme Lichter, Himmel Richtung Türkis
     return fade(c, 0.015)
 
 
-def winter(c):  # Schnee und Berge: weißer Schnee, tiefer Himmel, kräftige Farben
+def winter(c):  # Schnee und Berge: weißer Schnee mit Zeichnung, tiefer Himmel
     y = luma(c)
     spread = c.max(-1, keepdims=True) - c.min(-1, keepdims=True)
     pale = np.clip(1 - spread / 0.42, 0, 1)
     bluish = np.clip((c[..., 2:3] - c[..., 0:1]) * 12, 0, 1)
     snow = pale**2 * (3 - 2 * pale) * bluish * np.clip(y * 1.6 - 0.2, 0, 1)
-    c = c + 0.70 * snow * (y - c)  # Blaustich nur aus hellem, blassem Schnee nehmen
-    c = lift(c, 0.17)
-    c = sky(c, (-0.10, -0.05, -0.02))
+    c = c + 0.75 * snow * (y - c)  # Blaustich nur aus hellem, blassem Schnee nehmen
+    c = lift(c, 0.09)
+    c = sky(c, (-0.04, -0.03, -0.06))
     c = contrast(c, 0.50)
-    c = vibrance(c, 0.38)
-    c = tone(c, (-0.008, 0.0, 0.018), (0.012, 0.004, -0.004))
-    return fade(c, 0.01, 0.012)
+    c = c - 0.52 * c**4 * (1 - c)  # Töne knapp unter Weiß tiefer: mehr Zeichnung im Schnee
+    c = vibrance(c, 0.30)
+    c = tone(c, (-0.008, 0.0, 0.012), (0.010, 0.003, -0.004))
+    return fade(c, 0.008, 0.012)
 
 
 def frisch(c):  # klar und knackig, kräftiges Blau

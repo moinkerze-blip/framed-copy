@@ -121,3 +121,7 @@ Für jede Entscheidung Datum, Begründung und Folgen festhalten.
 ## 2026-12-23 · Zeittest misst den Release-Build (C1)
 - **Begründung:** Die CI maß bisher einen Debug-Build. Unser eigener Rechenanteil braucht dort rund 20 ms, optimiert rund 2 ms (Linux, 20 künstliche Szenen). Der Median lag dadurch ohne Codeänderung mehrfach knapp über der Grenze. Codex hat in #128 zugestimmt.
 - **Folgen:** `testTwentyScenes` läuft weiter im Debug-Build und prüft dort alle Ergebnisse. Die Zeitgrenzen prüft ein eigener CI-Schritt im Release-Build. Unverändert: 20 Szenen, zwei Messungen, Median unter 300 ms, keine Szene ab 1000 ms. Der Schritt scheitert, wenn der Test nicht genau einmal gelaufen ist. Schwankungen durch Vision und den geteilten Runner bleiben möglich.
+
+## 2026-12-23 · „Winter“ an echten Schneefotos nachgestimmt (D2)
+- **Begründung:** Die erste Fassung war nur an gezeichneten Szenen abgestimmt. An zehn Schneefotos wurde der Himmel zu hell und teils grell blau, und heller Schnee verlor Zeichnung. Der Projektinhaber sah im Vergleich beider Fassungen kaum einen Unterschied, Claude hat deshalb die messbar bessere gewählt.
+- **Folgen:** Weniger Aufhellung, Himmel etwa so hell wie im Original, steilere Lichter für Spuren im Schnee. Name, Platz in der Leiste und die übrigen Looks sind unverändert. Die Fotos liegen nicht im Repo.
