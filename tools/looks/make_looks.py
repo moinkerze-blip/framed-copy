@@ -67,13 +67,40 @@ def sky(c, shift):
     return c + blue * np.array(shift)
 
 
-def sommer(c):  # warme Lichter, Himmel Richtung Türkis
+def dusty(c, sat, shift=(0.0, 0.0, 0.0)):
+    """Dämpft Himmel und Wasser zu einem ruhigen, edlen Blau."""
+    blue = np.clip((c[..., 2:3] - np.maximum(c[..., 0:1], c[..., 1:2] * 0.92)) * 4, 0, 1)
+    return c + blue * ((sat - 1) * (c - luma(c)) + np.array(shift))
+
+
+def olive(c, amount):
+    """Zieht grelles Grün Richtung Olive."""
+    green = np.clip((c[..., 1:2] - np.maximum(c[..., 0:1], c[..., 2:3])) * 4, 0, 1)
+    return c + amount * green * (np.array([0.10, -0.03, -0.03]) - 0.35 * (c - luma(c)))
+
+
+def warmth(c, amount):
+    """Lässt warme Farben leuchten."""
+    warm = np.clip((c[..., 0:1] - c[..., 2:3]) * 2.5, 0, 1)
+    return c + amount * warm * (c - luma(c))
+
+
+def glow(c, tint):
+    """Tönt die Mitten (Sand, Holz, Haut); Himmel und Wasser bleiben ausgenommen."""
+    y = np.clip(luma(c), 0, 1)
+    blue = np.clip((c[..., 2:3] - c[..., 0:1]) * 6, 0, 1)
+    return c + 4 * y * (1 - y) * (1 - blue) * np.array(tint)
+
+
+def sommer(c):  # Pfirsichlicht, warmer Sand, ruhiger Himmel
     c = lift(c, 0.20)
-    c = sky(c, (0.02, 0.05, -0.12))
-    c = tone(c, (0.02, -0.005, -0.01), (0.07, 0.012, -0.045))
-    c = contrast(c, 0.45)
-    c = vibrance(c, 0.38)
-    return fade(c, 0.015)
+    c = dusty(c, 0.74, (0.03, 0.015, -0.035))
+    c = olive(c, 0.50)
+    c = glow(c, (0.070, 0.008, -0.030))
+    c = warmth(c, 0.10)
+    c = contrast(c, 0.62)
+    c = tone(c, (0.012, -0.004, -0.004), (0.055, 0.008, -0.028))
+    return fade(c, 0.012, 0.008)
 
 
 def winter(c):  # Filmlook für Schnee: sonnenwarme Lichter, petrolblauer Himmel, leuchtende Jacken
@@ -96,46 +123,56 @@ def winter(c):  # Filmlook für Schnee: sonnenwarme Lichter, petrolblauer Himmel
     return fade(c, 0.03, 0.015)
 
 
-def frisch(c):  # klar und knackig, kräftiges Blau
-    c = lift(c, 0.20)
-    c = sky(c, (-0.10, -0.03, -0.01))
-    c = contrast(c, 0.65)
-    c = vibrance(c, 0.50)
-    return fade(c, 0.0, 0.005)
-
-
-def matt(c):  # weich, angehobene Schwärzen, gedämpfte Farben
+def frisch(c):  # klar und lebendig, sauberes Himmelblau
     c = lift(c, 0.18)
-    c = sky(c, (0.03, 0.03, -0.06))
-    c = contrast(c, -0.12)
-    c = saturate(c, 0.62)
-    c = tone(c, (0.0, 0.015, 0.035), (0.03, 0.010, -0.02))
-    return fade(c, 0.10, 0.03)
+    c = dusty(c, 0.90, (-0.03, 0.015, -0.03))
+    c = olive(c, 0.35)
+    c = glow(c, (0.020, 0.005, -0.012))
+    c = warmth(c, 0.08)
+    c = contrast(c, 0.74)
+    c = vibrance(c, 0.16)
+    c = tone(c, (-0.005, 0.0, 0.008), (0.012, 0.006, -0.004))
+    return fade(c, 0.004, 0.004)
 
 
-def kuehl(c):  # türkise Schatten, kühle Lichter
-    c = lift(c, 0.12)
-    c = sky(c, (-0.10, 0.03, -0.04))
-    c = tone(c, (-0.05, 0.03, 0.07), (-0.05, 0.0, 0.035))
-    c = contrast(c, 0.55)
-    c = saturate(c, 0.88)
-    return fade(c, 0.015)
+def matt(c):  # weich, angehobene Schwärzen, zarter Roséton
+    c = lift(c, 0.26)
+    c = dusty(c, 0.74, (0.012, 0.008, -0.01))
+    c = olive(c, 0.70)
+    c = glow(c, (0.045, 0.008, -0.012))
+    c = saturate(c, 0.86)
+    c = contrast(c, 0.25)
+    c = tone(c, (0.008, 0.006, 0.022), (0.035, 0.006, -0.008))
+    return fade(c, 0.06, 0.02)
 
 
-def analog(c):  # Film: grünliche Schatten, warme Lichter, weiche Spitzen
-    c = lift(c, 0.16)
-    c = sky(c, (0.03, 0.06, -0.12))
-    c = tone(c, (-0.02, 0.04, 0.02), (0.06, 0.020, -0.055))
+def kuehl(c):  # stahlblau, türkise Schatten, kühle Lichter
+    c = lift(c, 0.10)
+    c = dusty(c, 0.72, (-0.05, 0.012, -0.02))
+    c = olive(c, 0.60)
+    c = glow(c, (-0.020, 0.004, 0.018))
+    c = saturate(c, 0.86)
+    c = contrast(c, 0.70)
+    c = tone(c, (-0.03, 0.01, 0.04), (-0.012, 0.004, 0.012))
+    return fade(c, 0.018, 0.012)
+
+
+def analog(c):  # Film: honigfarbene Lichter, olivgrünes Laub, weiche Schwärzen
+    c = lift(c, 0.18)
+    c = dusty(c, 0.66, (0.005, 0.022, -0.035))
+    c = olive(c, 0.80)
+    c = glow(c, (0.055, 0.020, -0.038))
+    c = saturate(c, 0.90)
     c = contrast(c, 0.60)
-    c = saturate(c, 0.78)
-    return fade(c, 0.06, 0.03)
+    c = tone(c, (0.004, 0.014, 0.008), (0.050, 0.014, -0.042))
+    return fade(c, 0.045, 0.025)
 
 
 def grafit(c):  # Schwarzweiß mit starkem Kontrast, dunkler Himmel
-    y = 0.50 * c[..., 0:1] + 0.52 * c[..., 1:2] - 0.02 * c[..., 2:3]
-    y = lift(y, 0.06)
-    y = contrast(y, 0.80)
-    y = fade(y, 0.02)
+    y = 0.52 * c[..., 0:1] + 0.50 * c[..., 1:2] - 0.02 * c[..., 2:3]
+    y = lift(y, 0.07)
+    y = contrast(y, 0.88)
+    y = fade(y, 0.028, 0.012)
     return np.repeat(y, 3, axis=-1)
 
 
