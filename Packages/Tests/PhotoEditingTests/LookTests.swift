@@ -133,10 +133,10 @@ extension CubeLUTTests {
 final class LookCatalogTests: XCTestCase {
     private func luma(_ c: SIMD3<Float>) -> Float { 0.2126 * c.x + 0.7152 * c.y + 0.0722 * c.z }
 
-    func testCatalogHasOriginalPlusSixOwnLooks() {
-        XCTAssertEqual(LookCatalog.all.count, 7)
+    func testCatalogHasOriginalPlusSevenOwnLooks() {
+        XCTAssertEqual(LookCatalog.all.count, 8)
         XCTAssertEqual(LookCatalog.all.first, .original)
-        XCTAssertEqual(Set(LookCatalog.all.map(\.id)).count, 7)
+        XCTAssertEqual(Set(LookCatalog.all.map(\.id)).count, 8)
         for look in LookCatalog.all {
             XCTAssertEqual(look.displayNameKey, "look.\(look.id)")
             XCTAssertEqual(LookCatalog.look(id: look.id), look)
@@ -148,7 +148,7 @@ final class LookCatalogTests: XCTestCase {
     func testEveryLookHasGermanName() {
         XCTAssertEqual(
             LookCatalog.all.map(LookCatalog.displayName(of:)),
-            ["Original", "Sommer", "Frisch", "Matt", "Kühl", "Analog", "Grafit"])
+            ["Original", "Sommer", "Winter", "Frisch", "Matt", "Kühl", "Analog", "Grafit"])
         XCTAssertEqual(
             Set(LookCatalog.germanNames.keys), Set(LookCatalog.all.map(\.displayNameKey)))
     }
@@ -188,6 +188,28 @@ final class LookCatalogTests: XCTestCase {
         let out = lut.apply(SIMD3(0.9, 0.2, 0.4))
         XCTAssertEqual(out.x, out.y, accuracy: 1e-4)
         XCTAssertEqual(out.y, out.z, accuracy: 1e-4)
+    }
+
+    /// „Winter“: Schnee verliert den Blaustich, Himmel bleibt blau, Haut bleibt warm.
+    func testWinterCleansSnowButKeepsSkyAndSkin() throws {
+        let lut = try XCTUnwrap(try LookCatalog.lut(for: LookCatalog.winter))
+        for snow in [SIMD3<Float>(0.89, 0.91, 0.95), SIMD3(0.69, 0.74, 0.82)] {
+            let out = lut.apply(snow)
+            XCTAssertLessThan(out.z - out.x, 0.7 * (snow.z - snow.x))
+            XCTAssertGreaterThan(luma(out), luma(snow), "Schnee wird nicht grau")
+        }
+        // Heller Schnee behält Zeichnung statt auszufressen.
+        let bright = lut.apply(SIMD3(0.93, 0.94, 0.96))
+        XCTAssertLessThan(max(bright.x, bright.y, bright.z), 1)
+        XCTAssertGreaterThan(luma(lut.apply(SIMD3(repeating: 1))), luma(bright) + 0.01)
+
+        let sky = SIMD3<Float>(0.23, 0.41, 0.69)
+        let skyOut = lut.apply(sky)
+        XCTAssertGreaterThan(skyOut.z - skyOut.x, sky.z - sky.x)
+        for skin in [SIMD3<Float>(0.87, 0.67, 0.56), SIMD3(0.55, 0.33, 0.14)] {
+            let out = lut.apply(skin)
+            XCTAssertTrue(out.x > out.y && out.y > out.z)
+        }
     }
 
     func testWarmAndCoolLooksShiftTheRightWay() throws {

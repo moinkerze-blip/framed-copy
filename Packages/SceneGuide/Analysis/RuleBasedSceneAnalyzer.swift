@@ -12,7 +12,8 @@ public struct RuleBasedSceneAnalyzer: SceneAnalyzing {
     public var namer: SubjectNamer
     /// Empfohlener Look je Lichtart. Die Look-IDs legt D2 fest; bis dahin leer (kein Vorschlag).
     public var recommendedLooks: [LightKind: String]
-    /// Höchste Vergrößerung bei Landschaften ohne Gesichter, damit der Kontext bleibt (F7–F11).
+    /// Höchster Zoom bei Landschaften ohne Gesichter, damit der Kontext bleibt (F7–F11). Er gilt ab
+    /// Weitwinkel (1×): Aus dem Ultraweitwinkel sonst nur 0,75×. Bei höherem Zoom relativ zum Analysezoom.
     public var landscapeMaximumMagnification: Double = 1.5
     /// Bis zu dieser Fläche (Anteil am Sucher) wird der Name aus dem Ausschnitt gebildet.
     /// Größere Ausschnitte zeigen fast das ganze Bild, dort reicht die Gesamtklassifikation.
@@ -36,6 +37,10 @@ public struct RuleBasedSceneAnalyzer: SceneAnalyzing {
         self.recommendedLooks = recommendedLooks
     }
 
+    func landscapeLimit(analysisZoom: Double) -> Double {
+        landscapeMaximumMagnification / min(1, analysisZoom)
+    }
+
     public func analyze(_ frame: CameraFrame, context: AnalysisContext) async throws
         -> SceneSuggestion
     {
@@ -54,7 +59,7 @@ public struct RuleBasedSceneAnalyzer: SceneAnalyzing {
             if features.faces.isEmpty, namer.isLandscape(features.labels) {
                 rankingPlanner.configuration.areaWeight *= landscapeAreaWeightFactor
                 rankingPlanner.configuration.horizonWeight = max(rankingPlanner.configuration.horizonWeight, landscapeHorizonWeight)
-                maximum = min(maximum, max(landscapeMaximumMagnification, result.desiredZoom / frame.zoomFactor))
+                maximum = min(maximum, max(landscapeLimit(analysisZoom: frame.zoomFactor), result.desiredZoom / frame.zoomFactor))
             }
             if let alternative = rankingPlanner.alternative(to: result.rect, features: features,
                                                              photoAspect: context.aspectRatio, maximumMagnification: maximum),
@@ -69,24 +74,20 @@ public struct RuleBasedSceneAnalyzer: SceneAnalyzing {
         }
         try Task.checkCancellation()
         // Der Name soll beschreiben, was im vorgeschlagenen Rahmen liegt, nicht das ganze Bild.
-        if result.rect.area <= regionLabelMaximumArea,
-            let region = await extractor.labels(of: frame, in: result.rect)
-        {
-            result.subject = subject(
-                labels: features.labels, regionLabels: region,
-                light: lightClassifier.classify(features.light))
+        // Große Ausschnitte behalten den Namen aus dem ganzen Bild (siehe `suggestion(for:)`).
+        if result.rect.area <= regionLabelMaximumArea {
+            let region = await extractor.labels(of: frame, in: result.rect) ?? []
+            result.subject = subject(regionLabels: region, light: lightClassifier.classify(features.light))
         }
         try Task.checkCancellation()
         return result
     }
 
-    /// Motivname aus den Etiketten des Ausschnitts; ohne bekanntes Etikett dort aus dem ganzen Bild.
-    public func subject(
-        labels: [ClassificationLabel], regionLabels: [ClassificationLabel], light: LightKind
-    ) -> String {
-        namer.bestIdentifier(in: regionLabels) != nil
-            ? namer.name(labels: regionLabels, light: light)
-            : namer.name(labels: labels, light: light)
+    /// Motivname eines Teilausschnitts nur aus dessen eigenen Etiketten (ab `SubjectNamer.minimumConfidence`).
+    /// Ohne sicheres bekanntes Etikett, auch bei fehlender Klassifikation, bleibt das neutrale Hauptwort:
+    /// Ein Etikett des ganzen Bildes könnte etwas außerhalb des Rahmens benennen.
+    public func subject(regionLabels: [ClassificationLabel], light: LightKind) -> String {
+        namer.name(labels: regionLabels, light: light)
     }
 
     /// Der rechnende Teil, getrennt testbar.
@@ -97,11 +98,13 @@ public struct RuleBasedSceneAnalyzer: SceneAnalyzing {
         var maximumMagnification = context.zoomRange.upperBound / analysisZoom
         var planner = self.planner
         let landscape = features.faces.isEmpty && namer.isLandscape(features.labels)
+        let landscapeLimit = landscapeLimit(analysisZoom: analysisZoom)
         if landscape {
             // With measured photographic features, also search smaller compositions.
             // Without them, keep the conservative landscape crop used by existing callers.
-            if features.aestheticGrid == nil {
-                maximumMagnification = min(maximumMagnification, landscapeMaximumMagnification)
+            // The sun is not a subject to zoom into.
+            if features.aestheticGrid == nil || planner.attentionIsOnLightSource(features) {
+                maximumMagnification = min(maximumMagnification, landscapeLimit)
             }
             planner.configuration.areaWeight *= landscapeAreaWeightFactor
             planner.configuration.horizonWeight = max(
@@ -116,9 +119,9 @@ public struct RuleBasedSceneAnalyzer: SceneAnalyzing {
         // For broad landscapes compare the creative close-up with a conservative
         // panorama. A close-up only wins if the photo-quality gain is meaningful.
         if landscape, let grid = features.aestheticGrid,
-           plan.magnification > landscapeMaximumMagnification,
+           plan.magnification > landscapeLimit,
            let wide = planner.plan(features, photoAspect: context.aspectRatio,
-                                   maximumMagnification: min(maximumMagnification, landscapeMaximumMagnification)) {
+                                   maximumMagnification: min(maximumMagnification, landscapeLimit)) {
             let scoring = AestheticScoring(grid)
             if scoring.score(plan.rect) - scoring.score(wide.rect) < 0.06,
                !planner.hasFocusedGain(plan.rect, over: wide.rect, features: features) { plan = wide }
@@ -136,11 +139,17 @@ public struct RuleBasedSceneAnalyzer: SceneAnalyzing {
                 region.confidence >= 0.35 && region.rect.area > 0 && region.rect.area < 0.15
                     && region.rect.intersection(opportunity.rect).area / region.rect.area >= 0.98
             }
-            if !landscape || opportunity.magnification <= landscapeMaximumMagnification || compactSubject
+            if !landscape || opportunity.magnification <= landscapeLimit || compactSubject
                 || planner.hasFocusedGain(opportunity.rect, over: plan.rect, features: features) {
                 plan = opportunity
             }
         }
+        let detail = landscape
+            ? self.planner.landscapeDetail(tooSmallIn: plan.rect, features: features,
+                                           photoAspect: context.aspectRatio, maximumMagnification: maximumMagnification)
+            : planner.focalDetail(missedBy: plan.rect, features: features,
+                                  photoAspect: context.aspectRatio, maximumMagnification: maximumMagnification)
+        if let detail { plan = detail }
         let light = lightClassifier.classify(features.light)
         let desiredZoom = min(
             max(analysisZoom * plan.magnification, context.zoomRange.lowerBound),

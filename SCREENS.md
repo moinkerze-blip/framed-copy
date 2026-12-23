@@ -164,6 +164,7 @@ Die Bereit-Pille lautet „‹Motivname› · Bereit“ (`GuideTexts.readyPill(s
 |---|---|---|---|
 | `look.original` | Original | unverändert | – |
 | `look.sommer` | Sommer | warm, goldene Lichter | `golden` |
+| `look.winter` | Winter | weißer Schnee ohne Blaustich, tiefer Himmel, kräftige Farben | – |
 | `look.frisch` | Frisch | klar, mehr Kontrast und Farbe | `bright`, `neutral` |
 | `look.matt` | Matt | weich, angehobene Schwärzen | `soft` |
 | `look.kuehl` | Kühl | türkise Schatten, kühle Lichter | `low` |
