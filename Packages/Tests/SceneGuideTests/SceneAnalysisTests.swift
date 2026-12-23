@@ -616,6 +616,29 @@ final class RuleBasedSceneAnalyzerTests: XCTestCase {
         }
     }
 
+    func testRegionNamingHonorsConfiguredConfidenceAndAreaBoundaries() async throws {
+        let context = AnalysisContext(zoomRange: 0.5...8)
+        let extractor = FakeExtractor(result: scene, regionLabels: [ClassificationLabel("door", 0.5)])
+        var analyzer = RuleBasedSceneAnalyzer(extractor: extractor, namer: SubjectNamer(minimumConfidence: 0.5))
+        let first = try await analyzer.analyze(frame(zoom: 1), context: context)
+        XCTAssertGreaterThan(first.rect.area, 0)
+        XCTAssertLessThanOrEqual(first.rect.area, analyzer.regionLabelMaximumArea)
+
+        // Both thresholds are inclusive. Move one at a time by one representable step.
+        analyzer.regionLabelMaximumArea = first.rect.area
+        let exact = try await analyzer.analyze(frame(zoom: 1), context: context)
+        XCTAssertEqual(exact.subject, "tür im goldenen licht")
+
+        analyzer.namer.minimumConfidence = Double(0.5).nextUp
+        let uncertain = try await analyzer.analyze(frame(zoom: 1), context: context)
+        XCTAssertEqual(uncertain.subject, "motiv im goldenen licht")
+
+        analyzer.namer.minimumConfidence = 0.5
+        analyzer.regionLabelMaximumArea = first.rect.area.nextDown
+        let large = try await analyzer.analyze(frame(zoom: 1), context: context)
+        XCTAssertEqual(large.subject, "palmen im goldenen licht")
+    }
+
     /// Große Ausschnitte (über `regionLabelMaximumArea`) behalten den Namen aus dem ganzen Bild.
     func testLargeCropKeepsWholeImageName() async throws {
         var analyzer = RuleBasedSceneAnalyzer(
