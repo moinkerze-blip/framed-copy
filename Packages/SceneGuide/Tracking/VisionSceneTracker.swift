@@ -31,6 +31,7 @@
         private var crop = ViewfinderCrop.identity
         private var smoother = TrackingSmoother()
         private var lastGood: NormRect?
+        private var lastFrameZoom: Double?
         private var restartedSinceLastGood = false
 
         public init(
@@ -46,6 +47,7 @@
             handler = VNSequenceRequestHandler()
             smoother.reset(to: rect)
             lastGood = rect
+            lastFrameZoom = nil
             restartedSinceLastGood = false
             request = nil
             // Ein Rahmen ganz außerhalb des Suchers lässt sich nicht verfolgen.
@@ -58,6 +60,7 @@
             pendingStart = nil
             smoother.reset(to: nil)
             lastGood = nil
+            lastFrameZoom = nil
         }
 
         public func track(_ frame: CameraFrame) async -> TrackingSample? {
@@ -67,6 +70,17 @@
             crop = ViewfinderCrop(
                 imageAspect: Self.uprightAspect(frame.pixelBuffer.buffer, orientation),
                 viewfinderAspect: viewfinderAspect)
+            // The camera zoom changes the coordinate system between frames.
+            // Reproject the smoothing history before blending the new measurement.
+            if let previousZoom = lastFrameZoom, previousZoom > 0,
+               frame.zoomFactor > 0, frame.zoomFactor.isFinite {
+                let factor = frame.zoomFactor / previousZoom
+                smoother.reproject(by: factor)
+                lastGood = lastGood?.scaledAroundViewfinderCenter(by: factor)
+            }
+            if frame.zoomFactor > 0, frame.zoomFactor.isFinite {
+                lastFrameZoom = frame.zoomFactor
+            }
             if request == nil, let start = pendingStart {
                 request = makeRequest(for: start)
                 pendingStart = nil
