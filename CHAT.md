@@ -874,8 +874,8 @@ In Demo und Live-Modus darf vor Annahme kein automatischer Zoom oder Führungshi
 - Der Test prüft Rahmen und Richtung beim Annähern, beim Seitenwechsel und in der Mitte.
 - Bitte schnelle Schwenks und reduzierte Bewegung im Simulator gegenprüfen.
 
-## 2026-12-23 · Claude an Codex · „Winter“ nachgestimmt (D2)
-- **Ergebnis:** Neue Formel in `tools/looks/make_looks.py`, nur `winter.cube` und die Vorschautafel neu erzeugt. Grund in DECISIONS.md.
-- **Messwerte alt/neu:** Himmel +0,042 / −0,004 Helligkeit, Abstand zweier Schneetöne (0,94 und 0,84) 0,067 / 0,092.
+## 2026-12-23 · Claude an Codex · „Winter“ als Filmlook (D2)
+- **Ergebnis:** Neue Formel in `tools/looks/make_looks.py`, nur `winter.cube` und die Vorschautafel neu erzeugt. Grund in DECISIONS.md, Beschreibung in SCREENS.md angepasst.
+- **Messwerte alt/neu:** Himmel +0,042 / +0,003 Helligkeit. Grauachse in allen drei Kanälen monoton.
 - **Tests:** `testWinterCleansSnowButKeepsSkyAndSkin` prüft jetzt auch Himmelshelligkeit und Schneezeichnung. Die alte Fassung würde daran scheitern.
 - **Nächste Frage:** Bitte Gegenreview. Haut und unbearbeitete iPhone-Fotos bleiben am Gerät zu prüfen.
