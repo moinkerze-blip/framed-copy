@@ -194,6 +194,83 @@
             print(rows.joined(separator: "\n"))
         }
 
+        private struct ImageBox: @unchecked Sendable { let image: CGImage }
+
+        private enum Probe: String, CaseIterable, Sendable {
+            case attention, objectness, faces, people, horizon, classify
+
+            func request() -> VNRequest {
+                switch self {
+                case .attention: VNGenerateAttentionBasedSaliencyImageRequest()
+                case .objectness: VNGenerateObjectnessBasedSaliencyImageRequest()
+                case .faces: VNDetectFaceRectanglesRequest()
+                case .people: VisionFeatureExtractor.peopleRequest()
+                case .horizon: VNDetectHorizonRequest()
+                case .classify: VNClassifyImageRequest()
+                }
+            }
+        }
+
+        private static func perform(_ probes: [Probe], on box: ImageBox) {
+            // Einzelne Anfragen dürfen in virtuellen Umgebungen scheitern, wie im Extraktor.
+            try? VNImageRequestHandler(cgImage: box.image, orientation: .up, options: [:])
+                .perform(probes.map { $0.request() })
+        }
+
+        /// Nur Diagnose, ohne Zeitgrenze: Was kostet jede Vision-Anfrage, einzelne und gemeinsam?
+        func testVisionRequestDurations() async throws {
+            let extractor = VisionFeatureExtractor()
+            let clock = ContinuousClock()
+            var samples: [String: [Double]] = [:]
+            var order: [String] = []
+            func measure(_ name: String, _ work: () async throws -> Void) async throws {
+                var best = Double.infinity
+                for _ in 0..<2 {
+                    let start = clock.now
+                    try await work()
+                    let d = (clock.now - start).components
+                    best = min(best, Double(d.seconds) * 1000 + Double(d.attoseconds) / 1e15)
+                }
+                if samples[name] == nil { order.append(name) }
+                samples[name, default: []].append(best)
+            }
+            let all = Probe.allCases
+            for (index, scene) in Self.scenes.prefix(6).enumerated() {
+                let frame = Self.frame(try Self.render(scene, orientation: .up), orientation: .up)
+                let whole = ImageBox(image: try XCTUnwrap(
+                    extractor.regionImage(frame, in: NormRect(x: 0, y: 0, width: 1, height: 1))))
+                let region = ImageBox(image: try XCTUnwrap(
+                    extractor.regionImage(frame, in: NormRect(x: 0.2, y: 0.2, width: 0.5, height: 0.5))))
+                if index == 0 { Self.perform(all, on: whole) }
+                for probe in all {
+                    try await measure("nur \(probe.rawValue)") { Self.perform([probe], on: whole) }
+                }
+                try await measure("alle zusammen") { Self.perform(all, on: whole) }
+                for probe in all {
+                    try await measure("alle ohne \(probe.rawValue)") {
+                        Self.perform(all.filter { $0 != probe }, on: whole)
+                    }
+                }
+                try await measure("zwei Gruppen gleichzeitig") {
+                    async let first: Void = Self.perform([.attention, .objectness, .classify], on: whole)
+                    async let second: Void = Self.perform([.faces, .people, .horizon], on: whole)
+                    _ = await (first, second)
+                }
+                try await measure("Region klassifizieren") { Self.perform([.classify], on: region) }
+                try await measure("alle + Region nacheinander") {
+                    Self.perform(all, on: whole)
+                    Self.perform([.classify], on: region)
+                }
+            }
+            var lines = ["Anfrage | Median der schnelleren von zwei Läufen (ms), 6 Szenen"]
+            for name in order {
+                let sorted = (samples[name] ?? []).sorted()
+                XCTAssertEqual(sorted.count, 6, name)
+                lines.append(String(format: "PROBE %@ | %.1f", name, (sorted[2] + sorted[3]) / 2))
+            }
+            print(lines.joined(separator: "\n"))
+        }
+
         func testTwentyScenes() async throws {
             XCTAssertEqual(Self.scenes.count, 20)
             let analyzer = RuleBasedSceneAnalyzer.onDevice()
@@ -239,7 +316,10 @@
                 let best = min(runs[0].ms, runs[1].ms)
                 fastest.append(best)
                 // Obergrenze je Szene: fängt eine einzelne Szene ab, die stark langsamer wird.
-                XCTAssertLessThan(best, 1000, scene.name)
+                // Zeitgrenzen gelten nur im Release-Build (eigener CI-Schritt, DECISIONS.md 2026-12-23).
+                #if !DEBUG
+                    XCTAssertLessThan(best, 1000, scene.name)
+                #endif
 
                 let suggestion = runs[1].suggestion
                 let r = suggestion.rect
@@ -256,9 +336,16 @@
             }
             let sorted = fastest.sorted()
             let median = (sorted[sorted.count / 2 - 1] + sorted[sorted.count / 2]) / 2
-            table.append(String(format: "\nMedian der schnelleren Messungen: %.0f ms", median))
+            #if DEBUG
+                let build = "Debug, ohne Zeitgrenze"
+            #else
+                let build = "Release"
+            #endif
+            table.append(String(format: "\nMedian der schnelleren Messungen (%@): %.0f ms", build, median))
             print(table.joined(separator: "\n"))
-            XCTAssertLessThan(median, 300, "Median über alle Szenen")
+            #if !DEBUG
+                XCTAssertLessThan(median, 300, "Median über alle Szenen")
+            #endif
         }
 
         func testLocalAestheticRatingsUseTwoActualCrops() async throws {
