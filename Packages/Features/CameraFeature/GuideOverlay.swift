@@ -60,8 +60,7 @@ struct GuideOverlay: View {
                     lineWidth: 2
                 )
             }
-            // Tracking already smooths the rectangle. Render its position with the
-            // current sample so the frame and direction hint stay in sync.
+            .animation(reduceMotion ? nil : .spring(response: 0.25, dampingFraction: 1), value: state.frameRect)
             .animation(reduceMotion ? nil : .easeInOut(duration: 0.25), value: state.showsReadyPill)
         }
         .clipped().allowsHitTesting(false)

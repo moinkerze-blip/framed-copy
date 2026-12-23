@@ -39,7 +39,7 @@ Für jede Entscheidung Datum, Begründung und Folgen festhalten.
 
 ## 2026-12-20 · Selbstauslöser nur mit 3 Sekunden (F14)
 - **Begründung:** In den Referenzvideos ist nur das Uhr-Symbol zu sehen, die Funktion nicht ([V] 3 s/10 s). Für Gruppenfotos ist ein Timer nötig. Der Nutzer hat entschieden: nur 3 Sekunden.
-- **Folgen:** Das Uhr-Symbol unter dem Hinweistext schaltet zwischen „Aus“ und „3 s“. Mit eingeschaltetem Timer startet der Auslöser einen Countdown 3, 2, 1 in der Mitte des Suchers, danach wird das Foto aufgenommen. Ein erneutes Tippen auf den Auslöser bricht ab. Die Einstellung bleibt bis zum Ausschalten erhalten. Während des Countdowns sind Timer-Umschalter, manueller Rahmen und Kamerawechsel gesperrt; Scan und Führung laufen weiter. 10 Sekunden gibt es nicht.
+- **Folgen:** Das Uhr-Symbol unter dem Hinweistext schaltet zwischen „Aus“ und „3 s“. Mit eingeschaltetem Timer startet der Auslöser einen Countdown 3, 2, 1 in der Mitte des Suchers, danach wird das Foto aufgenommen. Ein erneutes Tippen auf den Auslöser bricht ab. Die Einstellung bleibt bis zum Ausschalten erhalten. Während des Countdowns sind Timer-Umschalter, manueller Rahmen, Kamerawechsel und der Start eines neuen oder erneuten Scans gesperrt. Eine laufende Analyse oder Führung geht weiter und lässt sich über „Scan abbrechen“ beenden. 10 Sekunden gibt es nicht.
 
 ## 2026-12-20 · Miniatur des letzten Fotos (F16)
 - **Begründung:** In den Referenzvideos ist links neben dem Auslöser nur eine kleine Miniatur zu sehen ([T]), was sie öffnet, ist offen ([V]). Der Nutzer hat entschieden: bauen, und zwar nur für das zuletzt gespeicherte Foto, ohne Galerie.
@@ -93,3 +93,27 @@ Für jede Entscheidung Datum, Begründung und Folgen festhalten.
 ## 2026-12-22 · Rahmen und Motivname erscheinen gemeinsam
 - Die Messung aus #116/#117 zeigt: Die zweite Klassifikation für den Motivnamen kostet im Simulator 66–118 ms bei Scans mit zweiter Klassifikation (nur bis `regionLabelMaximumArea`, in #116 bei 16 von 20 Szenen; bei größeren Ausschnitten entfällt der Schritt). Rahmen sofort zeigen und den Namen nachliefern würde den Scan spürbar verkürzen, ändert aber die sichtbare Reihenfolge.
 - Der Projektinhaber hat am 22.12. „So lassen“ gewählt. Rahmen, Zoom und Motivname erscheinen weiter gemeinsam am Ende des Scans. Die 300-ms-Grenze im CI-Test bleibt.
+
+## 2026-12-22 · Frei lizenzierte Testfotos im Repo erlaubt
+- **Begründung:** Die Fotoauswahl (F7–F10) wird bisher nur mit synthetischen Szenen geprüft. Echte Fotos verschiedener Szenen zeigen besser, ob die gewählten Ausschnitte überzeugen. Der Projektinhaber hat am 22.12. „Testfotos erlauben“ gewählt.
+- **Regeln:**
+  - Nur gemeinfreie oder CC0-Fotos (keine Namensnennungspflicht, keine Einschränkung der Nutzung).
+  - Pro Bild Quelle, Urheber und Lizenz in `Packages/Tests/SceneGuideTests/Fixtures/LICENSES.md`.
+  - Keine erkennbaren Personen, keine Kennzeichen, keine privaten Fotos des Teams.
+  - Kein Material aus der Referenz-App oder ihren Videos.
+  - Höchstens 1024 px lange Seite und zusammen höchstens 5 MB.
+  - Nur im Testziel, nie im App-Bundle.
+- **Folgen:** Tests mit diesen Fotos messen Qualität und Laufzeit. Die 300-ms-Grenze bleibt.
+
+## 2026-12-22 · Zielrahmen gleitet weich nach
+- Der Projektinhaber hat „Weich nachgleiten“ gewählt. Der Zielrahmen behält die Feder aus DESIGN.md §7 (Antwort 0,25 s, kein Überschwingen). Das Umspringen des Pfeils wird gelöst, ohne die Feder zu entfernen.
+
+## 2026-12-22 · Kräftigere eigene Looks
+- Die sechs Looks waren auf Tageslichtbildern kaum vom Original zu unterscheiden. Der Projektinhaber hat am 22.12. nach einem Vergleichsbild „Looks übernehmen“ gewählt.
+- Namen, Anzahl und Reihenfolge bleiben. Die Farben entstehen weiter aus eigenen Formeln in `tools/looks/make_looks.py`, nicht aus Farbtabellen oder Messwerten der Referenz.
+- Hauttöne werden etwas heller. Vor der Veröffentlichung mit echten Porträts auf dem Gerät prüfen.
+
+## 2026-12-22 · Eigener Look „Winter“ für Schnee und Skiaufnahmen
+- Der Projektinhaber wünscht einen Look, der im Winter und Schnee gut aussieht. Er steht zwischen Sommer und Frisch.
+- Er nimmt den Blaustich nur aus hellem, blassem Schnee, vertieft blauen Himmel und lässt Haut warm. Eigene Formel in `tools/looks/make_looks.py`.
+- Er wird nicht automatisch empfohlen. Die freigegebene Zuordnung Licht → Look bleibt unverändert.

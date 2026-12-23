@@ -597,15 +597,55 @@ final class RuleBasedSceneAnalyzerTests: XCTestCase {
         }
     }
 
-    /// Ohne bekanntes Etikett im Ausschnitt wird kein Name aus einem anderen Bereich übernommen.
-    func testUnknownRegionDoesNotUseWholeImageName() async throws {
-        for region: [ClassificationLabel]? in [nil, [], [ClassificationLabel("unknown_thing", 0.9)], [ClassificationLabel("door", 0.3)]] {
-            let analyzer = RuleBasedSceneAnalyzer(
-                extractor: FakeExtractor(result: scene, regionLabels: region))
-            let suggestion = try await analyzer.analyze(
-                frame(zoom: 1), context: AnalysisContext(zoomRange: 0.5...8))
-            XCTAssertEqual(suggestion.subject, "motiv im goldenen licht", "\(String(describing: region))")
+    /// Ein Teilausschnitt wird nur nach seinen eigenen sicheren Etiketten benannt. Ohne solche, auch bei
+    /// fehlender Klassifikation, bleibt „motiv“: kein Name aus einer anderen Bildregion.
+    func testPartialCropNamesOnlyWhatTheCropContains() async throws {
+        let cases: [([ClassificationLabel]?, String)] = [
+            ([ClassificationLabel("Palm_Tree", 0.3)], "palmen im goldenen licht"),
+            ([ClassificationLabel("unknown_thing", 0.9), ClassificationLabel("door", 0.25)], "tür im goldenen licht"),
+            (nil, "motiv im goldenen licht"),
+            ([], "motiv im goldenen licht"),
+            ([ClassificationLabel("unknown_thing", 0.9)], "motiv im goldenen licht"),
+            ([ClassificationLabel("palm_tree", 0.1)], "motiv im goldenen licht"),
+        ]
+        for (region, expected) in cases {
+            let analyzer = RuleBasedSceneAnalyzer(extractor: FakeExtractor(result: scene, regionLabels: region))
+            let suggestion = try await analyzer.analyze(frame(zoom: 1), context: AnalysisContext(zoomRange: 0.5...8))
+            XCTAssertLessThanOrEqual(suggestion.rect.area, analyzer.regionLabelMaximumArea)
+            XCTAssertEqual(suggestion.subject, expected, "\(String(describing: region))")
         }
+    }
+
+    func testRegionNamingHonorsConfiguredConfidenceAndAreaBoundaries() async throws {
+        let context = AnalysisContext(zoomRange: 0.5...8)
+        let extractor = FakeExtractor(result: scene, regionLabels: [ClassificationLabel("door", 0.5)])
+        var analyzer = RuleBasedSceneAnalyzer(extractor: extractor, namer: SubjectNamer(minimumConfidence: 0.5))
+        let first = try await analyzer.analyze(frame(zoom: 1), context: context)
+        XCTAssertGreaterThan(first.rect.area, 0)
+        XCTAssertLessThanOrEqual(first.rect.area, analyzer.regionLabelMaximumArea)
+
+        // Both thresholds are inclusive. Move one at a time by one representable step.
+        analyzer.regionLabelMaximumArea = first.rect.area
+        let exact = try await analyzer.analyze(frame(zoom: 1), context: context)
+        XCTAssertEqual(exact.subject, "tür im goldenen licht")
+
+        analyzer.namer.minimumConfidence = Double(0.5).nextUp
+        let uncertain = try await analyzer.analyze(frame(zoom: 1), context: context)
+        XCTAssertEqual(uncertain.subject, "motiv im goldenen licht")
+
+        analyzer.namer.minimumConfidence = 0.5
+        analyzer.regionLabelMaximumArea = first.rect.area.nextDown
+        let large = try await analyzer.analyze(frame(zoom: 1), context: context)
+        XCTAssertEqual(large.subject, "palmen im goldenen licht")
+    }
+
+    /// Große Ausschnitte (über `regionLabelMaximumArea`) behalten den Namen aus dem ganzen Bild.
+    func testLargeCropKeepsWholeImageName() async throws {
+        var analyzer = RuleBasedSceneAnalyzer(
+            extractor: FakeExtractor(result: scene, regionLabels: [ClassificationLabel("door", 0.9)]))
+        analyzer.regionLabelMaximumArea = 0
+        let suggestion = try await analyzer.analyze(frame(zoom: 1), context: AnalysisContext(zoomRange: 0.5...8))
+        XCTAssertEqual(suggestion.subject, "palmen im goldenen licht")
     }
 
     /// Landschaften ohne Gesichter bleiben weit, Objekte dürfen eng werden.

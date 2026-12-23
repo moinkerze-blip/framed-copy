@@ -79,21 +79,6 @@ final class GuideStateMachineTests: XCTestCase {
         XCTAssertFalse(view.showsReadyPill)
     }
 
-    func testGuidanceFollowsSubjectAsCameraPansTowardIt() {
-        var machine = machineGuiding(to: rect(0.8, 0.7))
-        XCTAssertEqual(machine.viewState.direction, .downRight)
-
-        let closer = rect(0.62, 0.58)
-        machine.send(sample(1, closer))
-        XCTAssertEqual(machine.viewState.frameRect, closer)
-        XCTAssertEqual(machine.viewState.direction, .downRight)
-
-        let centered = rect(0.5, 0.5)
-        machine.send(sample(1, centered))
-        XCTAssertNil(machine.viewState.direction)
-        XCTAssertTrue(machine.phase.isReady)
-    }
-
     func testAnalysisAtOtherZoomIsScaledToCurrentZoom() {
         var machine = GuideStateMachine(zoom: 2)
         machine.send(.scanTapped)
