@@ -88,6 +88,11 @@ final class GuideStateMachineTests: XCTestCase {
         XCTAssertEqual(machine.viewState.frameRect, closer)
         XCTAssertEqual(machine.viewState.direction, .downRight)
 
+        let opposite = rect(0.38, 0.42)
+        machine.send(sample(1, opposite))
+        XCTAssertEqual(machine.viewState.frameRect, opposite)
+        XCTAssertEqual(machine.viewState.direction, .upLeft)
+
         let centered = rect(0.5, 0.5)
         machine.send(sample(1, centered))
         XCTAssertNil(machine.viewState.direction)

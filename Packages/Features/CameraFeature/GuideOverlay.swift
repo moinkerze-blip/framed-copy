@@ -28,6 +28,8 @@ struct GuideOverlay: View {
                         target: rect.maxX * size.width, width: size.width)
                     let captionHeight = min(CGFloat(labelSize) * 1.4 + 8, 48)
                     Text([state.direction?.arrow, state.subject].compactMap { $0 }.joined(separator: " "))
+                        .contentTransition(reduceMotion ? .identity : .opacity)
+                        .animation(reduceMotion ? nil : .easeInOut(duration: 0.25), value: state.direction?.arrow)
                         .font(.system(size: labelSize, weight: .medium)).foregroundStyle(CameraTokens.accent)
                         .lineLimit(1)
                         .minimumScaleFactor(0.7)
@@ -60,8 +62,7 @@ struct GuideOverlay: View {
                     lineWidth: 2
                 )
             }
-            // Tracking already smooths the rectangle. Render its position with the
-            // current sample so the frame and direction hint stay in sync.
+            .animation(reduceMotion ? nil : .spring(response: 0.25, dampingFraction: 1), value: state.frameRect)
             .animation(reduceMotion ? nil : .easeInOut(duration: 0.25), value: state.showsReadyPill)
         }
         .clipped().allowsHitTesting(false)
