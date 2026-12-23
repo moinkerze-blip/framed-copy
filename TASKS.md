@@ -67,7 +67,7 @@ Frühere Aufgaben T1/T2 sind durch Phase 1–3 (ANALYSE.md, PRD.md, …) erledig
 - Ablauf: Saliency + Objektheit + Horizont + Gesichter → Kandidaten-Ausschnitte (Drittelregel, Horizont auf Drittel, Motiv nicht am Rand) → Bewertung → bester Ausschnitt + Zoom.
 - Motivname aus `VNClassifyImageRequest` (Top-Labels → deutsche Wortliste, 2–4 Wörter) und Licht aus Helligkeit/Farbtemperatur → Lichttext aus fester Textliste.
 - Empfohlener Look aus Lichtart (z. B. warm/Abend → Abend-Look).
-- **Prüfen:** Unit-Tests mit 20 Testbildern in `Tests/Fixtures` (eigene oder lizenzfreie Fotos): Ausschnitt liegt innerhalb des Bildes, Seitenverhältnis stimmt, Laufzeit im Median der 20 Szenen < 300 ms in der CI (je Szene die schnellere von zwei Messungen, keine Szene ≥ 1000 ms, siehe DECISIONS.md 2026-12-19); Ergebnis-Tabelle im PR.
+- **Prüfen:** Unit-Tests mit 20 Testbildern in `Tests/Fixtures` (eigene oder lizenzfreie Fotos): Ausschnitt liegt innerhalb des Bildes, Seitenverhältnis stimmt, Laufzeit im Median der 20 Szenen < 300 ms in der CI (je Szene die schnellere von zwei Messungen, keine Szene ≥ 1000 ms, gemessen im Release-Build, siehe DECISIONS.md 2026-12-19 und 2026-12-23); Ergebnis-Tabelle im PR.
 
 ### [x] C2 · Claude · Führungslogik (Zustandsautomat) – Kern bereits in A2, hier: Richtungstexte, Auto-Zoom, Feinabstimmung auf echten Daten
 - Stand: in main (#8), von Codex geprüft. Offen bleibt die Feinabstimmung auf echten Fotos vom Gerät, zusammen mit E4, sobald die Kamera angeschlossen ist.

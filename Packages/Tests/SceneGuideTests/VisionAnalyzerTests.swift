@@ -239,7 +239,10 @@
                 let best = min(runs[0].ms, runs[1].ms)
                 fastest.append(best)
                 // Obergrenze je Szene: fängt eine einzelne Szene ab, die stark langsamer wird.
-                XCTAssertLessThan(best, 1000, scene.name)
+                // Zeitgrenzen gelten nur im Release-Build (eigener CI-Schritt, DECISIONS.md 2026-12-23).
+                #if !DEBUG
+                    XCTAssertLessThan(best, 1000, scene.name)
+                #endif
 
                 let suggestion = runs[1].suggestion
                 let r = suggestion.rect
@@ -256,9 +259,16 @@
             }
             let sorted = fastest.sorted()
             let median = (sorted[sorted.count / 2 - 1] + sorted[sorted.count / 2]) / 2
-            table.append(String(format: "\nMedian der schnelleren Messungen: %.0f ms", median))
+            #if DEBUG
+                let build = "Debug, ohne Zeitgrenze"
+            #else
+                let build = "Release"
+            #endif
+            table.append(String(format: "\nMedian der schnelleren Messungen (%@): %.0f ms", build, median))
             print(table.joined(separator: "\n"))
-            XCTAssertLessThan(median, 300, "Median über alle Szenen")
+            #if !DEBUG
+                XCTAssertLessThan(median, 300, "Median über alle Szenen")
+            #endif
         }
 
         func testLocalAestheticRatingsUseTwoActualCrops() async throws {

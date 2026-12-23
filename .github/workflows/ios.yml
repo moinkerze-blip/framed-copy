@@ -19,6 +19,16 @@ jobs:
           persist-credentials: false
       - run: xcodebuild -version
       - run: swift test --package-path Packages
+      # Laufzeitgrenzen gelten für den optimierten Build, wie er ausgeliefert wird (DECISIONS.md 2026-12-23).
+      - name: Scan timing (release)
+        run: |
+          set -euo pipefail
+          swift test --package-path Packages -c release -Xswiftc -enable-testing \
+            --filter 'VisionAnalyzerTests/testTwentyScenes$' 2>&1 | tee "$RUNNER_TEMP/timing.log"
+          # Ein leerer Filter oder ein übersprungener Test darf nicht grün sein.
+          grep -Eq "testTwentyScenes\]?'? passed" "$RUNNER_TEMP/timing.log"
+          grep -q "Executed 1 test, with 0 failures" "$RUNNER_TEMP/timing.log"
+          grep -q "Median der schnelleren Messungen (Release)" "$RUNNER_TEMP/timing.log"
       - name: Build and test on iPhone
         id: uitest
         run: |
