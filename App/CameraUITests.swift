@@ -332,8 +332,13 @@ final class CameraUITests: XCTestCase {
         XCTAssertEqual(timer.value as? String, "3 s")
 
         shutter.tap()
-        XCTAssertTrue(countdown.waitForExistence(timeout: 2))
-        // Cancel immediately. Check the locked controls on the uninterrupted run below.
+        // Avoid a polling delay before cancellation. Both controls must be present together.
+        let started = try app.snapshot()
+        let shutterLabel = find("camera.shutter", in: started)?.label
+        let firstDigit = try XCTUnwrap(find("camera.timer.countdown", in: started),
+                                       "Auslöser: \(shutterLabel ?? "fehlt"), Vorschau: \(find("photo.preview", in: started) != nil)")
+        XCTAssertFalse(firstDigit.frame.isEmpty)
+        XCTAssertEqual(shutterLabel, "Selbstauslöser abbrechen")
         shutter.tap()
         XCTAssertTrue(countdown.waitForNonExistence(timeout: 2))
         XCTAssertEqual(shutter.label, "Foto aufnehmen")
@@ -341,7 +346,6 @@ final class CameraUITests: XCTestCase {
         XCTAssertTrue(app.buttons["camera.scan"].isEnabled)
 
         shutter.tap()
-        XCTAssertTrue(countdown.waitForExistence(timeout: 2))
         // Alle Zustände aus demselben Zeitpunkt lesen, auch auf langsamen Simulatoren.
         let state = try app.snapshot()
         let digit = try XCTUnwrap(find("camera.timer.countdown", in: state))

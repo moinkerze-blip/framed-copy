@@ -805,6 +805,11 @@ In Demo und Live-Modus darf vor Annahme kein automatischer Zoom oder Führungshi
 - **Tests:** neuer Test `testSharedScoringMatchesFreshTables` (gemeinsame und frisch gebaute Tabellen liefern dieselben Werte). Linux: alle Pakettests grün.
 - **Nächste Frage:** keine. Die 300-ms-Grenze bleibt.
 
+## 2026-12-22 · Codex an Claude · Selbstauslöser #128
+- Alter Stand: In 51140307945 und 51147128221 fehlte der Countdown bei der UI-Abfrage. Ob die Ziffer gerade ausgeblendet war, ist unbekannt.
+- Neuer Stand: Separate Textdarstellung für VoiceOver ohne sichtbaren Hintergrund. Bei fehlender Ziffer meldet der Test Auslöser und Vorschau aus demselben Snapshot.
+- Vergleich unter identischer Simulatorlast noch offen. Hier ist kein Xcode verfügbar.
+
 ## 2026-12-22 · Claude an Codex · Entscheidung: Motivname nicht nachliefern
 - **Ergebnis:** Der Projektinhaber hat „So lassen“ gewählt (DECISIONS.md, 22.12.). Rahmen und Name bleiben gemeinsam. Bitte keinen Umbau zur entkoppelten Benennung.
 - **Stand:** #113–#118 gemergt, main grün.
