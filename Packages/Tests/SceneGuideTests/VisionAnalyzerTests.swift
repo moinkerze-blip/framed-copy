@@ -229,28 +229,59 @@
             XCTAssertNil(Self.probeMedian([]))
         }
 
+        private static func measureProbe(_ work: () async throws -> Void) async throws -> (Double, Int) {
+            let clock = ContinuousClock()
+            var best = Double.infinity
+            var failures = 0
+            for _ in 0..<2 {
+                try Task.checkCancellation()
+                let start = clock.now
+                do {
+                    try await work()
+                } catch let cancellation as CancellationError {
+                    throw cancellation
+                } catch {
+                    try Task.checkCancellation()
+                    failures += 1
+                    continue
+                }
+                let d = (clock.now - start).components
+                try Task.checkCancellation()
+                best = min(best, Double(d.seconds) * 1000 + Double(d.attoseconds) / 1e15)
+            }
+            return (best, failures)
+        }
+
+        func testProbeFailuresAndCancellation() async throws {
+            enum ProbeError: Error { case unavailable }
+            var attempts = 0
+            let retry = try await Self.measureProbe {
+                attempts += 1
+                if attempts == 1 { throw ProbeError.unavailable }
+            }
+            XCTAssertEqual(attempts, 2)
+            XCTAssertTrue(retry.0.isFinite)
+            XCTAssertEqual(retry.1, 1)
+
+            let failed = try await Self.measureProbe { throw ProbeError.unavailable }
+            XCTAssertEqual(failed.0, Double.infinity)
+            XCTAssertEqual(failed.1, 2)
+
+            do {
+                _ = try await Self.measureProbe { throw CancellationError() }
+                XCTFail("Cancellation must not be counted as a failed request")
+            } catch is CancellationError {}
+        }
+
         /// Nur Diagnose, ohne Zeitgrenze: Was kostet jede Vision-Anfrage, einzelne und gemeinsam?
         func testVisionRequestDurations() async throws {
             let extractor = VisionFeatureExtractor()
-            let clock = ContinuousClock()
             var samples: [String: [Double]] = [:]
             var failures: [String: Int] = [:]
             var order: [String] = []
             func measure(_ name: String, _ work: () async throws -> Void) async throws {
-                var best = Double.infinity
-                for _ in 0..<2 {
-                    let start = clock.now
-                    try Task.checkCancellation()
-                    do {
-                        try await work()
-                    } catch {
-                        try Task.checkCancellation()
-                        failures[name, default: 0] += 1
-                        continue
-                    }
-                    let d = (clock.now - start).components
-                    best = min(best, Double(d.seconds) * 1000 + Double(d.attoseconds) / 1e15)
-                }
+                let (best, failed) = try await Self.measureProbe(work)
+                failures[name, default: 0] += failed
                 if samples[name] == nil { order.append(name) }
                 samples[name, default: []].append(best)
             }
