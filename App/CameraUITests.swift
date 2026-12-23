@@ -723,7 +723,7 @@ final class CameraUITests: XCTestCase {
         shutter.tap()
         let preview = app.descendants(matching: .any)["photo.preview"]
         XCTAssertTrue(preview.waitForExistence(timeout: 10))
-        for (id, name) in [("sommer", "Sommer"), ("original", "Original")] {
+        for (id, name) in [("sommer", "Sommer"), ("winter", "Winter"), ("original", "Original")] {
             let tile = app.buttons["look." + id]
             XCTAssertTrue(tile.waitForExistence(timeout: 10))
             tile.tap()
