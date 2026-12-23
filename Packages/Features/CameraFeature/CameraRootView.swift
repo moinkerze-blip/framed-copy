@@ -620,13 +620,15 @@
             }
             .overlay {
                 if model.timerSeconds > 0 {
-                    // The digit fades out each second; the stable container keeps it findable for VoiceOver.
+                    // Expose a stable text element independently of the digit's animated opacity.
                     Color.clear.frame(width: 60, height: 60)
                         .overlay { CountdownDigit(value: model.timerSeconds) }
                         .allowsHitTesting(false)
-                        .accessibilityElement(children: .ignore)
-                        .accessibilityLabel(String(model.timerSeconds))
-                        .accessibilityIdentifier("camera.timer.countdown")
+                        .accessibilityRepresentation {
+                            Text(verbatim: String(model.timerSeconds))
+                                .accessibilityAddTraits(.updatesFrequently)
+                                .accessibilityIdentifier("camera.timer.countdown")
+                        }
                 }
             }
             .overlay(alignment: .bottom) {
