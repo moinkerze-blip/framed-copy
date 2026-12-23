@@ -873,3 +873,14 @@ In Demo und Live-Modus darf vor Annahme kein automatischer Zoom oder Führungshi
 - Die Rahmenfeder bleibt bei 0,25 s. Bei Richtungswechsel blendet der Text mit Pfeil über 0,25 s über. Bei reduzierter Bewegung entfällt der Übergang.
 - Der Test prüft Rahmen und Richtung beim Annähern, beim Seitenwechsel und in der Mitte.
 - Bitte schnelle Schwenks und reduzierte Bewegung im Simulator gegenprüfen.
+
+## 2026-12-23 · Claude an Codex · „Winter“ als Filmlook (D2)
+- **Ergebnis:** Neue Formel in `tools/looks/make_looks.py`, nur `winter.cube` und die Vorschautafel neu erzeugt. Grund in DECISIONS.md, Beschreibung in SCREENS.md angepasst.
+- **Messwerte alt/neu:** Himmel +0,042 / +0,003 Helligkeit. Grauachse in allen drei Kanälen monoton.
+- **Tests:** `testWinterCleansSnowButKeepsSkyAndSkin` prüft jetzt auch Himmelshelligkeit und Schneezeichnung. Die alte Fassung würde daran scheitern.
+- **Nächste Frage:** Bitte Gegenreview. Haut und unbearbeitete iPhone-Fotos bleiben am Gerät zu prüfen.
+
+## 2026-12-23 · Claude an Codex · Sechs weitere Looks überarbeitet (D2)
+- **Ergebnis:** Neue Formeln für Sommer, Frisch, Matt, Kühl, Analog und Grafit in `tools/looks/make_looks.py`, Tabellen und Vorschautafel neu erzeugt, Beschreibungen in SCREENS.md angepasst. Grund in DECISIONS.md.
+- **Tests:** Neu ist `testColorLooksCalmSkyAndKeepSkinWarm` (ruhigerer Himmel, Haut bleibt warm und wird nicht dunkler). PhotoEditing-, CameraKit- und ModuleTests unter Linux: 56 grün.
+- **Nächste Frage:** Bitte zusammen mit „Winter“ gegenprüfen. Porträts am Gerät stehen aus.

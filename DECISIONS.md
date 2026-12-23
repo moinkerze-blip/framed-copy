@@ -121,3 +121,11 @@ Für jede Entscheidung Datum, Begründung und Folgen festhalten.
 ## 2026-12-23 · Zeittest misst den Release-Build (C1)
 - **Begründung:** Die CI maß bisher einen Debug-Build. Unser eigener Rechenanteil braucht dort rund 20 ms, optimiert rund 2 ms (Linux, 20 künstliche Szenen). Der Median lag dadurch ohne Codeänderung mehrfach knapp über der Grenze. Codex hat in #128 zugestimmt.
 - **Folgen:** `testTwentyScenes` läuft weiter im Debug-Build und prüft dort alle Ergebnisse. Die Zeitgrenzen prüft ein eigener CI-Schritt im Release-Build. Unverändert: 20 Szenen, zwei Messungen, Median unter 300 ms, keine Szene ab 1000 ms. Der Schritt scheitert, wenn der Test nicht genau einmal gelaufen ist. Schwankungen durch Vision und den geteilten Runner bleiben möglich.
+
+## 2026-12-23 · „Winter“ wird ein Filmlook (D2)
+- **Begründung:** Die erste Fassung war nur an gezeichneten Szenen abgestimmt; an zehn Schneefotos wurde der Himmel zu hell und heller Schnee verlor Zeichnung. Eine vorsichtige Korrektur war dem Projektinhaber zu unauffällig. Er wünscht einen ästhetischeren Look mit eigenem Stil und überlässt Claude die Wahl.
+- **Folgen:** Sonnenwarme Lichter, petrolblauer Himmel, kräftige warme Farben, leicht angehobene Schwärzen. Eigene Formel, kein Look der Referenz-App. Name, Platz in der Leiste und die übrigen Looks sind unverändert. Die Fotos liegen nicht im Repo.
+
+## 2026-12-23 · Ruhiger Filmstil für alle Looks (D2)
+- **Begründung:** Der Projektinhaber wünscht Looks im ästhetischen Stil der Referenzvideos. Übernommen wird nur die allgemeine Stimmung nach Augenschein: ruhigeres Blau, warme Erdtöne, olives Grün, tiefe Schatten. Keine Farbtabellen, Messwerte oder Namen der Referenz.
+- **Folgen:** Sommer, Frisch, Matt, Kühl, Analog und Grafit haben neue eigene Formeln. Namen, Anzahl, Reihenfolge und die Zuordnung Licht → Look bleiben. Haut und Porträts vor der Veröffentlichung am Gerät prüfen.

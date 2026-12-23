@@ -163,12 +163,12 @@ Die Bereit-Pille lautet „‹Motivname› · Bereit“ (`GuideTexts.readyPill(s
 | Schlüssel | DE | Wirkung | empfohlen bei Licht |
 |---|---|---|---|
 | `look.original` | Original | unverändert | – |
-| `look.sommer` | Sommer | warm, goldene Lichter | `golden` |
-| `look.winter` | Winter | weißer Schnee ohne Blaustich, tiefer Himmel, kräftige Farben | – |
-| `look.frisch` | Frisch | klar, mehr Kontrast und Farbe | `bright`, `neutral` |
-| `look.matt` | Matt | weich, angehobene Schwärzen | `soft` |
-| `look.kuehl` | Kühl | türkise Schatten, kühle Lichter | `low` |
-| `look.analog` | Analog | Filmkurve, grünliche Schatten, warme Lichter | `backlit` |
+| `look.sommer` | Sommer | Pfirsichlicht, warmer Sand, ruhiger Himmel | `golden` |
+| `look.winter` | Winter | sonnenwarmer Schnee ohne Blaustich, petrolblauer Himmel, kräftige warme Farben | – |
+| `look.frisch` | Frisch | klar und lebendig, sauberes Himmelblau | `bright`, `neutral` |
+| `look.matt` | Matt | weich, angehobene Schwärzen, zarter Roséton | `soft` |
+| `look.kuehl` | Kühl | stahlblau, türkise Schatten, kühle Lichter | `low` |
+| `look.analog` | Analog | Filmkurve, honigfarbene Lichter, olivgrünes Laub | `backlit` |
 | `look.grafit` | Grafit | Schwarzweiß mit Kontrast | – |
 
 Die Spalte „empfohlen bei Licht“ (PRD F19) ist freigegeben (DECISIONS.md) und steht in `LightKind.recommendedLookID` (SceneGuide).

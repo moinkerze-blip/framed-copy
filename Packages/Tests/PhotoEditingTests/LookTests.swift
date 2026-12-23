@@ -206,9 +206,33 @@ final class LookCatalogTests: XCTestCase {
         let sky = SIMD3<Float>(0.23, 0.41, 0.69)
         let skyOut = lut.apply(sky)
         XCTAssertGreaterThan(skyOut.z - skyOut.x, sky.z - sky.x)
+        // Der Himmel wird satter, aber nicht deutlich heller (Abstimmung an echten Schneefotos).
+        XCTAssertLessThan(luma(skyOut), luma(sky) + 0.02)
+        // Spuren im Schnee: Der Abstand zweier heller Töne bleibt weitgehend erhalten.
+        let track = luma(lut.apply(SIMD3(repeating: 0.94))) - luma(lut.apply(SIMD3(repeating: 0.84)))
+        XCTAssertGreaterThan(track, 0.09)
         for skin in [SIMD3<Float>(0.87, 0.67, 0.56), SIMD3(0.55, 0.33, 0.14)] {
             let out = lut.apply(skin)
             XCTAssertTrue(out.x > out.y && out.y > out.z)
+        }
+    }
+
+    /// Gemeinsamer Stil: Der Himmel wird ruhiger, Haut bleibt warm und wird nicht dunkler.
+    func testColorLooksCalmSkyAndKeepSkinWarm() throws {
+        func spread(_ c: SIMD3<Float>) -> Float { max(c.x, c.y, c.z) - min(c.x, c.y, c.z) }
+        let sky = SIMD3<Float>(0.18, 0.38, 0.80)
+        for look in [LookCatalog.sommer, LookCatalog.matt, LookCatalog.kuehl, LookCatalog.analog] {
+            let out = try XCTUnwrap(try LookCatalog.lut(for: look)).apply(sky)
+            XCTAssertLessThan(spread(out), spread(sky), look.id)
+            XCTAssertGreaterThan(out.z, out.x, "\(look.id): Himmel bleibt blau")
+        }
+        for look in LookCatalog.all.dropFirst() where look != LookCatalog.grafit {
+            let lut = try XCTUnwrap(try LookCatalog.lut(for: look))
+            for skin in [SIMD3<Float>(0.87, 0.67, 0.56), SIMD3(0.55, 0.33, 0.14)] {
+                let out = lut.apply(skin)
+                XCTAssertTrue(out.x > out.y && out.y > out.z, look.id)
+                XCTAssertGreaterThanOrEqual(luma(out), luma(skin), look.id)
+            }
         }
     }
 
