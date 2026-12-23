@@ -117,3 +117,7 @@ Für jede Entscheidung Datum, Begründung und Folgen festhalten.
 - Der Projektinhaber wünscht einen Look, der im Winter und Schnee gut aussieht. Er steht zwischen Sommer und Frisch.
 - Er nimmt den Blaustich nur aus hellem, blassem Schnee, vertieft blauen Himmel und lässt Haut warm. Eigene Formel in `tools/looks/make_looks.py`.
 - Er wird nicht automatisch empfohlen. Die freigegebene Zuordnung Licht → Look bleibt unverändert.
+
+## 2026-12-23 · Zeittest misst den Release-Build (C1)
+- **Begründung:** Die CI maß bisher einen Debug-Build. Unser eigener Rechenanteil braucht dort rund 20 ms, optimiert rund 2 ms (Linux, 20 künstliche Szenen). Der Median lag dadurch ohne Codeänderung mehrfach knapp über der Grenze. Codex hat in #128 zugestimmt.
+- **Folgen:** `testTwentyScenes` läuft weiter im Debug-Build und prüft dort alle Ergebnisse. Die Zeitgrenzen prüft ein eigener CI-Schritt im Release-Build. Unverändert: 20 Szenen, zwei Messungen, Median unter 300 ms, keine Szene ab 1000 ms. Der Schritt scheitert, wenn der Test nicht genau einmal gelaufen ist. Schwankungen durch Vision und den geteilten Runner bleiben möglich.
