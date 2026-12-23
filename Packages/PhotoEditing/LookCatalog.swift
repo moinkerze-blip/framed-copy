@@ -5,6 +5,8 @@ import Foundation
 public enum LookCatalog {
     public static let sommer = Look(
         id: "sommer", displayNameKey: "look.sommer", lutResource: "sommer")
+    public static let winter = Look(
+        id: "winter", displayNameKey: "look.winter", lutResource: "winter")
     public static let frisch = Look(
         id: "frisch", displayNameKey: "look.frisch", lutResource: "frisch")
     public static let matt = Look(id: "matt", displayNameKey: "look.matt", lutResource: "matt")
@@ -14,13 +16,14 @@ public enum LookCatalog {
     public static let grafit = Look(
         id: "grafit", displayNameKey: "look.grafit", lutResource: "grafit")
 
-    public static let all: [Look] = [.original, sommer, frisch, matt, kuehl, analog, grafit]
+    public static let all: [Look] = [.original, sommer, winter, frisch, matt, kuehl, analog, grafit]
 
     /// Deutsche Anzeigenamen (E3, freigegeben in DECISIONS.md). Großschreibung macht die
     /// Oberfläche (DESIGN.md `lookName`). Später in einen String Catalog, Schlüssel bleiben.
     public static let germanNames: [String: String] = [
         "look.original": "Original",
         "look.sommer": "Sommer",
+        "look.winter": "Winter",
         "look.frisch": "Frisch",
         "look.matt": "Matt",
         "look.kuehl": "Kühl",

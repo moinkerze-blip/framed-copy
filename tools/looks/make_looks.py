@@ -47,53 +47,96 @@ def channel_gain(c, gains):
     return c * np.array(gains)
 
 
-# --- Die sechs Looks --------------------------------------------------------------------
+# --- Die sieben Looks --------------------------------------------------------------------
 
 
-def sommer(c):  # warm, goldenes Licht
-    c = channel_gain(c, (1.04, 1.0, 0.95))
-    c = tone(c, (0.025, 0.010, -0.015), (0.010, 0.0, -0.015))
-    c = contrast(c, 0.25)
-    c = saturate(c, 1.10)
-    return fade(c, 0.02)
+def lift(c, amount):
+    """Hellt Schatten und Mitten auf; Schwarz und Weiß bleiben."""
+    return c + amount * 4 * c * (1 - c) ** 2
 
 
-def frisch(c):  # klar und knackig, neutral
-    c = contrast(c, 0.32)
-    c = saturate(c, 1.15)
-    return fade(c, 0.0, 0.01)
+def vibrance(c, amount):
+    """Hebt blasse Farben stärker an als kräftige."""
+    spread = c.max(-1, keepdims=True) - c.min(-1, keepdims=True)
+    return saturate(c, 1 + amount * (1 - spread))
 
 
-def matt(c):  # weich, angehobene Schwärzen, leicht kühl
-    c = contrast(c, -0.15)
-    c = saturate(c, 0.82)
-    c = tone(c, (0.0, 0.005, 0.015), (0.0, 0.0, 0.010))
-    return fade(c, 0.08, 0.04)
+def sky(c, shift):
+    """Verschiebt nur Töne, in denen Blau überwiegt (Himmel, Wasser)."""
+    blue = np.clip((c[..., 2:3] - np.maximum(c[..., 0:1], c[..., 1:2])) * 3, 0, 1)
+    return c + blue * np.array(shift)
+
+
+def sommer(c):  # warme Lichter, Himmel Richtung Türkis
+    c = lift(c, 0.20)
+    c = sky(c, (0.02, 0.05, -0.12))
+    c = tone(c, (0.02, -0.005, -0.01), (0.07, 0.012, -0.045))
+    c = contrast(c, 0.45)
+    c = vibrance(c, 0.38)
+    return fade(c, 0.015)
+
+
+def winter(c):  # Schnee und Berge: weißer Schnee, tiefer Himmel, kräftige Farben
+    y = luma(c)
+    spread = c.max(-1, keepdims=True) - c.min(-1, keepdims=True)
+    pale = np.clip(1 - spread / 0.42, 0, 1)
+    bluish = np.clip((c[..., 2:3] - c[..., 0:1]) * 12, 0, 1)
+    snow = pale**2 * (3 - 2 * pale) * bluish * np.clip(y * 1.6 - 0.2, 0, 1)
+    c = c + 0.70 * snow * (y - c)  # Blaustich nur aus hellem, blassem Schnee nehmen
+    c = lift(c, 0.17)
+    c = sky(c, (-0.10, -0.05, -0.02))
+    c = contrast(c, 0.50)
+    c = vibrance(c, 0.38)
+    c = tone(c, (-0.008, 0.0, 0.018), (0.012, 0.004, -0.004))
+    return fade(c, 0.01, 0.012)
+
+
+def frisch(c):  # klar und knackig, kräftiges Blau
+    c = lift(c, 0.20)
+    c = sky(c, (-0.10, -0.03, -0.01))
+    c = contrast(c, 0.65)
+    c = vibrance(c, 0.50)
+    return fade(c, 0.0, 0.005)
+
+
+def matt(c):  # weich, angehobene Schwärzen, gedämpfte Farben
+    c = lift(c, 0.18)
+    c = sky(c, (0.03, 0.03, -0.06))
+    c = contrast(c, -0.12)
+    c = saturate(c, 0.62)
+    c = tone(c, (0.0, 0.015, 0.035), (0.03, 0.010, -0.02))
+    return fade(c, 0.10, 0.03)
 
 
 def kuehl(c):  # türkise Schatten, kühle Lichter
-    c = tone(c, (-0.030, 0.015, 0.040), (-0.010, 0.0, 0.020))
-    c = contrast(c, 0.20)
-    c = saturate(c, 0.95)
+    c = lift(c, 0.12)
+    c = sky(c, (-0.10, 0.03, -0.04))
+    c = tone(c, (-0.05, 0.03, 0.07), (-0.05, 0.0, 0.035))
+    c = contrast(c, 0.55)
+    c = saturate(c, 0.88)
     return fade(c, 0.015)
 
 
 def analog(c):  # Film: grünliche Schatten, warme Lichter, weiche Spitzen
-    c = tone(c, (-0.010, 0.020, 0.005), (0.025, 0.010, -0.020))
-    c = contrast(c, 0.35)
-    c = saturate(c, 0.90)
-    return fade(c, 0.04, 0.03)
+    c = lift(c, 0.16)
+    c = sky(c, (0.03, 0.06, -0.12))
+    c = tone(c, (-0.02, 0.04, 0.02), (0.06, 0.020, -0.055))
+    c = contrast(c, 0.60)
+    c = saturate(c, 0.78)
+    return fade(c, 0.06, 0.03)
 
 
-def grafit(c):  # Schwarzweiß mit Kontrast
-    y = 0.25 * c[..., 0:1] + 0.65 * c[..., 1:2] + 0.10 * c[..., 2:3]
-    y = contrast(y, 0.40)
-    y = fade(y, 0.03, 0.01)
+def grafit(c):  # Schwarzweiß mit starkem Kontrast, dunkler Himmel
+    y = 0.50 * c[..., 0:1] + 0.52 * c[..., 1:2] - 0.02 * c[..., 2:3]
+    y = lift(y, 0.06)
+    y = contrast(y, 0.80)
+    y = fade(y, 0.02)
     return np.repeat(y, 3, axis=-1)
 
 
 LOOKS = [
     ("sommer", sommer),
+    ("winter", winter),
     ("frisch", frisch),
     ("matt", matt),
     ("kuehl", kuehl),
@@ -204,6 +247,24 @@ def scene_city():
     return pil
 
 
+def scene_snow():
+    snow, shade = (226, 232, 243), (150, 172, 212)
+    sky_part = np.broadcast_to(vertical((0.23, 0.41, 0.69), (0.59, 0.73, 0.89)), (H, W, 3))
+    pil = Image.fromarray((sky_part * 255).astype(np.uint8))
+    d = ImageDraw.Draw(pil)
+    d.polygon([(0, 85), (35, 35), (60, 70), (95, 25), (150, 90), (150, 200), (0, 200)], fill=shade)
+    d.polygon([(95, 25), (150, 90), (105, 100), (90, 60)], fill=snow)
+    d.polygon([(0, 108), (150, 90), (150, 200), (0, 200)], fill=snow)
+    for i in range(8):
+        d.polygon([(4 + i * 7, 112), (8 + i * 7, 92), (12 + i * 7, 112)], fill=(34, 52, 44))
+    d.polygon([(72, 165), (128, 172), (92, 176)], fill=shade)
+    d.rectangle((64, 142, 78, 168), fill=(36, 40, 58))
+    d.rectangle((61, 112, 81, 145), fill=(196, 44, 38))
+    d.ellipse((63, 94, 79, 113), fill=(222, 170, 142))
+    d.pieslice((62, 90, 80, 111), 180, 360, fill=(240, 190, 40))
+    return pil.filter(ImageFilter.GaussianBlur(0.7))
+
+
 def scene_chart():
     pil = Image.new("RGB", (W, H), (0, 0, 0))
     d = ImageDraw.Draw(pil)
@@ -223,7 +284,7 @@ def scene_chart():
 
 
 def board():
-    scenes = [scene_sunset(), scene_portrait(), scene_foliage(), scene_city(), scene_chart()]
+    scenes = [scene_sunset(), scene_portrait(), scene_foliage(), scene_city(), scene_snow(), scene_chart()]
     arrays = [np.asarray(s, dtype=np.float64) / 255 for s in scenes]
     tables = [("original", None)] + [(n, t) for n, t in TABLES]
     pad, label = 6, 18

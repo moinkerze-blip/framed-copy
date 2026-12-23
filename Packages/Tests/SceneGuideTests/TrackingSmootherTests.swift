@@ -41,6 +41,27 @@ final class TrackingSmootherTests: XCTestCase {
         XCTAssertEqual(last.width, 0.2, accuracy: 1e-9)
     }
 
+    func testZoomReprojectsHistoryBeforeSmoothing() {
+        var smoother = TrackingSmoother()
+        let original = NormRect(center: NormPoint(x: 0.6, y: 0.45), width: 0.2, height: 0.2)
+        smoother.reset(to: original)
+        smoother.reproject(by: 2)
+        let expected = original.scaledAroundViewfinderCenter(by: 2)
+        let result = smoother.add(expected)
+        XCTAssertEqual(result.center.x, expected.center.x, accuracy: 1e-9)
+        XCTAssertEqual(result.center.y, expected.center.y, accuracy: 1e-9)
+        XCTAssertEqual(result.width, expected.width, accuracy: 1e-9)
+        XCTAssertEqual(result.height, expected.height, accuracy: 1e-9)
+    }
+
+    func testInvalidZoomDoesNotChangeHistory() {
+        var smoother = TrackingSmoother()
+        smoother.reset(to: .unit)
+        smoother.reproject(by: .nan)
+        smoother.reproject(by: 0)
+        XCTAssertEqual(smoother.current, .unit)
+    }
+
     func testSizeIsSmoothedMoreThanPosition() {
         var smoother = TrackingSmoother()
         smoother.reset(to: NormRect(center: .center, width: 0.2, height: 0.2))
