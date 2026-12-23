@@ -211,10 +211,22 @@
             }
         }
 
-        private static func perform(_ probes: [Probe], on box: ImageBox) {
+        private static func perform(_ probes: [Probe], on box: ImageBox) throws {
             // Einzelne Anfragen dürfen in virtuellen Umgebungen scheitern, wie im Extraktor.
-            try? VNImageRequestHandler(cgImage: box.image, orientation: .up, options: [:])
+            try VNImageRequestHandler(cgImage: box.image, orientation: .up, options: [:])
                 .perform(probes.map { $0.request() })
+        }
+
+        private static func probeMedian(_ samples: [Double]) -> Double? {
+            let sorted = samples.filter { $0.isFinite && $0 >= 0 }.sorted()
+            guard sorted.count == 6 else { return nil }
+            return (sorted[2] + sorted[3]) / 2
+        }
+
+        func testProbeMedianRequiresSixSuccessfulScenes() {
+            XCTAssertEqual(Self.probeMedian([6, 1, 4, 2, 5, 3]), 3.5)
+            XCTAssertNil(Self.probeMedian([1, 2, 3, 4, 5, .infinity]))
+            XCTAssertNil(Self.probeMedian([]))
         }
 
         /// Nur Diagnose, ohne Zeitgrenze: Was kostet jede Vision-Anfrage, einzelne und gemeinsam?
@@ -222,12 +234,20 @@
             let extractor = VisionFeatureExtractor()
             let clock = ContinuousClock()
             var samples: [String: [Double]] = [:]
+            var failures: [String: Int] = [:]
             var order: [String] = []
             func measure(_ name: String, _ work: () async throws -> Void) async throws {
                 var best = Double.infinity
                 for _ in 0..<2 {
                     let start = clock.now
-                    try await work()
+                    try Task.checkCancellation()
+                    do {
+                        try await work()
+                    } catch {
+                        try Task.checkCancellation()
+                        failures[name, default: 0] += 1
+                        continue
+                    }
                     let d = (clock.now - start).components
                     best = min(best, Double(d.seconds) * 1000 + Double(d.attoseconds) / 1e15)
                 }
@@ -241,32 +261,34 @@
                     extractor.regionImage(frame, in: NormRect(x: 0, y: 0, width: 1, height: 1))))
                 let region = ImageBox(image: try XCTUnwrap(
                     extractor.regionImage(frame, in: NormRect(x: 0.2, y: 0.2, width: 0.5, height: 0.5))))
-                if index == 0 { Self.perform(all, on: whole) }
+                if index == 0 { try? Self.perform(all, on: whole) }
                 for probe in all {
-                    try await measure("nur \(probe.rawValue)") { Self.perform([probe], on: whole) }
+                    try await measure("nur \(probe.rawValue)") { try Self.perform([probe], on: whole) }
                 }
-                try await measure("alle zusammen") { Self.perform(all, on: whole) }
+                try await measure("alle zusammen") { try Self.perform(all, on: whole) }
                 for probe in all {
                     try await measure("alle ohne \(probe.rawValue)") {
-                        Self.perform(all.filter { $0 != probe }, on: whole)
+                        try Self.perform(all.filter { $0 != probe }, on: whole)
                     }
                 }
                 try await measure("zwei Gruppen gleichzeitig") {
-                    async let first: Void = Self.perform([.attention, .objectness, .classify], on: whole)
-                    async let second: Void = Self.perform([.faces, .people, .horizon], on: whole)
-                    _ = await (first, second)
+                    async let first: Void = try Self.perform([.attention, .objectness, .classify], on: whole)
+                    async let second: Void = try Self.perform([.faces, .people, .horizon], on: whole)
+                    _ = try await (first, second)
                 }
-                try await measure("Region klassifizieren") { Self.perform([.classify], on: region) }
+                try await measure("Region klassifizieren") { try Self.perform([.classify], on: region) }
                 try await measure("alle + Region nacheinander") {
-                    Self.perform(all, on: whole)
-                    Self.perform([.classify], on: region)
+                    try Self.perform(all, on: whole)
+                    try Self.perform([.classify], on: region)
                 }
             }
             var lines = ["Anfrage | Median der schnelleren von zwei Läufen (ms), 6 Szenen"]
             for name in order {
-                let sorted = (samples[name] ?? []).sorted()
-                XCTAssertEqual(sorted.count, 6, name)
-                lines.append(String(format: "PROBE %@ | %.1f", name, (sorted[2] + sorted[3]) / 2))
+                let values = samples[name] ?? []
+                XCTAssertEqual(values.count, 6, name)
+                let valid = values.filter { $0.isFinite }.count
+                let median = Self.probeMedian(values).map { String(format: "%.1f", $0) } ?? "n/a"
+                lines.append("PROBE \(name) | \(median) | \(valid)/6 Szenen, \(failures[name, default: 0]) Fehlversuche")
             }
             print(lines.joined(separator: "\n"))
         }
