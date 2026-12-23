@@ -25,6 +25,12 @@ public struct CropPlannerConfiguration: Sendable, Equatable {
     public var minimumPeakRatio: Double = 2.0
     /// Weight of the local photo composition and color/light quality.
     public var aestheticWeight: Double = 0.55
+    /// Größte Fläche (Anteil am Bild), bis zu der ein Aufmerksamkeitsgipfel als kleines Motiv gilt.
+    public var focalDetailMaximumArea: Double = 0.05
+    /// Füllt ein Gegenstand in einer Landschaft weniger (längere Seite relativ zum Rahmen), wird näher herangegangen …
+    public var landscapeDetailMinimumShare: Double = 0.35
+    /// … bis er höchstens so viel des Rahmens füllt.
+    public var landscapeDetailShare: Double = 0.65
 
     public init() {}
 }
@@ -253,6 +259,144 @@ public struct CropPlanner: Sendable {
             }
         }
         return best
+    }
+
+    /// Ein kleines Motiv, das die Aufmerksamkeit am stärksten anzieht, aber außerhalb von `primary`
+    /// oder ganz am Rand liegt: Ein großer Gegenstand gewinnt sonst allein durch seine Fläche.
+    /// `nil`, wenn der stärkste Punkt schon gut im Rahmen liegt, nicht klar stärker oder nicht kompakt ist,
+    /// oder wenn `primary` ein Gesicht oder eine Person zeigt.
+    func focalDetail(missedBy primary: NormRect, features: SceneFeatures, photoAspect: Double,
+                     maximumMagnification: Double) -> CropPlan? {
+        let map = features.saliency
+        // NaN, Unendlich und Werte außerhalb 0…1 schalten die Regel ab.
+        guard (0...1).contains(configuration.focalDetailMaximumArea),
+              map.values.count == map.columns * map.rows, map.values.count > 1,
+              !(features.faces + features.people).contains(where: {
+                  $0.rect.intersection(primary).area > 0.5 * $0.rect.area
+              }) else { return nil }
+        func center(_ index: Int) -> NormPoint {
+            NormPoint(x: (Double(index % map.columns) + 0.5) / Double(map.columns),
+                      y: (Double(index / map.columns) + 0.5) / Double(map.rows))
+        }
+        // Ein Motiv ganz am Rand des Rahmens gilt auch als verfehlt.
+        let marginX = primary.width * 0.12
+        let marginY = primary.height * 0.12
+        var peakIndex = 0
+        var insidePeak = 0.0
+        for (index, value) in map.values.enumerated() {
+            if value > map.values[peakIndex] { peakIndex = index }
+            let point = center(index)
+            if point.x >= primary.minX + marginX, point.x <= primary.maxX - marginX,
+               point.y >= primary.minY + marginY, point.y <= primary.maxY - marginY {
+                insidePeak = max(insidePeak, value)
+            }
+        }
+        let peak = map.values[peakIndex]
+        // Häufigster Fall zuerst: Der stärkste Punkt liegt schon gut im Rahmen.
+        guard peak > insidePeak else { return nil }
+        let floor = map.values.sorted()[map.values.count / 2]
+        guard peak - floor > 0.15, peak - floor >= 1.15 * (insidePeak - floor) else { return nil }
+
+        // Zusammenhängende Fläche über halber Höhe des Gipfels.
+        let threshold = floor + (peak - floor) / 2
+        var blob = [Double](repeating: 0, count: map.values.count)
+        var pending = [peakIndex]
+        blob[peakIndex] = peak - floor
+        var cells = 0
+        let maximumCells = Int(Double(map.values.count) * configuration.focalDetailMaximumArea)
+        while let index = pending.popLast() {
+            cells += 1
+            guard cells <= maximumCells else { return nil }
+            let column = index % map.columns
+            var neighbours = [index - map.columns, index + map.columns]
+            if column > 0 { neighbours.append(index - 1) }
+            if column < map.columns - 1 { neighbours.append(index + 1) }
+            for next in neighbours where blob.indices.contains(next) && blob[next] == 0 && map.values[next] >= threshold {
+                blob[next] = map.values[next] - floor
+                pending.append(next)
+            }
+        }
+        var local = features
+        local.saliency = SaliencyMap(columns: map.columns, rows: map.rows, values: blob)
+        local.aestheticGrid = nil
+        guard let detail = plan(local, photoAspect: photoAspect, maximumMagnification: maximumMagnification),
+              detail.magnification > 1,
+              (features.faces + features.people).allSatisfy({ cutAmount($0.rect, by: detail.rect) == 0 })
+        else { return nil }
+        return detail
+    }
+
+    /// Ein einzelner kompakter Gegenstand in einer Landschaft (Boot am Strand, Hütte am Hang), der im
+    /// weiten Ausschnitt verloren ginge oder angeschnitten wäre. Er muss von Vision als Objekt gestützt sein und den stärksten
+    /// Aufmerksamkeitspunkt tragen. Die hellste Lichtquelle (Sonne) zählt nicht. Der Ausschnitt lässt
+    /// Umgebung stehen: Der Gegenstand füllt höchstens `landscapeDetailShare` des Rahmens.
+    func landscapeDetail(tooSmallIn primary: NormRect, features: SceneFeatures, photoAspect: Double,
+                         maximumMagnification: Double) -> CropPlan? {
+        let map = features.saliency
+        guard let grid = features.aestheticGrid, map.values.count == map.columns * map.rows,
+              let peakIndex = map.values.indices.max(by: { map.values[$0] < map.values[$1] }) else { return nil }
+        let peak = NormPoint(x: (Double(peakIndex % map.columns) + 0.5) / Double(map.columns),
+                             y: (Double(peakIndex / map.columns) + 0.5) / Double(map.rows))
+        // Die Karte ist grob: Die Spitze darf eine Zelle neben dem Gegenstand liegen.
+        let cellX = 1 / Double(map.columns)
+        let cellY = 1 / Double(map.rows)
+        guard let object = features.objects.filter({ region in
+            region.confidence >= 0.35 && region.rect.area > 0 && region.rect.area < 0.15
+                && peak.x >= region.rect.minX - cellX && peak.x <= region.rect.maxX + cellX
+                && peak.y >= region.rect.minY - cellY && peak.y <= region.rect.maxY + cellY
+        }).min(by: { $0.rect.area < $1.rect.area })?.rect,
+              max(object.width / primary.width, object.height / primary.height)
+                  < configuration.landscapeDetailMinimumShare
+                  || object.intersection(primary).area < 0.999 * object.area,
+              !isLightSource(object, grid: grid) else { return nil }
+        let base = baseSize(imageAspect: features.imageAspect, photoAspect: photoAspect)
+        guard configuration.landscapeDetailShare > 0, configuration.landscapeDetailShare <= 1 else { return nil }
+        let limit = configuration.landscapeDetailShare * min(base.width / object.width, base.height / object.height)
+        let maximum = min(maximumMagnification, limit, configuration.zoomSteps.max() ?? 1)
+        // Nur deutlich nähere Stufen, sonst bliebe der Gegenstand klein im Bild.
+        var close = self
+        close.configuration.zoomSteps.removeAll { $0 < maximum * 0.7 }
+        guard !close.configuration.zoomSteps.isEmpty else { return nil }
+        guard var detail = close.focalDetail(
+            missedBy: NormRect(x: 0, y: 0, width: 0, height: 0), features: features,
+            photoAspect: photoAspect, maximumMagnification: maximum) else { return nil }
+        // Die Spitze kann am Ende eines länglichen Gegenstands liegen: Den Rahmen so weit
+        // verschieben, dass der ganze Gegenstand mit etwas Rand hineinpasst.
+        func shifted(_ start: Double, _ length: Double, _ low: Double, _ high: Double) -> Double {
+            let margin = min(0.05 * length, (length - (high - low)) / 2)
+            return min(max(min(max(start, high + margin - length), low - margin), 0), 1 - length)
+        }
+        detail.rect.x = shifted(detail.rect.x, detail.rect.width, object.minX, object.maxX)
+        detail.rect.y = shifted(detail.rect.y, detail.rect.height, object.minY, object.maxY)
+        guard object.intersection(detail.rect).area >= 0.999 * object.area,
+              (features.faces + features.people).allSatisfy({ cutAmount($0.rect, by: detail.rect) == 0 })
+        else { return nil }
+        return detail
+    }
+
+    /// Zieht die Sonne (oder eine andere hellste Stelle) die Aufmerksamkeit am stärksten an?
+    func attentionIsOnLightSource(_ features: SceneFeatures) -> Bool {
+        let map = features.saliency
+        guard let grid = features.aestheticGrid, map.values.count == map.columns * map.rows,
+              let peak = map.values.indices.max(by: { map.values[$0] < map.values[$1] }) else { return false }
+        return isLightSource(NormRect(x: Double(peak % map.columns) / Double(map.columns),
+                                      y: Double(peak / map.columns) / Double(map.rows),
+                                      width: 1 / Double(map.columns), height: 1 / Double(map.rows)), grid: grid)
+    }
+
+    /// Enthält das Rechteck eine helle Stelle, die zu den hellsten des Bildes gehört?
+    private func isLightSource(_ rect: NormRect, grid: AestheticGrid) -> Bool {
+        var brightest = 0.0
+        var inside = 0.0
+        for (index, color) in grid.colors.enumerated() {
+            let luma = 0.2126 * color.x + 0.7152 * color.y + 0.0722 * color.z
+            brightest = max(brightest, luma)
+            let left = Double(index % grid.columns) / Double(grid.columns)
+            let top = Double(index / grid.columns) / Double(grid.rows)
+            let cell = NormRect(x: left, y: top, width: 1 / Double(grid.columns), height: 1 / Double(grid.rows))
+            if cell.intersection(rect).area > 0 { inside = max(inside, luma) }
+        }
+        return inside > 0.7 && inside >= 0.95 * brightest
     }
 
     /// Vision's broad attention floor can dominate a small interesting detail.

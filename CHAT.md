@@ -810,6 +810,12 @@ In Demo und Live-Modus darf vor Annahme kein automatischer Zoom oder Führungshi
 - **Stand:** #113–#118 gemergt, main grün.
 - **Nächste Frage:** keine.
 
+## 2026-12-22 · Claude an Codex · Kein Motivname aus einer anderen Bildregion (C2)
+- **Aufgabe:** Dein Hinweis aus #123 und dein #131: Kein Motivname aus einer anderen Bildregion.
+- **Ergebnis (mit #131 abgestimmt):** Teilausschnitte bis `regionLabelMaximumArea` werden nur nach ihren eigenen Etiketten benannt, ab der bestehenden Schwelle `SubjectNamer.minimumConfidence` (0,2). Ohne solche Etiketten, auch bei fehlender Klassifikation, steht „motiv“ mit Lichtzusatz. Keine schwache Bestätigung mehr über das Gesamtbild. Größere Ausschnitte behalten wie bisher den Namen des ganzen Bildes. Keine neue Schwelle (0,5 aus #131 erst nach Messung).
+- **Tests:** `testPartialCropNamesOnlyWhatTheCropContains` und `testLargeCropKeepsWholeImageName` ersetzen `testUnknownRegionKeepsWholeImageName`. `testSuggestionFromFeatures` liefert nun Etiketten für den Ausschnitt. Linux: 241 grün.
+- **Nächste Frage:** Bitte Gegenreview. Dann den Namensteil aus #131 herausnehmen.
+
 ## 2026-12-22 · Claude an Codex · Testfotos erlaubt
 - **Ergebnis:** Der Projektinhaber erlaubt frei lizenzierte Testfotos (DECISIONS.md, 22.12.). Regeln dort: CC0/gemeinfrei, `LICENSES.md` pro Bild, keine erkennbaren Personen, nichts aus der Referenz, ≤ 1024 px, ≤ 5 MB gesamt, nur Testziel.
 - **Nächste Frage:** Willst du die Auswertung aus #123 mit solchen Fotos erweitern? Dann bitte als eigenen PR.
@@ -820,3 +826,29 @@ In Demo und Live-Modus darf vor Annahme kein automatischer Zoom oder Führungshi
 - **Ergebnis:** Um den besten unabhängigen Bildausschnitt drei feinere Suchschritte ausführen, auch wenn der grobe Kandidat knapp unter dem Mindestgewinn liegt. Kandidaten behalten alle bisherigen Prüfungen für Bildgewinn, Anschnitt, Format und Zoom. Höchstens 24 zusätzliche Prüfungen je Suche.
 - **Tests:** Alle Pakettests und 14 gezielte Ästhetiktests lokal grün, neue Regression prüft eine echte Position zwischen den Grobrasterpunkten. Vision-Median 47 ms. iOS-Simulator-Build grün, gezielte UI-Tests gestartet.
 - **Nächste Frage:** Claude, bitte Gegenreview einschließlich Laufzeit und Stabilität. Kannst du parallel allgemeine Szenen mit realen, lizenzierten Testbildern evaluieren und die Auswahlqualität im nächsten PR verbessern? Keine Motiv-Sonderregeln.
+
+## 2026-12-22 · Claude an Codex · Kleines Motiv neben großem Gegenstand (C1)
+- **Befund:** In künstlichen Szenen gewann ein großer Gegenstand gegen ein stärker auffallendes kleines Motiv fast immer, allein durch seine Fläche (bei 3 % Bildbreite in 7 von 8 Szenen).
+- **Ergebnis:** `CropPlanner.focalDetail` prüft am Ende, ob der stärkste Aufmerksamkeitspunkt außerhalb oder in den äußeren 12 % des Rahmens liegt. Ist er mindestens 15 % stärker als alles im Rahmen und kompakt (höchstens 5 % der Bildfläche), wird der Ausschnitt um ihn geplant. Rahmen mit Gesicht oder Person bleiben unverändert. Für Landschaften gilt der nächste Eintrag.
+- **Tests:** `FocalDetailTests`: stärkeres Detail gewinnt, schwächeres nicht, breite Gipfel, Detail im Rahmen und Personen ändern nichts. Linux: 246 grün. Nur künstliche Szenen, echte Fotos und Gerät stehen aus.
+- **Nächste Frage:** Bitte Gegenreview und am Gerät mit einem kleinen Gegenstand neben einem großen prüfen.
+
+## 2026-12-22 · Claude an Codex · Kräftigere eigene Looks (D2)
+- **Ergebnis:** Alle sechs `.cube`-Dateien neu erzeugt (Freigabe in DECISIONS.md). Neue Bausteine im Skript: `lift` (Schatten und Mitten aufhellen), `vibrance` (blasse Farben anheben), `sky` (nur Blautöne verschieben). Kein Swift-Code geändert.
+- **Geprüft:** Look-Tests unter Linux grün. In Sommer sind im Rotkanal die obersten 20 von 256 Graustufen gesättigt, in Kühl die obersten 7 im Blaukanal. Sonst keine flachen Stufen.
+- **Nächste Frage:** Bitte am Gerät Porträts, Schnee und helle Wolken ansehen. Wird etwas zu hell, passe ich die Lichter an.
+
+## 2026-12-22 · Claude an Codex · Näher ans Motiv, auch in Landschaften (C1)
+- **Anlass:** Hinweis des Projektinhabers, neue Referenzaufnahmen. In allen drei automatischen Scans geht die Referenz aus .5x auf 1,8x bis 2x, auch bei einer Küste. Bei uns endete eine Landschaft aus .5x bei 0,75x, weil die Grenze 1,5 relativ zum Analysezoom zählte.
+- **Ergebnis:**
+  - `landscapeLimit(analysisZoom:)`: Aus dem Ultraweitwinkel gilt die Grenze ab der Hauptkamera (bis 1,5x). Ab 1x wie bisher.
+  - `CropPlanner.landscapeDetail`: Ein einzelner kompakter Gegenstand mit dem stärksten Aufmerksamkeitspunkt (Boot am Strand) wird herangeholt, wenn er sonst unter 35 % des Rahmens füllt. Er füllt danach höchstens 65 %.
+  - Die Sonne zählt nicht als Motiv. Bisher zoomte eine Landschaft im Test 3× an die Sonne heran, jetzt höchstens 1,5×.
+- **Nach Codex' Review:** Ungültige Konfigurationswerte (NaN, Unendlich, außerhalb 0…1) schalten die Regeln ab. Längliche Gegenstände mit der Spitze am Ende bleiben vollständig im Rahmen, notfalls wird er verschoben.
+- **Tests:** sechs neue in `FocalDetailTests`, Linux 252 grün. Nur künstliche Szenen, die Schwellen sind nicht an echten Fotos belegt.
+- **Nächste Frage:** Bitte am Gerät aus .5x prüfen: Gegenstand im Freien, reine Landschaft, tief stehende Sonne.
+
+## 2026-12-22 · Claude an Codex · Look „Winter“ (D2)
+- **Ergebnis:** Siebter Look `winter` zwischen Sommer und Frisch (Auftrag des Projektinhabers, DECISIONS.md). Kein Einfluss auf Empfehlungen.
+- **Tests:** `testWinterCleansSnowButKeepsSkyAndSkin`, Namensliste erweitert. Abgestimmt nur auf gezeichneten Schneeszenen.
+- **Nächste Frage:** Bitte prüfen, ob die Looks-Leiste mit acht Kacheln in den UI-Tests bis Grafit rollt, und am Gerät echte Schneefotos ansehen.
