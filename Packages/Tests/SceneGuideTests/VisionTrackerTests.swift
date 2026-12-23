@@ -15,7 +15,7 @@
         /// `cx`, `cy` und `size` sind im Bildraum des ganzen Puffers.
         static func frame(
             cx: Double, cy: Double, size: Double = 0.18, time: Double,
-            width: Int = VisionTrackerTests.width, height: Int = VisionTrackerTests.height
+            width: Int = VisionTrackerTests.width, height: Int = VisionTrackerTests.height, zoom: Double = 1
         ) throws -> CameraFrame {
             var created: CVPixelBuffer?
             CVPixelBufferCreate(nil, width, height, kCVPixelFormatType_32BGRA, nil, &created)
@@ -50,7 +50,7 @@
             }
             return CameraFrame(
                 pixelBuffer: PixelBufferRef(buffer), timestamp: time, orientation: .up,
-                zoomFactor: 1)
+                zoomFactor: zoom)
         }
 
         static func box(cx: Double, cy: Double, size: Double = 0.18) -> NormRect {
@@ -77,6 +77,21 @@
             }
             print("Größte Abweichung der Rahmenmitte: \(maxDeviation)")
             XCTAssertLessThan(maxDeviation, 0.05)
+        }
+
+        func testTrackingDuringZoomKeepsSubjectInViewfinderCoordinates() async throws {
+            let tracker = VisionSceneTracker()
+            let initial = Self.box(cx: 0.56, cy: 0.48)
+            await tracker.start(generation: 8, rect: initial)
+            for step in 0..<20 {
+                let zoom = 1 + Double(step) * 0.025
+                let center = NormPoint(x: 0.5 + 0.06 * zoom, y: 0.5 - 0.02 * zoom)
+                let frame = try Self.frame(cx: center.x, cy: center.y, size: 0.18 * zoom,
+                                           time: Double(step) / 30, zoom: zoom)
+                let sample = await tracker.track(frame)
+                let measured = try XCTUnwrap(sample?.rect, "Bild \(step)")
+                XCTAssertLessThan(measured.center.distance(to: center), 0.05)
+            }
         }
 
         /// Läuft das Motiv aus dem Bild, meldet das Tracking den Verlust.
