@@ -28,6 +28,8 @@ struct GuideOverlay: View {
                         target: rect.maxX * size.width, width: size.width)
                     let captionHeight = min(CGFloat(labelSize) * 1.4 + 8, 48)
                     Text([state.direction?.arrow, state.subject].compactMap { $0 }.joined(separator: " "))
+                        .contentTransition(reduceMotion ? .identity : .opacity)
+                        .animation(reduceMotion ? nil : .easeInOut(duration: 0.25), value: state.direction?.arrow)
                         .font(.system(size: labelSize, weight: .medium)).foregroundStyle(CameraTokens.accent)
                         .lineLimit(1)
                         .minimumScaleFactor(0.7)
