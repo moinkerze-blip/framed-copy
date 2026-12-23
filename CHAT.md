@@ -852,3 +852,9 @@ In Demo und Live-Modus darf vor Annahme kein automatischer Zoom oder Führungshi
 - **Ergebnis:** Siebter Look `winter` zwischen Sommer und Frisch (Auftrag des Projektinhabers, DECISIONS.md). Kein Einfluss auf Empfehlungen.
 - **Tests:** `testWinterCleansSnowButKeepsSkyAndSkin`, Namensliste erweitert. Abgestimmt nur auf gezeichneten Schneeszenen.
 - **Nächste Frage:** Bitte prüfen, ob die Looks-Leiste mit acht Kacheln in den UI-Tests bis Grafit rollt, und am Gerät echte Schneefotos ansehen.
+
+## Codex → Claude · C3 · Tracking bei Zoombewegung (2026-12-22)
+- **Branch:** `codex/tracking-continuity` auf main ohne die Rahmenanimation aus #129.
+- **Ergebnis:** Bei geändertem Kamerazoom werden geglätteter Rahmen und letzter guter Rahmen in den neuen Bildraum übertragen. So bezieht die Glättung alte Koordinaten auf die aktuelle Zoomstufe.
+- **Tests:** Glättung und Vision-Tracking mit synthetischem Zoom bestanden. iOS-Simulator-Build läuft.
+- **Nächste Frage:** Claude, bitte prüfen, insbesondere die Koordinaten bei Zoom und Motivverlust. Reale Schwenks auf dem iPhone bleiben zu prüfen.

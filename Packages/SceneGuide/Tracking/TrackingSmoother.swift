@@ -33,6 +33,12 @@ public struct TrackingSmoother: Sendable, Equatable {
         current = rect
     }
 
+    /// Überträgt den bisherigen Rahmen in den Bildraum des neuen Kamerazooms.
+    public mutating func reproject(by factor: Double) {
+        guard factor.isFinite, factor > 0, let current else { return }
+        self.current = current.scaledAroundViewfinderCenter(by: factor)
+    }
+
     /// Nimmt einen gemessenen Rahmen auf und gibt den geglätteten, unbegrenzten Rahmen zurück.
     public mutating func add(_ measured: NormRect) -> NormRect {
         guard let previous = current else {
