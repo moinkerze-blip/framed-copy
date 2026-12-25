@@ -15,16 +15,27 @@ out=$(mktemp -d "${TMPDIR:-/tmp}/countdown.XXXXXXXX")
 echo "Results: $out"
 udid=$3
 status=0
+iterations=20
+test_name=testSelfTimerCountsDownCancelsAndTakesPhoto
 run_suite() {
-    local root=$1 name=$2
+    local root=$1 name=$2 passed
     git -C "$root" rev-parse HEAD > "$out/$name.sha"
     if xcodebuild -project "$root/App/Camera.xcodeproj" -scheme Camera \
         -destination "platform=iOS Simulator,id=$udid" \
         -derivedDataPath "$out/$name-build" -resultBundlePath "$out/$name.xcresult" \
-        -parallel-testing-enabled NO -test-iterations 20 \
-        -only-testing:CameraUITests/CameraUITests/testSelfTimerCountsDownCancelsAndTakesPhoto \
+        -parallel-testing-enabled NO -test-iterations "$iterations" \
+        -only-testing:CameraUITests/CameraUITests/"$test_name" \
         CODE_SIGNING_ALLOWED=NO test > "$out/$name.log" 2>&1; then
-        echo "$name xcodebuild succeeded. Verify iteration count in $out/$name.xcresult"
+        # Serial XCTest output. Fail closed if Xcode changes the log format.
+        passed=$(awk -v test="$test_name" '
+            /^Test Case / && index($0, " " test "]\047 passed (") { count++ }
+            END { print count + 0 }
+        ' "$out/$name.log")
+        echo "$name: $passed/$iterations passed"
+        if [[ $passed != "$iterations" ]]; then
+            echo "Unexpected pass count. Inspect $out/$name.xcresult" >&2
+            status=1
+        fi
     else
         echo "$name failed. Inspect $out/$name.log" >&2
         status=1
