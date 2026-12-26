@@ -139,15 +139,23 @@ final class CameraUITests: XCTestCase {
     private func startHeldScan(_ scan: XCUIElement, file: StaticString = #filePath, line: UInt = #line) -> Bool {
         scan.tap()
         // Allow the accessibility tree to update without sending a second tap.
-        let started = XCTNSPredicateExpectation(
-            predicate: NSPredicate(format: "label == %@", "Scan abbrechen"), object: scan
-        )
-        guard XCTWaiter.wait(for: [started], timeout: 5) == .completed else {
-            let label = scan.exists ? scan.label : "fehlt"
+        let label = labelAfterWaiting(for: "Scan abbrechen", on: scan, timeout: 5)
+        guard label == "Scan abbrechen" else {
             XCTFail("Nach dem ersten Scan-Tipp fehlt „Scan abbrechen“ (Taste: \(label))", file: file, line: line)
             return false
         }
         return true
+    }
+
+    /// Only for states that stay until the test acts. On a stalled runner the waiter may evaluate just once
+    /// before its timeout, so the label is read once more afterwards.
+    @MainActor
+    private func labelAfterWaiting(for expected: String, on element: XCUIElement, timeout: TimeInterval) -> String {
+        let reached = XCTNSPredicateExpectation(
+            predicate: NSPredicate(format: "label == %@", expected), object: element
+        )
+        if XCTWaiter.wait(for: [reached], timeout: timeout) == .completed { return expected }
+        return element.exists ? element.label : "fehlt"
     }
 
     @MainActor
@@ -224,8 +232,7 @@ final class CameraUITests: XCTestCase {
         XCTAssertEqual(timer.value as? String, "3 s")
         let idle = hint.label
         guard startHeldScan(scan) else { return }
-        expectation(for: NSPredicate(format: "label == %@", "Schwenke nach rechts"), evaluatedWith: hint)
-        waitForExpectations(timeout: 10)
+        XCTAssertEqual(labelAfterWaiting(for: "Schwenke nach rechts", on: hint, timeout: 10), "Schwenke nach rechts")
 
         backgroundAndResume(app)
         XCTAssertTrue(scan.waitForExistence(timeout: 30))
@@ -234,9 +241,8 @@ final class CameraUITests: XCTestCase {
         XCTAssertEqual(scan.label, "Szene scannen")
         XCTAssertEqual(hint.label, idle)
         XCTAssertFalse(app.buttons["proposal.accept"].exists)
-        scan.tap()
-        expectation(for: NSPredicate(format: "label == %@", "Schwenke nach rechts"), evaluatedWith: hint)
-        waitForExpectations(timeout: 10)
+        guard startHeldScan(scan) else { return }
+        XCTAssertEqual(labelAfterWaiting(for: "Schwenke nach rechts", on: hint, timeout: 10), "Schwenke nach rechts")
         scan.tap()
         XCTAssertEqual(hint.label, idle)
 
