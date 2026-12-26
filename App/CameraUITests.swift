@@ -296,6 +296,22 @@ final class CameraUITests: XCTestCase {
         XCTAssertTrue(shutter.isEnabled)
     }
 
+    // Inspect controls in the first snapshot that actually shows the countdown.
+    @MainActor
+    private func countdownSnapshot(_ app: XCUIApplication) throws -> XCUIElementSnapshot {
+        let deadline = ProcessInfo.processInfo.systemUptime + 2
+        var state = try app.snapshot()
+        while find("camera.timer.countdown", in: state) == nil,
+              ProcessInfo.processInfo.systemUptime < deadline {
+            state = try app.snapshot()
+        }
+        let shutterLabel = find("camera.shutter", in: state)?.label
+        let details = "Auslöser: \(shutterLabel ?? "fehlt"), Vorschau: \(find("photo.preview", in: state) != nil)"
+        let digit = try XCTUnwrap(find("camera.timer.countdown", in: state), details)
+        XCTAssertFalse(digit.frame.isEmpty, details)
+        return state
+    }
+
     @MainActor
     func testCountdownKeepsGuidanceCancellationEnabled() throws {
         let app = XCUIApplication()
@@ -312,12 +328,7 @@ final class CameraUITests: XCTestCase {
         waitForExpectations(timeout: 10)
 
         app.buttons["camera.shutter"].tap()
-        let appeared = app.descendants(matching: .any)["camera.timer.countdown"].waitForExistence(timeout: 2)
-        let state = try app.snapshot()
-        let shutterLabel = find("camera.shutter", in: state)?.label
-        let details = "Auslöser: \(shutterLabel ?? "fehlt"), Vorschau: \(find("photo.preview", in: state) != nil)"
-        XCTAssertTrue(appeared, details)
-        XCTAssertNotNil(find("camera.timer.countdown", in: state), details)
+        let state = try countdownSnapshot(app)
         let cancel = try XCTUnwrap(find("camera.scan", in: state))
         XCTAssertEqual(cancel.label, "Scan abbrechen")
         XCTAssertTrue(cancel.isEnabled)
@@ -645,10 +656,7 @@ final class CameraUITests: XCTestCase {
 
         // A new countdown locks the thumbnail. Discarding the new shot keeps the saved edit.
         shutter.tap()
-        let countdown = app.descendants(matching: .any)["camera.timer.countdown"]
-        XCTAssertTrue(countdown.waitForExistence(timeout: 2))
-        let state = try app.snapshot()
-        XCTAssertNotNil(find("camera.timer.countdown", in: state))
+        let state = try countdownSnapshot(app)
         XCTAssertFalse(try XCTUnwrap(find("camera.lastPhoto", in: state)).isEnabled)
         XCTAssertTrue(preview.waitForExistence(timeout: 15))
         app.buttons["photo.discard"].tap()
