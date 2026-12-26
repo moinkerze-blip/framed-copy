@@ -303,16 +303,21 @@ final class CameraUITests: XCTestCase {
         app.launch()
         let scan = app.buttons["camera.scan"]
         XCTAssertTrue(scan.waitForExistence(timeout: 30))
-        app.buttons["camera.timer"].tap()
+        let timer = app.buttons["camera.timer"]
+        timer.tap()
+        XCTAssertEqual(timer.value as? String, "3 s")
         scan.tap()
         expectation(for: NSPredicate(format: "label == %@", "Schwenke nach rechts"),
                     evaluatedWith: app.staticTexts["guide.hint"])
         waitForExpectations(timeout: 10)
 
         app.buttons["camera.shutter"].tap()
-        XCTAssertTrue(app.descendants(matching: .any)["camera.timer.countdown"].waitForExistence(timeout: 2))
+        let appeared = app.descendants(matching: .any)["camera.timer.countdown"].waitForExistence(timeout: 2)
         let state = try app.snapshot()
-        XCTAssertNotNil(find("camera.timer.countdown", in: state))
+        let shutterLabel = find("camera.shutter", in: state)?.label
+        let details = "Auslöser: \(shutterLabel ?? "fehlt"), Vorschau: \(find("photo.preview", in: state) != nil)"
+        XCTAssertTrue(appeared, details)
+        XCTAssertNotNil(find("camera.timer.countdown", in: state), details)
         let cancel = try XCTUnwrap(find("camera.scan", in: state))
         XCTAssertEqual(cancel.label, "Scan abbrechen")
         XCTAssertTrue(cancel.isEnabled)
