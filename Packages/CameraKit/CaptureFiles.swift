@@ -31,8 +31,17 @@ public struct CaptureFiles: Sendable {
               folder.lastPathComponent == capture.id.uuidString else {
             throw CameraError.captureFailed("Aufnahme liegt außerhalb des Aufnahmeordners")
         }
-        if FileManager.default.fileExists(atPath: folder.path) {
-            try FileManager.default.removeItem(at: folder)
+        let manager = FileManager.default
+        // Inspect the entry itself, including dangling links. A missing folder is already discarded.
+        let attributes: [FileAttributeKey: Any]
+        do {
+            attributes = try manager.attributesOfItem(atPath: folder.path)
+        } catch CocoaError.fileReadNoSuchFile {
+            return
         }
+        guard attributes[.type] as? FileAttributeType == .typeDirectory else {
+            throw CameraError.captureFailed("Kein Aufnahmeordner")
+        }
+        try manager.removeItem(at: folder)
     }
 }
