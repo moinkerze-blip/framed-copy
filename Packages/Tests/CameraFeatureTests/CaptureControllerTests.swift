@@ -170,6 +170,30 @@
         }
 
         @MainActor
+        func testFailedNextShotPreservesSavedPhotoAndEdit() async throws {
+            let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+            defer { try? FileManager.default.removeItem(at: root) }
+            let photo = try capture(in: root)
+            let controller = CaptureController(camera: QueueCamera([photo]), files: CaptureFiles(directory: root))
+            await controller.takePhoto()
+            controller.finishSaving(photo, state: EditState(lookID: "sommer"))
+
+            // The queue is now empty, so the second capture throws.
+            await controller.takePhoto()
+            XCTAssertNotNil(controller.errorMessage)
+            XCTAssertFalse(controller.isCapturing)
+            XCTAssertNil(controller.capture)
+            XCTAssertEqual(controller.last, photo)
+            XCTAssertTrue(FileManager.default.fileExists(atPath: photo.originalURL.path))
+
+            controller.reopenLast()
+            XCTAssertNil(controller.errorMessage)
+            XCTAssertEqual(controller.capture, photo)
+            XCTAssertTrue(controller.isReopened)
+            XCTAssertEqual(controller.lastState?.lookID, "sommer")
+        }
+
+        @MainActor
         func testCaptureFailureLeavesShutterAvailable() async {
             let camera = FakeCameraService(captureResult: .failure(.captureFailed("test")))
             let controller = CaptureController(camera: camera)
