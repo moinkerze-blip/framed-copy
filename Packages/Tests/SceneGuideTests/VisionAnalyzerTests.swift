@@ -358,6 +358,9 @@
                 for (index, run) in runs.enumerated() {
                     let label = "\(scene.name), Lauf \(index + 1)"
                     let r = run.suggestion.rect
+                    XCTAssertGreaterThan(r.width, 0, label)
+                    XCTAssertGreaterThan(r.height, 0, label)
+                    XCTAssertTrue(context.zoomRange.contains(run.suggestion.desiredZoom), label)
                     XCTAssertGreaterThanOrEqual(r.minX, -1e-9, label)
                     XCTAssertGreaterThanOrEqual(r.minY, -1e-9, label)
                     XCTAssertLessThanOrEqual(r.maxX, 1 + 1e-9, label)
