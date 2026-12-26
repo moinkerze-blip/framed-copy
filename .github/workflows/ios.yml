@@ -68,6 +68,9 @@ jobs:
             echo "::warning::Vorabstart der App fehlgeschlagen"
           fi
           xcodebuild "${options[@]}" -resultBundlePath Camera.xcresult test-without-building
+      - name: Check privacy manifest in Camera.app
+        if: ${{ !cancelled() && steps.uitest.outcome == 'success' }}
+        run: python3 Tests/check_privacy_manifest.py "$RUNNER_TEMP/camera-build/Build/Products/Debug-iphonesimulator/Camera.app"
       - name: Export screenshots
         id: export
         if: always() && steps.uitest.outcome != 'skipped'
