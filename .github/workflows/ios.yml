@@ -41,9 +41,23 @@ jobs:
               sys.exit("No iPhone simulator available")
           print(next((d for d in phones if d["name"] == "iPhone 15"), phones[-1])["udid"])
           ')
-          xcodebuild -project App/Camera.xcodeproj -scheme Camera \
-            -destination "platform=iOS Simulator,id=$device" \
-            -resultBundlePath Camera.xcresult CODE_SIGNING_ALLOWED=NO build test
+          options=(-project App/Camera.xcodeproj -scheme Camera
+            -destination "platform=iOS Simulator,id=$device"
+            -derivedDataPath "$RUNNER_TEMP/camera-build" CODE_SIGNING_ALLOWED=NO)
+          xcodebuild "${options[@]}" build-for-testing
+          # Der erste App-Start nach dem Booten dauerte bis über 60 s und lief in XCTests Startgrenze.
+          # Deshalb einmal vorab starten. Ob die App funktioniert, entscheiden allein die Tests.
+          xcrun simctl bootstatus "$device" -b
+          app="$RUNNER_TEMP/camera-build/Build/Products/Debug-iphonesimulator/Camera.app"
+          bundle=$(/usr/libexec/PlistBuddy -c "Print CFBundleIdentifier" "$app/Info.plist")
+          xcrun simctl install "$device" "$app"
+          if xcrun simctl launch "$device" "$bundle" --demo-camera; then
+            sleep 5
+            xcrun simctl terminate "$device" "$bundle" || true
+          else
+            echo "::warning::Vorabstart der App fehlgeschlagen"
+          fi
+          xcodebuild "${options[@]}" -resultBundlePath Camera.xcresult test-without-building
       - name: Export screenshots
         id: export
         if: always() && steps.uitest.outcome != 'skipped'
