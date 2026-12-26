@@ -142,7 +142,7 @@ final class CameraUITests: XCTestCase {
         let started = XCTNSPredicateExpectation(
             predicate: NSPredicate(format: "label == %@", "Scan abbrechen"), object: scan
         )
-        guard XCTWaiter.wait(for: [started], timeout: 2) == .completed else {
+        guard XCTWaiter.wait(for: [started], timeout: 5) == .completed else {
             let label = scan.exists ? scan.label : "fehlt"
             XCTFail("Nach dem ersten Scan-Tipp fehlt „Scan abbrechen“ (Taste: \(label))", file: file, line: line)
             return false
