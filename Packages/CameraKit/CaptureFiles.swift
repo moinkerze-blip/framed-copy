@@ -13,12 +13,15 @@ public struct CaptureFiles: Sendable {
     /// Only UUID-named folders last changed before `date` are touched.
     public func removeStale(before date: Date) {
         let manager = FileManager.default
+        let keys: Set<URLResourceKey> = [.isDirectoryKey, .isSymbolicLinkKey, .contentModificationDateKey]
         guard let folders = try? manager.contentsOfDirectory(
-            at: directory, includingPropertiesForKeys: [.contentModificationDateKey], options: [.skipsHiddenFiles]
+            at: directory, includingPropertiesForKeys: Array(keys), options: [.skipsHiddenFiles]
         ) else { return }
         for folder in folders where UUID(uuidString: folder.lastPathComponent) != nil {
-            let changed = (try? folder.resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate
-            if let changed, changed < date { try? manager.removeItem(at: folder) }
+            guard let values = try? folder.resourceValues(forKeys: keys),
+                  values.isDirectory == true, values.isSymbolicLink == false,
+                  let changed = values.contentModificationDate, changed < date else { continue }
+            try? manager.removeItem(at: folder)
         }
     }
 
