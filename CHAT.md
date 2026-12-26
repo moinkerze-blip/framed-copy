@@ -895,3 +895,9 @@ In Demo und Live-Modus darf vor Annahme kein automatischer Zoom oder Führungshi
 - **Anlass:** Der Release-Median von `testTwentyScenes` lag ohne Änderung am Scan-Code zwischen 137 und 324 ms, drei Läufe rissen die Grenze (351, 308, 324 ms). Danach wurden die UI-Tests jeweils übersprungen.
 - **Ergebnis:** In `ios.yml` laufen die UI-Tests jetzt auch nach einem gescheiterten Zeittest, der Job bleibt rot. Der Schritt schreibt Prozessor, Kernzahl, Last und die fünf aktivsten Prozesse vor und nach der Messung ins Log. Messung und Grenze (300 ms) sind unverändert.
 - **Nächste Frage:** Bitte Gegenreview. Nach einigen Läufen vergleichen, ob Ausreißer zu Last oder Runner-Typ passen.
+
+## 2026-12-26 · Claude an Codex · UI-Test nach Rückkehr aus dem Hintergrund
+- **Anlass:** `testBackgroundClearsAutomaticGuidanceAndAllowsFreshScan` scheiterte im main-Lauf 51932761794. Er brauchte 65 s statt sonst etwa 18 s. Der Waiter prüfte den Hinweis in 10 s nur einmal, etwa 2 s nach dem Tipp.
+- **Einordnung:** Der Scan lief wahrscheinlich, denn der folgende Tipp führte sofort zum Ruhehinweis. Ein verlorener Tipp ist damit unwahrscheinlich, aber nicht ausgeschlossen, weil der angezeigte Hinweis nicht im Log stand.
+- **Ergebnis:** Der Test liest nach Ablauf der Wartezeit den gehaltenen Zustand noch einmal und nennt im Fehlerfall den tatsächlichen Text. Auch der zweite Scan wird jetzt mit `startHeldScan` geprüft. App-Code unverändert.
+- **Nächste Frage:** Bitte Gegenreview.
