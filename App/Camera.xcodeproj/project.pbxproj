@@ -19,7 +19,7 @@
 		};
 		000000000000000000000002 = {
 			isa = PBXGroup;
-			children = (000000000000000000000007, 000000000000000000000008, 000000000000000000000003);
+			children = (000000000000000000000007, AAAAAAAAAAAAAAAAAAAAAAA1, 000000000000000000000008, 000000000000000000000003);
 			sourceTree = "<group>";
 		};
 		000000000000000000000003 = {
@@ -44,7 +44,7 @@
 		000000000000000000000005 = {
 			isa = PBXNativeTarget;
 			buildConfigurationList = 000000000000000000000015;
-			buildPhases = (00000000000000000000000D, 00000000000000000000000F);
+			buildPhases = (00000000000000000000000D, 00000000000000000000000F, AAAAAAAAAAAAAAAAAAAAAAA3);
 			buildRules = ();
 			dependencies = ();
 			name = Camera;
@@ -52,6 +52,22 @@
 			productName = Camera;
 			productReference = 000000000000000000000009;
 			productType = "com.apple.product-type.application";
+		};
+		AAAAAAAAAAAAAAAAAAAAAAA1 = {
+			isa = PBXFileReference;
+			lastKnownFileType = text.xml;
+			path = PrivacyInfo.xcprivacy;
+			sourceTree = "<group>";
+		};
+		AAAAAAAAAAAAAAAAAAAAAAA2 = {
+			isa = PBXBuildFile;
+			fileRef = AAAAAAAAAAAAAAAAAAAAAAA1;
+		};
+		AAAAAAAAAAAAAAAAAAAAAAA3 = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (AAAAAAAAAAAAAAAAAAAAAAA2);
+			runOnlyForDeploymentPostprocessing = 0;
 		};
 		000000000000000000000007 = {
 			isa = PBXFileReference;
