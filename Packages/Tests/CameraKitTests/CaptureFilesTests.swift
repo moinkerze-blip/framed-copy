@@ -3,6 +3,36 @@ import Foundation
 import XCTest
 
 final class CaptureFilesTests: XCTestCase {
+    func testDiscardRejectsReplacedFolderAndToleratesMissingFolder() throws {
+        let manager = FileManager.default
+        let root = manager.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        defer { try? manager.removeItem(at: root) }
+        let id = UUID()
+        let folder = root.appendingPathComponent(id.uuidString, isDirectory: true)
+        let capture = Capture(id: id, originalURL: folder.appendingPathComponent("original.jpg"),
+                              metadata: CaptureMetadata())
+        let files = CaptureFiles(directory: root)
+        try manager.createDirectory(at: folder, withIntermediateDirectories: true)
+        try files.discard(capture)
+        XCTAssertFalse(manager.fileExists(atPath: folder.path))
+        XCTAssertNoThrow(try files.discard(capture))
+
+        let data = Data("keep".utf8)
+        try data.write(to: URL(fileURLWithPath: folder.path, isDirectory: false))
+        XCTAssertThrowsError(try files.discard(capture))
+        XCTAssertEqual(try Data(contentsOf: URL(fileURLWithPath: folder.path)), data)
+        try manager.removeItem(atPath: folder.path)
+
+        let target = root.appendingPathComponent("keep", isDirectory: true)
+        try manager.createDirectory(at: target, withIntermediateDirectories: true)
+        try manager.createSymbolicLink(atPath: folder.path, withDestinationPath: target.path)
+        XCTAssertThrowsError(try files.discard(capture))
+        XCTAssertEqual(try manager.destinationOfSymbolicLink(atPath: folder.path), target.path)
+        try manager.removeItem(at: target)
+        XCTAssertThrowsError(try files.discard(capture))
+        XCTAssertEqual(try manager.destinationOfSymbolicLink(atPath: folder.path), target.path)
+    }
+
     func testRemoveStalePreservesUUIDFilesAndDirectoryLinks() throws {
         let manager = FileManager.default
         let root = manager.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
