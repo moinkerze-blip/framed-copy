@@ -60,7 +60,18 @@
     #endif
 
     private actor PhotoPreviewLoader {
+        #if targetEnvironment(simulator)
+        private var failFirstPreview = ProcessInfo.processInfo.arguments.contains("--test-preview-retry")
+        #endif
+
         func preview(_ capture: Capture, look: String, frame: FrameStyle, size: Int = 2048) -> CGImage? {
+            #if targetEnvironment(simulator)
+            // Tiles and the last-photo thumbnail must not consume the simulated failure.
+            if size == 2048 && failFirstPreview && !Task.isCancelled {
+                failFirstPreview = false
+                return nil
+            }
+            #endif
             guard let photo = render(capture.originalURL, lookID: look, size: size),
                   !Task.isCancelled else { return nil }
             return try? EditorComposition.render(photo, metadata: capture.metadata, frame: frame)
@@ -435,7 +446,9 @@
                 } else if failed {
                     VStack(spacing: 14) {
                         Text(copy.previewFailed)
+                            .accessibilityIdentifier("photo.previewError")
                         Button(copy.retry) { retry += 1 }
+                            .accessibilityIdentifier("photo.retryPreview")
                     }
                 } else {
                     ProgressView(copy.loadingPhoto).tint(.white)

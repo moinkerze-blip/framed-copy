@@ -493,6 +493,35 @@ final class CameraUITests: XCTestCase {
     }
 
     @MainActor
+    func testPreviewFailureBlocksSaveUntilRetryLoadsPhoto() {
+        let app = XCUIApplication()
+        app.launchArguments = ["--demo-camera", "--test-photo-library", "--test-preview-retry"]
+        app.launch()
+        let shutter = app.buttons["camera.shutter"]
+        XCTAssertTrue(shutter.waitForExistence(timeout: 30))
+        shutter.tap()
+
+        let message = app.staticTexts["photo.previewError"]
+        guard message.waitForExistence(timeout: 15) else { return XCTFail("Vorschaufehler fehlt") }
+        XCTAssertEqual(message.label, "Die Vorschau konnte nicht geladen werden.")
+        let save = app.buttons["photo.save"]
+        XCTAssertTrue(save.exists)
+        XCTAssertFalse(save.isEnabled)
+        let retry = app.buttons["photo.retryPreview"]
+        XCTAssertEqual(retry.label, "Erneut versuchen")
+        retry.tap()
+
+        let preview = app.descendants(matching: .any)["photo.preview"]
+        XCTAssertTrue(preview.waitForExistence(timeout: 15))
+        XCTAssertEqual(preview.value as? String, "Original")
+        XCTAssertFalse(message.exists)
+        XCTAssertFalse(retry.exists)
+        XCTAssertTrue(save.isEnabled)
+        app.buttons["photo.discard"].tap()
+        XCTAssertTrue(shutter.waitForExistence(timeout: 15))
+    }
+
+    @MainActor
     func testWriteFailureKeepsEditAndAllowsRetryWithoutPermissionChange() {
         let app = XCUIApplication()
         app.launchArguments = ["--demo-camera", "--test-photo-write-retry"]
