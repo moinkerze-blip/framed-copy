@@ -41,7 +41,7 @@ Frühere Aufgaben T1/T2 sind durch Phase 1–3 (ANALYSE.md, PRD.md, …) erledig
 ## Phase B – Kamera
 
 ### [~] B1 · Codex · CameraService
-- Stand: Zoomstufen (#41), Blitz (#42), Fokus/Belichtung per Punkt (#43, #44), Kamerawechsel im Dienst (#48), Knopf im Sucher in #49. Offen: Gerätetest-Checkliste.
+- Stand: Zoomstufen (#41), Blitz (#42), Fokus/Belichtung per Punkt (#43, #44), Kamerawechsel im Dienst (#48), Knopf im Sucher in #49. Offen bleibt die Durchführung der [Gerätetests](README.md#gerätetest-auf-dem-iphone).
 - Session mit rückwärtiger virtueller Mehrfachkamera, Fallback auf Weitwinkel.
 - Zoomstufen nur anzeigen, wenn das Gerät sie kann (`virtualDeviceSwitchOverVideoZoomFactors`); .5x nur mit Ultraweitwinkel.
 - `setZoom(_:animated:)` mit `ramp`, Kamera wechseln, Blitz an/aus/auto, Fokus/Belichtung per Punkt, Foto-Aufnahme als HEIC mit EXIF.
@@ -113,7 +113,7 @@ Frühere Aufgaben T1/T2 sind durch Phase 1–3 (ANALYSE.md, PRD.md, …) erledig
 - **Prüfen:** Snapshot-Tests in 3 Bildgrößen; Unit-Test EXIF-Formatierung (z. B. 0.000125 → „1/8000s“).
 
 ### [~] D4 · Codex · Editor-Screen
-- Stand: Tabs Looks und Rahmen, Kacheln, Rückgängig/Wiederholen, Verwerfen, Speichern (#38, #39). Offen: Stärke-Regler ([V]), Übergangsanimation Kamera → Editor (DESIGN §7).
+- Stand: Tabs Looks und Rahmen, Kacheln, Rückgängig/Wiederholen, Verwerfen, Speichern (#38, #39). Der Übergang vom Sucher zur ersten Vorschau ist umgesetzt (#56). Der Stärke-Regler wartet auf Freigabe ([V]).
 - Layout nach SCREENS.md S2, Tabs (nur Tabs mit fertigem Inhalt zeigen), Looks-Leiste mit Ladezustand, Auswahl, Stärke-Regler, Rückgängig/Wiederholen, Delete, Save.
 - Übergang Kamera → Editor.
 - **Prüfen:** UI-Test UF1 mit Attrappen bis Save; Snapshot je Zustand.
