@@ -703,6 +703,37 @@ final class CameraUITests: XCTestCase {
     }
 
     @MainActor
+    func testLastPhotoSurvivesResumeButNotRelaunch() {
+        let app = XCUIApplication()
+        app.launchArguments = ["--demo-camera", "--test-photo-library"]
+        app.launch()
+        let shutter = app.buttons["camera.shutter"]
+        let last = app.buttons["camera.lastPhoto"]
+        XCTAssertTrue(shutter.waitForExistence(timeout: 30))
+        shutter.tap()
+        let summer = app.buttons["look.sommer"]
+        XCTAssertTrue(summer.waitForExistence(timeout: 15))
+        summer.tap()
+        let save = app.buttons["photo.save"]
+        expectation(for: NSPredicate(format: "enabled == true"), evaluatedWith: save)
+        waitForExpectations(timeout: 15)
+        save.tap()
+        XCTAssertTrue(last.waitForExistence(timeout: 30))
+        XCTAssertEqual(last.value as? String, "Sommer")
+
+        backgroundAndResume(app)
+        XCTAssertTrue(last.waitForExistence(timeout: 30))
+        XCTAssertEqual(last.value as? String, "Sommer")
+        XCTAssertTrue(last.isEnabled)
+
+        // Relaunch without discarding. The shortcut belongs to this process only.
+        app.terminate()
+        app.launch()
+        XCTAssertTrue(shutter.waitForExistence(timeout: 30))
+        XCTAssertFalse(last.waitForExistence(timeout: 3))
+    }
+
+    @MainActor
     func testSaveSelectedLookReturnsToCamera() {
         let app = XCUIApplication()
         app.launchArguments = ["--demo-camera", "--test-photo-library"]
