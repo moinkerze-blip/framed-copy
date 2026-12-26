@@ -141,7 +141,7 @@ final class CameraUITests: XCTestCase {
         // Allow the accessibility tree to update without sending a second tap.
         let label = labelAfterWaiting(for: "Scan abbrechen", on: scan, timeout: 5)
         guard label == "Scan abbrechen" else {
-            XCTFail("Nach dem ersten Scan-Tipp fehlt „Scan abbrechen“ (Taste: \(label))", file: file, line: line)
+            XCTFail("Nach dem Scan-Tipp fehlt „Scan abbrechen“ (Taste: \(label))", file: file, line: line)
             return false
         }
         return true
@@ -159,6 +159,17 @@ final class CameraUITests: XCTestCase {
     }
 
     @MainActor
+    private func waitForHeldGuidance(_ hint: XCUIElement, file: StaticString = #filePath, line: UInt = #line) -> Bool {
+        let expected = "Schwenke nach rechts"
+        let actual = labelAfterWaiting(for: expected, on: hint, timeout: 10)
+        guard actual == expected else {
+            XCTFail("Führung erwartet „\(expected)“, angezeigt „\(actual)“", file: file, line: line)
+            return false
+        }
+        return true
+    }
+
+    @MainActor
     func testGuidanceToRightAndCancel() {
         let app = XCUIApplication()
         app.launchArguments = ["--demo-camera", "--hold-guidance-frame"]
@@ -170,8 +181,7 @@ final class CameraUITests: XCTestCase {
         guard startHeldScan(scan) else { return }
         XCTAssertFalse(app.buttons["proposal.accept"].exists)
         XCTAssertFalse(app.buttons["proposal.reject"].exists)
-        expectation(for: NSPredicate(format: "label == %@", "Schwenke nach rechts"), evaluatedWith: hint)
-        waitForExpectations(timeout: 10)
+        guard waitForHeldGuidance(hint) else { return }
         XCTAssertEqual(scan.label, "Scan abbrechen")
         XCTAssertFalse(app.staticTexts["guide.ready"].exists)
         XCTAssertTrue(app.descendants(matching: .any)["camera.level"].exists)
@@ -232,7 +242,7 @@ final class CameraUITests: XCTestCase {
         XCTAssertEqual(timer.value as? String, "3 s")
         let idle = hint.label
         guard startHeldScan(scan) else { return }
-        XCTAssertEqual(labelAfterWaiting(for: "Schwenke nach rechts", on: hint, timeout: 10), "Schwenke nach rechts")
+        guard waitForHeldGuidance(hint) else { return }
 
         backgroundAndResume(app)
         XCTAssertTrue(scan.waitForExistence(timeout: 30))
@@ -242,7 +252,7 @@ final class CameraUITests: XCTestCase {
         XCTAssertEqual(hint.label, idle)
         XCTAssertFalse(app.buttons["proposal.accept"].exists)
         guard startHeldScan(scan) else { return }
-        XCTAssertEqual(labelAfterWaiting(for: "Schwenke nach rechts", on: hint, timeout: 10), "Schwenke nach rechts")
+        guard waitForHeldGuidance(hint) else { return }
         scan.tap()
         XCTAssertEqual(hint.label, idle)
 
@@ -344,9 +354,7 @@ final class CameraUITests: XCTestCase {
         timer.tap()
         XCTAssertEqual(timer.value as? String, "3 s")
         guard startHeldScan(scan) else { return }
-        expectation(for: NSPredicate(format: "label == %@", "Schwenke nach rechts"),
-                    evaluatedWith: app.staticTexts["guide.hint"])
-        waitForExpectations(timeout: 10)
+        guard waitForHeldGuidance(app.staticTexts["guide.hint"]) else { return }
 
         app.buttons["camera.shutter"].tap()
         let state = try countdownSnapshot(app)
@@ -603,8 +611,7 @@ final class CameraUITests: XCTestCase {
         XCTAssertTrue(scan.waitForExistence(timeout: 30))
         guard startHeldScan(scan) else { return }
         let hint = app.staticTexts["guide.hint"]
-        expectation(for: NSPredicate(format: "label == %@", "Schwenke nach rechts"), evaluatedWith: hint)
-        waitForExpectations(timeout: 10)
+        guard waitForHeldGuidance(hint) else { return }
         scan.tap()
         expectation(for: NSPredicate(format: "label == %@", "Szene scannen"), evaluatedWith: scan)
         waitForExpectations(timeout: 10)
