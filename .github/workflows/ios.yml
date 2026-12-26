@@ -21,8 +21,16 @@ jobs:
       - run: swift test --package-path Packages
       # Laufzeitgrenzen gelten für den optimierten Build, wie er ausgeliefert wird (DECISIONS.md 2026-12-23).
       - name: Scan timing (release)
+        id: timing
         run: |
           set -euo pipefail
+          # Nur Diagnose: Der Median schwankt auf dem geteilten Runner stark. Ändert nichts am Ergebnis.
+          runner_state() {
+            echo "Runner $1: $(sysctl -n machdep.cpu.brand_string), $(sysctl -n hw.ncpu) Kerne, Last $(sysctl -n vm.loadavg)" || true
+            ps -Ao pcpu,comm -r | sed -n '1,6p' || true
+          }
+          runner_state "vor Bau und Messung"
+          trap 'runner_state "nach der Messung"' EXIT
           swift test --package-path Packages -c release -Xswiftc -enable-testing \
             --filter 'VisionAnalyzerTests/testTwentyScenes$' 2>&1 | tee "$RUNNER_TEMP/timing.log"
           # Ein leerer Filter oder ein übersprungener Test darf nicht grün sein.
@@ -31,6 +39,8 @@ jobs:
           grep -q "Median der schnelleren Messungen (Release)" "$RUNNER_TEMP/timing.log"
       - name: Build and test on iPhone
         id: uitest
+        # Auch nach einem gescheiterten Zeittest laufen lassen. Der Job bleibt dann trotzdem rot.
+        if: ${{ !cancelled() && (steps.timing.outcome == 'success' || steps.timing.outcome == 'failure') }}
         run: |
           set -euo pipefail
           device=$(xcrun simctl list devices available -j | python3 -c '

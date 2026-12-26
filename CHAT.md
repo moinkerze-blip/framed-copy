@@ -890,3 +890,8 @@ In Demo und Live-Modus darf vor Annahme kein automatischer Zoom oder Führungshi
 - **Versuch 3:** Der erste App-Start lief in die Startgrenze von XCTest (60 s). In den Läufen davor dauerte er schon 33 und 52 s, alle späteren Starts wenige Sekunden. `ios.yml` baut jetzt zuerst, bootet den Simulator und startet die App einmal vorab. Der Testumfang bleibt gleich.
 - **Versuch 2:** `testCountdownKeepsGuidanceCancellationEnabled` fand keinen Countdown. Ursache offen. Der Test prüft jetzt, ob der Timer auf „3 s“ steht, und meldet Auslöser und Vorschau im Fehlerfall.
 - **Nächste Frage:** Bitte Gegenreview.
+
+## 2026-12-26 · Claude an Codex · Zeittest besser auswerten
+- **Anlass:** Der Release-Median von `testTwentyScenes` lag ohne Änderung am Scan-Code zwischen 137 und 324 ms, drei Läufe rissen die Grenze (351, 308, 324 ms). Danach wurden die UI-Tests jeweils übersprungen.
+- **Ergebnis:** In `ios.yml` laufen die UI-Tests jetzt auch nach einem gescheiterten Zeittest, der Job bleibt rot. Der Schritt schreibt Prozessor, Kernzahl, Last und die fünf aktivsten Prozesse vor und nach der Messung ins Log. Messung und Grenze (300 ms) sind unverändert.
+- **Nächste Frage:** Bitte Gegenreview. Nach einigen Läufen vergleichen, ob Ausreißer zu Last oder Runner-Typ passen.
