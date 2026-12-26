@@ -32,14 +32,14 @@ Alternative mit FFmpeg: `Tests/Fixtures/generate.sh`. Beide erzeugen ausschließ
 
 ## Gerätetest auf dem iPhone
 
-Für B1, D1 und D5 das Camera-Schema ohne Demo- oder Testargumente starten. Ein Blatt mit Pfeil nach oben und Schrift vor einer seitlichen Lichtquelle verwenden. Für jeden Durchlauf Build, iOS-Version, Gerätemodell und Abweichungen festhalten. Nicht unterstützte Funktionen separat kennzeichnen.
+Für B1, D1 und D5 das Camera-Schema ohne Demo- oder Testargumente starten. Ein Blatt mit Pfeil nach oben und Schrift vor einer seitlichen Lichtquelle verwenden. Je Fall nur iOS-Version, Gerätemodell, Ergebnis und Abweichungen dokumentieren. Keine privaten Fotos, Standorte oder vollständigen Metadaten hochladen. Nicht unterstützte Funktionen separat kennzeichnen.
 
 - [ ] **Rückkamera** Jede angebotene Zoomstufe wählen. Bildausschnitt und ausgewählte Stufe müssen zusammenpassen. Auf helle und dunkle Bereiche tippen und die Belichtungsreaktion prüfen.
 - [ ] **Kamerawechsel** Zur Frontkamera wechseln und zurück. Beide Vorschauen müssen weiterlaufen. Auf beiden Seiten links und rechts fokussieren. Je ein Foto aufnehmen und die Position des Pfeils sowie die Spiegelung der Schrift in Sucher, Editor und Export vergleichen.
 - [ ] **Blitz** Auf der Rückkamera bei wenig Licht mit Aus, Ein und Auto fotografieren, soweit angeboten. Aus darf keinen Blitz auslösen. Bei Ein die Auslösung prüfen und bei Auto die Entscheidung protokollieren.
 - [ ] **Scan und Aufnahme** Eine Führung starten, abbrechen und erneut scannen. Nach dem Abbruch muss eine freie Aufnahme ohne übernommene Look-Empfehlung möglich sein.
-- [ ] **Export** Ein Original ohne Rahmen und eine zweite Aufnahme mit Look und weißem Rahmen speichern. Beim ersten Speichern das Hinzufügen zu Fotos erlauben. Nach jedem Speichern die Rückkehr zum Sucher und genau einen neuen Eintrag in Fotos prüfen.
-- [ ] **Ausrichtung und EXIF** Beide Bilder in Fotos öffnen. Der Pfeil muss wie im Editor nach oben zeigen. Bildmaße und verfügbare Kameradaten in der Infoansicht prüfen. ISO und Belichtungszeit mit der jeweiligen Rahmenbeschriftung vergleichen, sofern angezeigt. Fehlende Angaben als ungeprüft festhalten.
+- [ ] **Export** Den [vollständigen D5-Test](docs/INSTALLATION.md#d5--speichern-auf-dem-iphone-prüfen) durchführen. Er umfasst den Umgang mit verweigertem Fotozugriff, erneutes Speichern und eine zweite Aufnahme im Querformat. Nach jedem erfolgreichen Speichern die Rückkehr zum Sucher prüfen.
+- [ ] **Ausrichtung und EXIF** Ergänzend zu D5 die Bildmaße beider Aufnahmen prüfen. Beim Foto mit weißem Rahmen ISO und Belichtungszeit aus der Infoansicht mit der Rahmenbeschriftung vergleichen, sofern angezeigt. Kleine Rundungsunterschiede sind in Ordnung.
 
 ## Zusammenarbeit
 
