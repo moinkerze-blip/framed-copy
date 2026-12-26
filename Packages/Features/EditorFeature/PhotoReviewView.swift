@@ -9,6 +9,23 @@
     import Storage
 
     #if targetEnvironment(simulator)
+    /// Exercise a failed write after authorization and rendering have succeeded.
+    private actor RetryWritePhotoLibrary: PhotoLibrarySaving {
+        private var failNextWrite = true
+        private let library = FakePhotoLibrary()
+
+        func authorization() async -> PhotoLibraryAuthorization { .authorized }
+        func requestAuthorization() async -> PhotoLibraryAuthorization { .authorized }
+
+        func save(_ data: Data, as fileType: SavedFileType) async throws {
+            if failNextWrite {
+                failNextWrite = false
+                throw CocoaError(.fileWriteUnknown)
+            }
+            try await library.save(data, as: fileType)
+        }
+    }
+
     /// Simulate a permission change between attempts without touching the device library.
     private actor RetryPhotoLibrary: PhotoLibrarySaving {
         private var firstCheck = true
@@ -29,10 +46,11 @@
 
     #if targetEnvironment(simulator)
     public enum SimulatorPhotoLibrary: Sendable {
-        case retry, denied, allowed
+        case retry, retryWrite, denied, allowed
 
         public static var current: Self? {
             let args = ProcessInfo.processInfo.arguments
+            if args.contains("--test-photo-write-retry") { return .retryWrite }
             if args.contains("--test-photo-retry") { return .retry }
             if args.contains("--test-photo-denied") { return .denied }
             if args.contains("--test-photo-library") { return .allowed }
@@ -190,6 +208,7 @@
             #if targetEnvironment(simulator)
             switch SimulatorPhotoLibrary.current {
             case .retry: return RetryPhotoLibrary()
+            case .retryWrite: return RetryWritePhotoLibrary()
             case .denied: return FakePhotoLibrary(authorization: .denied)
             case .allowed: return FakePhotoLibrary()
             case nil: break
