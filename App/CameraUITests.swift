@@ -493,6 +493,36 @@ final class CameraUITests: XCTestCase {
     }
 
     @MainActor
+    func testWriteFailureKeepsEditAndAllowsRetryWithoutPermissionChange() {
+        let app = XCUIApplication()
+        app.launchArguments = ["--demo-camera", "--test-photo-write-retry"]
+        app.launch()
+        let shutter = app.buttons["camera.shutter"]
+        XCTAssertTrue(shutter.waitForExistence(timeout: 30))
+        shutter.tap()
+        let summer = app.buttons["look.sommer"]
+        XCTAssertTrue(summer.waitForExistence(timeout: 15))
+        summer.tap()
+        let save = app.buttons["photo.save"]
+        expectation(for: NSPredicate(format: "enabled == true"), evaluatedWith: save)
+        waitForExpectations(timeout: 15)
+        save.tap()
+
+        let error = app.staticTexts["photo.saveError"]
+        guard error.waitForExistence(timeout: 30) else { return XCTFail("Schreibfehler fehlt") }
+        XCTAssertEqual(error.label, "Speichern fehlgeschlagen. Bitte versuche es erneut.")
+        XCTAssertTrue(summer.isSelected)
+        XCTAssertEqual(save.label, "Erneut versuchen")
+        XCTAssertTrue(save.isEnabled)
+        save.tap()
+
+        let last = app.buttons["camera.lastPhoto"]
+        XCTAssertTrue(last.waitForExistence(timeout: 30))
+        XCTAssertEqual(last.value as? String, "Sommer")
+        XCTAssertFalse(error.exists)
+    }
+
+    @MainActor
     func testRetryAfterPermissionChangeReopensEditedPhoto() {
         let app = XCUIApplication()
         app.launchArguments = ["--demo-camera", "--test-photo-retry"]
