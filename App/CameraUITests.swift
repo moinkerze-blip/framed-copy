@@ -344,6 +344,32 @@ final class CameraUITests: XCTestCase {
     }
 
     @MainActor
+    func testCaptureFailureKeepsCameraAvailableForRetry() {
+        let app = XCUIApplication()
+        app.launchArguments = ["--demo-camera", "--test-capture-retry"]
+        app.launch()
+        let shutter = app.buttons["camera.shutter"]
+        guard shutter.waitForExistence(timeout: 30) else { return XCTFail(visibleState(of: app)) }
+        shutter.tap()
+
+        let error = app.staticTexts["camera.captureError"]
+        guard error.waitForExistence(timeout: 10) else { return XCTFail(visibleState(of: app)) }
+        XCTAssertEqual(error.label, "Die Aufnahme ist fehlgeschlagen. Bitte versuche es erneut.")
+        let preview = app.descendants(matching: .any)["photo.preview"]
+        XCTAssertFalse(preview.exists)
+        XCTAssertTrue(shutter.isEnabled && shutter.isHittable)
+        XCTAssertFalse(error.frame.intersects(shutter.frame))
+        snapshot(app, name: "Sucher – Aufnahme fehlgeschlagen")
+
+        shutter.tap()
+        guard preview.waitForExistence(timeout: 15) else { return XCTFail(visibleState(of: app)) }
+        XCTAssertEqual(preview.label, "Aufgenommenes Foto")
+        app.buttons["photo.discard"].tap()
+        XCTAssertTrue(shutter.waitForExistence(timeout: 15))
+        XCTAssertFalse(error.exists)
+    }
+
+    @MainActor
     func testCapturePreviewBackgroundDiscardAndCaptureAgain() {
         let app = launchDemo()
         let shutter = app.buttons["camera.shutter"]

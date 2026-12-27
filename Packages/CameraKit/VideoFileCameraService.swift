@@ -13,6 +13,9 @@ public actor VideoFileCameraService: CameraServicing {
     private var lastTimestamp: Double = -1
     private let writer = CaptureWriter()
     private var latestFrame: CameraFrame?
+    #if targetEnvironment(simulator)
+    private var failNextCapture = ProcessInfo.processInfo.arguments.contains("--test-capture-retry")
+    #endif
     private var starting = false
     private var lifecycle = 0
     public private(set) var playbackError: String?
@@ -119,6 +122,12 @@ public actor VideoFileCameraService: CameraServicing {
     public func capturePhoto() async throws -> Capture {
         try Task.checkCancellation()
         guard let frame = latestFrame else { throw CameraError.unavailable }
+        #if targetEnvironment(simulator)
+        if failNextCapture {
+            failNextCapture = false
+            throw CameraError.unavailable
+        }
+        #endif
         return try await writer.encode(frame, at: Date())
     }
 }
