@@ -57,7 +57,7 @@ System-Schrift (SF Pro) [S]. Dynamic Type unterstützen, aber Layout bei „Gro�
 | Abstand Look-Kacheln | 16 [S] |
 | Auswahlrahmen Look | 3, `accent`, 4 pt Abstand zum Bild [S] |
 | Tab-Leiste | Höhe 36, Radius Kapsel, Innenabstand 4 [S] |
-| Save-Knopf | 110 × 44, Radius Kapsel [S] |
+| Save-Knopf | mindestens 110 × 44, Radius 22 (bei Standardgröße eine Kapsel [S]), Innenabstand 8 seitlich, 6 oben und unten; Beschriftung darf bei großer Schrift umbrechen (DECISIONS.md 2026-12-27) |
 | Auslöser | Ø 72 außen, Ring 4, innen Ø 60 [S] |
 | ✦-Knopf | Ø 48 [S] |
 
