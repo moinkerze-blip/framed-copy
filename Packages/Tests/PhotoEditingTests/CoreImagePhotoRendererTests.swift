@@ -38,11 +38,11 @@ final class CoreImagePhotoRendererTests: XCTestCase, @unchecked Sendable {
             kCGImagePropertyExifDictionary as String: [kCGImagePropertyExifFNumber as String: 2.8]
         ]
         var attempts: [UTType] = []
-        let data = try CoreImagePhotoRenderer.encode(image, metadata: metadata) { buffer, type in
+        let data = try CoreImagePhotoRenderer.encode(image, metadata: metadata, makeDestination: { buffer, type in
             attempts.append(type)
             guard type == .jpeg else { return nil }
             return CGImageDestinationCreateWithData(buffer, type.identifier as CFString, 1, nil)
-        }
+        })
         XCTAssertEqual(attempts, [.heic, .jpeg])
         let jpeg = try XCTUnwrap(CGImageSourceCreateWithData(data as CFData, nil))
         XCTAssertEqual(CGImageSourceGetType(jpeg) as String?, UTType.jpeg.identifier)
@@ -53,6 +53,33 @@ final class CoreImagePhotoRendererTests: XCTestCase, @unchecked Sendable {
         let exif = try XCTUnwrap(properties[kCGImagePropertyExifDictionary as String] as? [String: Any])
         let aperture = try XCTUnwrap(exif[kCGImagePropertyExifFNumber as String] as? NSNumber)
         XCTAssertEqual(aperture.doubleValue, 2.8, accuracy: 0.01)
+    }
+
+    func testFailedFinalizationDiscardsFirstBufferBeforeJPEGFallback() throws {
+        let capture = try fixture(orientation: 1)
+        defer { try? FileManager.default.removeItem(at: capture.originalURL) }
+        let source = try XCTUnwrap(CGImageSourceCreateWithURL(capture.originalURL as CFURL, nil))
+        let image = try XCTUnwrap(CGImageSourceCreateImageAtIndex(source, 0, nil))
+        var buffers: [NSMutableData] = []
+        var attempts: [UTType] = []
+        let data = try CoreImagePhotoRenderer.encode(image, metadata: [:], finalize: { destination in
+            let success = CGImageDestinationFinalize(destination)
+            // Report failure after bytes were written, even on a Mac without HEIC.
+            return attempts.count > 1 && success
+        }, makeDestination: { buffer, type in
+            attempts.append(type)
+            buffers.append(buffer)
+            let format: UTType = type == .heic ? .png : .jpeg
+            return CGImageDestinationCreateWithData(buffer, format.identifier as CFString, 1, nil)
+        })
+        XCTAssertEqual(attempts, [.heic, .jpeg])
+        guard buffers.count == 2 else { return XCTFail("Expected two encoding attempts") }
+        XCTAssertGreaterThan(buffers[0].length, 0)
+        XCTAssertFalse(buffers[0] === buffers[1])
+        XCTAssertNotEqual(data, buffers[0] as Data)
+        XCTAssertEqual(data, buffers[1] as Data)
+        let jpeg = try XCTUnwrap(CGImageSourceCreateWithData(data as CFData, nil))
+        XCTAssertNotNil(CGImageSourceCreateImageAtIndex(jpeg, 0, nil))
     }
 
     func testSommerPreservesDisplayP3Profile() async throws {
