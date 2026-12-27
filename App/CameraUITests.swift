@@ -6,8 +6,15 @@ final class CameraUITests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments = vision ? ["--demo-camera", "--vision-demo"] : ["--demo-camera"]
         app.launch()
-        XCTAssertTrue(app.buttons["camera.scan"].waitForExistence(timeout: 30))
+        XCTAssertTrue(app.buttons["camera.scan"].waitForExistence(timeout: 30), visibleState(of: app))
         return app
+    }
+
+    /// Failure message only: tells a camera that is still starting from an error or an empty screen.
+    @MainActor
+    private func visibleState(of app: XCUIApplication) -> String {
+        let texts = app.staticTexts.allElementsBoundByIndex.prefix(8).map(\.label)
+        return "App-Zustand \(app.state.rawValue), sichtbare Texte: \(texts)"
     }
 
     @MainActor
@@ -262,11 +269,11 @@ final class CameraUITests: XCTestCase {
     func testCancelAndReturnFromBackground() {
         let app = launchDemo()
         let scan = app.buttons["camera.scan"]
-        XCTAssertTrue(scan.waitForExistence(timeout: 10))
+        XCTAssertTrue(scan.waitForExistence(timeout: 10), visibleState(of: app))
         scan.tap()
         // Leave the scan active. Scene deactivation itself must reset guidance.
         backgroundAndResume(app)
-        XCTAssertTrue(scan.waitForExistence(timeout: 10))
+        XCTAssertTrue(scan.waitForExistence(timeout: 10), visibleState(of: app))
         XCTAssertEqual(app.staticTexts["guide.hint"].label, "Tippe unten rechts, um eine Szene zu scannen")
         XCTAssertEqual(scan.label, "Szene scannen")
         XCTAssertFalse(app.staticTexts["guide.ready"].exists)
@@ -420,7 +427,8 @@ final class CameraUITests: XCTestCase {
     private func backgroundAndResume(_ app: XCUIApplication) {
         XCTAssertTrue(app.wait(for: .runningForeground, timeout: 10))
         XCUIDevice.shared.press(.home)
-        let deadline = ProcessInfo.processInfo.systemUptime + 10
+        // The press itself can block for seconds, so the waiting time starts after it returns.
+        var deadline = ProcessInfo.processInfo.systemUptime + 10
         var retried = false
         repeat {
             let state = app.state
@@ -434,6 +442,7 @@ final class CameraUITests: XCTestCase {
             if !retried, state == .runningForeground, ProcessInfo.processInfo.systemUptime > deadline - 5 {
                 retried = true
                 XCUIDevice.shared.press(.home)
+                deadline = ProcessInfo.processInfo.systemUptime + 10
             }
             RunLoop.current.run(until: Date(timeIntervalSinceNow: 0.1))
         } while ProcessInfo.processInfo.systemUptime < deadline
