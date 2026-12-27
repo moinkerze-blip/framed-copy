@@ -17,6 +17,8 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+      - name: Test privacy checks on sample bundles
+        run: python3 -m unittest -v Tests.test_check_privacy_manifest
       - run: xcodebuild -version
       - run: swift test --package-path Packages
       # Laufzeitgrenzen gelten für den optimierten Build, wie er ausgeliefert wird (DECISIONS.md 2026-12-23).
@@ -79,7 +81,7 @@ jobs:
           sampler=$!
           trap 'code=$?; kill "$sampler" 2>/dev/null || true; if [ "$code" -ne 0 ]; then echo "Runner während der UI-Tests:"; cat "$load_log" || true; fi; exit "$code"' EXIT
           xcodebuild "${options[@]}" -resultBundlePath Camera.xcresult test-without-building
-      - name: Check privacy manifest in Camera.app
+      - name: Check privacy manifest and permission strings in Camera.app
         if: ${{ !cancelled() && steps.uitest.outcome == 'success' }}
         run: python3 Tests/check_privacy_manifest.py "$RUNNER_TEMP/camera-build/Build/Products/Debug-iphonesimulator/Camera.app"
       - name: Export screenshots
