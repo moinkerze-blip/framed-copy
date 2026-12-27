@@ -44,6 +44,23 @@ final class CameraUITests: XCTestCase {
     }
 
     @MainActor
+    func testDeniedCameraOffersSettingsWithoutCaptureControls() {
+        let app = XCUIApplication()
+        app.launchArguments = ["--demo-camera", "--test-camera-denied"]
+        app.launch()
+        let settings = app.buttons["Einstellungen öffnen"]
+        guard settings.waitForExistence(timeout: 15) else { return XCTFail(visibleState(of: app)) }
+        let explanation = app.staticTexts["Erlaube den Kamerazugriff, um dein Motiv im Sucher zu sehen."]
+        XCTAssertTrue(explanation.exists)
+        XCTAssertTrue(settings.isHittable)
+        XCTAssertFalse(explanation.frame.intersects(settings.frame))
+        for identifier in ["camera.shutter", "camera.scan", "camera.timer"] {
+            XCTAssertFalse(app.buttons[identifier].exists, identifier)
+        }
+        snapshot(app, name: "Sucher – Kamerazugriff verweigert")
+    }
+
+    @MainActor
     func testLaunchShowsCameraRoot() {
         let app = launchDemo()
         let shutter = app.buttons["camera.shutter"]
