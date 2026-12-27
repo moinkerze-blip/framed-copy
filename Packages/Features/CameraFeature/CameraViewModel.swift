@@ -10,7 +10,8 @@ import UIKit
 private actor PreviewRenderer {
     private let context = CIContext(options: [.cacheIntermediates: false])
     #if targetEnvironment(simulator)
-    private var simulatedFailures = ProcessInfo.processInfo.arguments.contains("--test-camera-render-retry") ? 3 : 0
+    private var simulatedFailures = ProcessInfo.processInfo.arguments.contains("--test-camera-render-retry")
+        ? PreviewFailures.limit : 0
     #endif
 
     func render(_ frame: CameraFrame) -> CGImage? {
@@ -346,7 +347,7 @@ final class CameraViewModel {
                 ProcessInfo.processInfo.arguments.contains("--hold-guidance-frame")
             var heldPosition: Double?
             #endif
-            var consecutiveRenderFailures = 0
+            var failures = PreviewFailures()
             for await frame in stream {
                 if Task.isCancelled { break }
                 #if targetEnvironment(simulator)
@@ -365,11 +366,11 @@ final class CameraViewModel {
                 guard !Task.isCancelled else { break }
                 // Skip isolated failures. Breaking enters the normal failure and teardown path.
                 guard let rendered = result else {
-                    consecutiveRenderFailures += 1
-                    if consecutiveRenderFailures >= 3 { break }
+                    let capturing = shutterDimmed || photo.isCapturing || photo.capture != nil
+                    if failures.shouldStopAfterFailure(capturing: capturing) { break }
                     continue
                 }
-                consecutiveRenderFailures = 0
+                failures.reset()
                 #if targetEnvironment(simulator)
                 if holdDemo {
                     heldPosition = frame.playbackTime
