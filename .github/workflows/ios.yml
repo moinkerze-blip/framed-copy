@@ -69,6 +69,17 @@ jobs:
           else
             echo "::warning::Vorabstart der App fehlgeschlagen"
           fi
+          # Nur Diagnose: Last und aktivste Prozesse während der UI-Tests, ausgegeben nur bei Fehlschlag.
+          load_log="$RUNNER_TEMP/uitest-load.log"
+          (
+            set +e
+            while true; do
+              echo "$(date -u +%T) Last $(sysctl -n vm.loadavg) |$(ps -Aceo pcpu,comm -r | sed -n '2,6p' | tr '\n' ';')"
+              sleep 10
+            done
+          ) > "$load_log" 2>&1 &
+          sampler=$!
+          trap 'code=$?; kill "$sampler" 2>/dev/null || true; if [ "$code" -ne 0 ]; then echo "Runner während der UI-Tests:"; cat "$load_log" || true; fi; exit "$code"' EXIT
           xcodebuild "${options[@]}" -resultBundlePath Camera.xcresult test-without-building
       - name: Check privacy manifest and permission strings in Camera.app
         if: ${{ !cancelled() && steps.uitest.outcome == 'success' }}
