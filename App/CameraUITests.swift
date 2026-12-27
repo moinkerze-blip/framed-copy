@@ -203,6 +203,26 @@ final class CameraUITests: XCTestCase {
     }
 
     @MainActor
+    func testAnalysisFailureAllowsFreshScan() {
+        let app = XCUIApplication()
+        app.launchArguments = ["--demo-camera", "--hold-guidance-frame", "--test-analysis-retry"]
+        app.launch()
+        let scan = app.buttons["camera.scan"]
+        guard scan.waitForExistence(timeout: 30) else { return XCTFail(visibleState(of: app)) }
+        let hint = app.staticTexts["guide.hint"]
+        scan.tap()
+        let failed = "Kein Motiv gefunden. Versuch es noch mal."
+        XCTAssertEqual(labelAfterWaiting(for: failed, on: hint, timeout: 10), failed)
+        XCTAssertEqual(scan.label, "Szene scannen")
+        XCTAssertTrue(scan.isHittable)
+        XCTAssertFalse(app.staticTexts["guide.ready"].exists)
+        snapshot(app, name: "Sucher – Kein Motiv gefunden")
+
+        guard startHeldScan(scan) else { return }
+        XCTAssertTrue(waitForHeldGuidance(hint))
+    }
+
+    @MainActor
     func testGuidanceToRightAndCancel() {
         let app = XCUIApplication()
         app.launchArguments = ["--demo-camera", "--hold-guidance-frame"]
