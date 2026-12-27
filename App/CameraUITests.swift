@@ -31,6 +31,16 @@ final class CameraUITests: XCTestCase {
         retry.tap()
         XCTAssertTrue(scan.waitForExistence(timeout: 30), visibleState(of: app))
         XCTAssertFalse(retry.exists)
+
+        // Restoring the scan control alone does not prove the restarted session can capture.
+        let shutter = app.buttons["camera.shutter"]
+        guard shutter.waitForExistence(timeout: 10), shutter.isEnabled else {
+            return XCTFail(visibleState(of: app))
+        }
+        shutter.tap()
+        let preview = app.descendants(matching: .any)["photo.preview"]
+        XCTAssertTrue(preview.waitForExistence(timeout: 10), visibleState(of: app))
+        XCTAssertEqual(preview.label, "Aufgenommenes Foto")
     }
 
     @MainActor
