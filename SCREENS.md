@@ -44,7 +44,7 @@ Die Kamera ist der Start-Screen [V]. Der Editor ist ein Vollbild-Screen ohne eig
 | `capturing` | – | gesperrt | Abdunkeln |
 | `starting` | „Kamera wird gestartet…“ (Fortschrittsanzeige im Sucher) | ausgeblendet | – |
 | `noPermission` | „Erlaube den Kamerazugriff, um dein Motiv im Sucher zu sehen.“ + Knopf „Einstellungen öffnen“ | ausgeblendet | kein Sucher |
-| `cameraFailed` | „Die Kamera konnte nicht gestartet werden.“ + Knopf „Erneut versuchen“ | ausgeblendet | kein Sucher |
+| `cameraFailed` | „Die Kamera konnte nicht gestartet werden.“ + Knopf „Erneut versuchen“ | ausgeblendet | kein Sucher. Gilt auch, wenn im Betrieb 30 Vorschaubilder in Folge ausfallen (etwa 1 s). Kürzere Ausfälle behalten das letzte Bild, während einer Aufnahme wird nicht abgebrochen. |
 | `scanFailed` | „Kein Motiv gefunden. Versuch es noch mal.“ (grau) | ✦ | – |
 
 **Texte der Führung (Schlüssel aus `SceneGuide`, festgelegt in E3, im Code `GuideTexts.german`)**
