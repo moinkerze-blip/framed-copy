@@ -160,7 +160,15 @@ final class CameraViewModel {
         if demo {
             let url = Bundle.module.url(forResource: "guidance", withExtension: "mp4")
                 ?? Bundle.module.bundleURL.appendingPathComponent("missing-guidance.mp4")
+            #if targetEnvironment(simulator)
+            if ProcessInfo.processInfo.arguments.contains("--test-camera-denied") {
+                camera = FakeCameraService(authorization: .denied)
+            } else {
+                camera = VideoFileCameraService(url: url)
+            }
+            #else
             camera = VideoFileCameraService(url: url)
+            #endif
         } else {
             camera = AVCameraService()
         }
