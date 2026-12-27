@@ -20,15 +20,17 @@ public struct PrimaryPillButton: ButtonStyle {
     public init() {}
 
     public func makeBody(configuration: Configuration) -> some View {
-        configuration.label
+        let shape = RoundedRectangle(cornerRadius: 22)
+        return configuration.label
             .font(.body.weight(.semibold))
             .foregroundStyle(CameraTokens.onAccent)
             .tint(CameraTokens.onAccent)
             .multilineTextAlignment(.center)
             .padding(.horizontal, 8)
+            .padding(.vertical, 6)
             .frame(minWidth: 110, minHeight: 44)
-            .background(CameraTokens.accent, in: Capsule())
-            .contentShape(Capsule())
+            .background(CameraTokens.accent, in: shape)
+            .contentShape(shape)
             .opacity(configuration.isPressed ? 0.8 : 1)
     }
 }

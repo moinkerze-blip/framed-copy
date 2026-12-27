@@ -550,6 +550,8 @@ final class CameraUITests: XCTestCase {
                 guard error.waitForExistence(timeout: 30) else { return XCTFail(visibleState(of: app)) }
                 XCTAssertEqual(error.label.contains("Einstellungen"), denied, category)
                 XCTAssertTrue(save.isHittable && discard.isHittable, category)
+                XCTAssertTrue(app.frame.contains(save.frame), category)
+                XCTAssertFalse(save.frame.intersects(app.buttons["editor.redo"].frame), category)
                 XCTAssertTrue(app.frame.contains(error.frame), category)
                 XCTAssertFalse(error.frame.intersects(save.frame), category)
                 switch (denied, accessibility) {
@@ -596,6 +598,7 @@ final class CameraUITests: XCTestCase {
             if attempt == 1 {
                 let discard = app.buttons["photo.discard"]
                 XCTAssertTrue(save.isHittable)
+                XCTAssertEqual(save.frame.height, 44, accuracy: 1)
                 XCTAssertTrue(discard.isHittable)
                 XCTAssertTrue(app.frame.contains(message.frame))
                 XCTAssertFalse(message.frame.intersects(save.frame))
