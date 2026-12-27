@@ -66,6 +66,32 @@ final class FrameStreamTests: XCTestCase, @unchecked Sendable {
         await camera.stop()
     }
 
+    func testDemoRestartsAfterStopBeforeFirstRead() async throws {
+        let file = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .deletingLastPathComponent().appendingPathComponent("Features/CameraFeature/Resources/guidance.mp4")
+        let camera = VideoFileCameraService(url: file)
+        let initial = camera.makeFrameStream()
+        try await camera.start()
+        await camera.stop()
+        withExtendedLifetime(initial) {}
+
+        // A fresh subscription cannot consume a frame buffered by the previous run.
+        let restarted = camera.makeFrameStream()
+        try await camera.start()
+        let received = expectation(description: "First frame after immediate demo stop")
+        let consumer = Task {
+            for await frame in restarted {
+                XCTAssertNotNil(frame.playbackTime)
+                received.fulfill()
+                return
+            }
+        }
+        await fulfillment(of: [received], timeout: 10)
+        consumer.cancel()
+        await camera.stop()
+        await consumer.value
+    }
+
     func testDemoCaptureWritesReadableHEICAndClearsOnStop() async throws {
         let file = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
             .deletingLastPathComponent().appendingPathComponent("Features/CameraFeature/Resources/guidance.mp4")
