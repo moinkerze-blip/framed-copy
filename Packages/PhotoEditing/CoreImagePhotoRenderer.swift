@@ -103,10 +103,17 @@ public actor CoreImagePhotoRenderer: PhotoRendering {
             kCGImagePropertyOrientation as String: 1,
             kCGImageDestinationLossyCompressionQuality as String: 0.95
         ]
+        return try Self.encode(output, metadata: metadata)
+    }
+
+    static func encode(_ output: CGImage, metadata: [String: Any],
+                       makeDestination: (NSMutableData, UTType) -> CGImageDestination? = { data, type in
+                           CGImageDestinationCreateWithData(data, type.identifier as CFString, 1, nil)
+                       }) throws -> Data {
         for type in [UTType.heic, UTType.jpeg] {
             try Task.checkCancellation()
             let data = NSMutableData()
-            guard let destination = CGImageDestinationCreateWithData(data, type.identifier as CFString, 1, nil)
+            guard let destination = makeDestination(data, type)
             else { continue }
             CGImageDestinationAddImage(destination, output, metadata as CFDictionary)
             if CGImageDestinationFinalize(destination) {
