@@ -519,10 +519,21 @@ final class CameraViewModel {
         }
     }
 
+    #if targetEnvironment(simulator)
+    @ObservationIgnored private var failNextDemoScan = ProcessInfo.processInfo.arguments.contains("--test-analysis-retry")
+    #endif
+
     private func advanceDemo(at position: Double) {
         guard let generation = guide.phase.generation else { return }
         if case .scanning = guide.phase {
             guard let scanStart, timestamp - scanStart >= 0.4 else { return }
+            #if targetEnvironment(simulator)
+            if failNextDemoScan {
+                failNextDemoScan = false
+                guide.send(.analysisFailed(generation: generation))
+                return
+            }
+            #endif
             if let suggestion = DemoScene.suggestion(at: position) {
                 guide.send(.analysisFinished(generation: generation, suggestion))
             } else { guide.send(.analysisFailed(generation: generation)) }
