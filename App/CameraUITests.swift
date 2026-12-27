@@ -513,6 +513,21 @@ final class CameraUITests: XCTestCase {
                     } else {
                         snapshot(app, name: "Sucher – XXXL")
                     }
+
+                    // Show the persistent timer value without racing the three-second countdown.
+                    let timer = app.buttons["camera.timer"]
+                    XCTAssertTrue(timer.isHittable, category)
+                    timer.tap()
+                    XCTAssertEqual(timer.value as? String, "3 s", category)
+                    XCTAssertTrue(app.frame.contains(timer.frame), category)
+                    XCTAssertFalse(timer.frame.intersects(shutter.frame), category)
+                    if accessibility {
+                        snapshot(app, name: "Sucher – Timer aktiv – Accessibility L")
+                    } else {
+                        snapshot(app, name: "Sucher – Timer aktiv – XXXL")
+                    }
+                    timer.tap()
+                    XCTAssertEqual(timer.value as? String, "Aus", category)
                 }
                 shutter.tap()
                 let discard = app.buttons["photo.discard"]
