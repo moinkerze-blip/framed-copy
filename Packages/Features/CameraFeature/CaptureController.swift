@@ -15,6 +15,9 @@
         @ObservationIgnored private let camera: any CameraServicing
         @ObservationIgnored private let files: CaptureFiles
         @ObservationIgnored private var generation = 0
+        #if targetEnvironment(simulator)
+            @ObservationIgnored private var failNextDiscard = ProcessInfo.processInfo.arguments.contains("--test-discard-retry")
+        #endif
         /// Last saved photo of this launch and its edit, shown as the thumbnail (F16).
         private(set) var last: Capture?
         private(set) var lastState: EditState?
@@ -79,6 +82,12 @@
             isDiscarding = true
             let files = files
             do {
+                #if targetEnvironment(simulator)
+                    if failNextDiscard {
+                        failNextDiscard = false
+                        throw CocoaError(.fileWriteNoPermission)
+                    }
+                #endif
                 try await Task.detached(priority: .utility) { try files.discard(capture) }.value
                 if last?.id == capture.id {
                     last = nil
