@@ -496,6 +496,74 @@ final class CameraUITests: XCTestCase {
     }
 
     @MainActor
+    func testLargerTextCameraAndEditor() {
+        for category in ["UICTContentSizeCategoryXXXL", "UICTContentSizeCategoryAccessibilityL"] {
+            let accessibility = category == "UICTContentSizeCategoryAccessibilityL"
+            let app = XCUIApplication()
+            for denied in [false, true] {
+                app.launchArguments = ["--demo-camera", "-UIPreferredContentSizeCategoryName", category]
+                app.launchArguments += denied ? ["--test-photo-denied"] : ["--test-photo-write-retry", "--test-preview-retry"]
+                app.launch()
+                let shutter = app.buttons["camera.shutter"]
+                guard shutter.waitForExistence(timeout: 30) else { return XCTFail(visibleState(of: app)) }
+                XCTAssertTrue(shutter.isHittable, category)
+                if !denied {
+                    if accessibility {
+                        snapshot(app, name: "Sucher – Accessibility L")
+                    } else {
+                        snapshot(app, name: "Sucher – XXXL")
+                    }
+                }
+                shutter.tap()
+                let discard = app.buttons["photo.discard"]
+                let save = app.buttons["photo.save"]
+                if !denied {
+                    let retry = app.buttons["photo.retryPreview"]
+                    guard retry.waitForExistence(timeout: 15) else { return XCTFail(visibleState(of: app)) }
+                    let message = app.staticTexts["photo.previewError"]
+                    XCTAssertTrue(message.exists, category)
+                    XCTAssertTrue(app.frame.contains(message.frame), category)
+                    XCTAssertFalse(message.frame.intersects(retry.frame), category)
+                    XCTAssertTrue(retry.isHittable, category)
+                    XCTAssertTrue(discard.isHittable, category)
+                    XCTAssertFalse(save.isEnabled, category)
+                    if accessibility {
+                        snapshot(app, name: "Vorschaufehler – Accessibility L")
+                    } else {
+                        snapshot(app, name: "Vorschaufehler – XXXL")
+                    }
+                    retry.tap()
+                }
+                let preview = app.descendants(matching: .any)["photo.preview"]
+                guard preview.waitForExistence(timeout: 15) else { return XCTFail(visibleState(of: app)) }
+                XCTAssertTrue(save.isEnabled && save.isHittable, category)
+                XCTAssertTrue(discard.isHittable, category)
+                if !denied {
+                    if accessibility {
+                        snapshot(app, name: "Editor – Accessibility L")
+                    } else {
+                        snapshot(app, name: "Editor – XXXL")
+                    }
+                }
+                save.tap()
+                let error = app.staticTexts["photo.saveError"]
+                guard error.waitForExistence(timeout: 30) else { return XCTFail(visibleState(of: app)) }
+                XCTAssertEqual(error.label.contains("Einstellungen"), denied, category)
+                XCTAssertTrue(save.isHittable && discard.isHittable, category)
+                XCTAssertTrue(app.frame.contains(error.frame), category)
+                XCTAssertFalse(error.frame.intersects(save.frame), category)
+                switch (denied, accessibility) {
+                case (true, true): snapshot(app, name: "Fotozugriff verweigert – Accessibility L")
+                case (true, false): snapshot(app, name: "Fotozugriff verweigert – XXXL")
+                case (false, true): snapshot(app, name: "Schreibfehler – Accessibility L")
+                case (false, false): snapshot(app, name: "Schreibfehler – XXXL")
+                }
+                app.terminate()
+            }
+        }
+    }
+
+    @MainActor
     func testDeniedSaveKeepsPreviewAndAllowsDiscard() {
         let app = XCUIApplication()
         app.launchArguments = ["--demo-camera", "--test-photo-denied",
