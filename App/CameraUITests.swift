@@ -500,6 +500,10 @@ final class CameraUITests: XCTestCase {
                 if !denied {
                     let retry = app.buttons["photo.retryPreview"]
                     guard retry.waitForExistence(timeout: 15) else { return XCTFail(visibleState(of: app)) }
+                    let message = app.staticTexts["photo.previewError"]
+                    XCTAssertTrue(message.exists, category)
+                    XCTAssertTrue(app.frame.contains(message.frame), category)
+                    XCTAssertFalse(message.frame.intersects(retry.frame), category)
                     XCTAssertTrue(retry.isHittable, category)
                     XCTAssertTrue(discard.isHittable, category)
                     XCTAssertFalse(save.isEnabled, category)
