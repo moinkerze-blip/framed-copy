@@ -9,7 +9,18 @@ import UIKit
 
 private actor PreviewRenderer {
     private let context = CIContext(options: [.cacheIntermediates: false])
+    #if targetEnvironment(simulator)
+    private var simulatedFailures = ProcessInfo.processInfo.arguments.contains("--test-camera-render-retry")
+        ? PreviewFailures.limit : 0
+    #endif
+
     func render(_ frame: CameraFrame) -> CGImage? {
+        #if targetEnvironment(simulator)
+        if simulatedFailures > 0 {
+            simulatedFailures -= 1
+            return nil
+        }
+        #endif
         let source = CIImage(cvPixelBuffer: frame.pixelBuffer.buffer)
             .oriented(forExifOrientation: Int32(frame.orientation.rawValue))
         let extent = source.extent
@@ -336,6 +347,7 @@ final class CameraViewModel {
                 ProcessInfo.processInfo.arguments.contains("--hold-guidance-frame")
             var heldPosition: Double?
             #endif
+            var failures = PreviewFailures()
             for await frame in stream {
                 if Task.isCancelled { break }
                 #if targetEnvironment(simulator)
@@ -350,11 +362,17 @@ final class CameraViewModel {
                           (0.68...0.82).contains(rect.center.x) else { continue }
                 }
                 #endif
-                let rendered = await renderer.render(frame)
+                let result = await renderer.render(frame)
                 guard !Task.isCancelled else { break }
+                // Skip isolated failures. Breaking enters the normal failure and teardown path.
+                guard let rendered = result else {
+                    let capturing = shutterDimmed || photo.isCapturing || photo.capture != nil
+                    if failures.shouldStopAfterFailure(capturing: capturing) { break }
+                    continue
+                }
+                failures.reset()
                 #if targetEnvironment(simulator)
                 if holdDemo {
-                    guard rendered != nil else { continue }
                     heldPosition = frame.playbackTime
                 }
                 #endif

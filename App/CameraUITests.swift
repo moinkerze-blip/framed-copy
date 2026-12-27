@@ -18,6 +18,22 @@ final class CameraUITests: XCTestCase {
     }
 
     @MainActor
+    func testCameraPreviewCanRetryAfterRenderFailures() {
+        let app = XCUIApplication()
+        app.launchArguments = ["--demo-camera", "--test-camera-render-retry"]
+        app.launch()
+        let retry = app.buttons["Erneut versuchen"]
+        guard retry.waitForExistence(timeout: 30) else {
+            return XCTFail(visibleState(of: app))
+        }
+        let scan = app.buttons["camera.scan"]
+        XCTAssertFalse(scan.exists)
+        retry.tap()
+        XCTAssertTrue(scan.waitForExistence(timeout: 30), visibleState(of: app))
+        XCTAssertFalse(retry.exists)
+    }
+
+    @MainActor
     func testLaunchShowsCameraRoot() {
         let app = launchDemo()
         let shutter = app.buttons["camera.shutter"]
