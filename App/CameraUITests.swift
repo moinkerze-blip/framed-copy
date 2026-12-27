@@ -729,6 +729,7 @@ final class CameraUITests: XCTestCase {
         XCTAssertEqual(error.label, "Die Aufnahme konnte nicht verworfen werden. Bitte versuche es erneut.")
         XCTAssertTrue(summer.isSelected)
         XCTAssertTrue(discard.isHittable)
+        XCTAssertTrue(app.frame.contains(error.frame))
         XCTAssertFalse(error.frame.intersects(discard.frame))
         snapshot(app, name: "Editor – Fehler beim Verwerfen")
 
@@ -743,6 +744,7 @@ final class CameraUITests: XCTestCase {
         XCTAssertTrue(shutter.waitForExistence(timeout: 10))
     }
 
+    @MainActor
     func testWriteFailureKeepsEditAndAllowsRetryWithoutPermissionChange() {
         let app = XCUIApplication()
         app.launchArguments = ["--demo-camera", "--test-photo-write-retry",
