@@ -17,8 +17,8 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - name: Test privacy checks on sample bundles
-        run: python3 -m unittest -v Tests.test_check_privacy_manifest
+      - name: Test privacy checks and viewfinder snapshot runner
+        run: python3 -m unittest -v Tests.test_check_privacy_manifest Tests.test_viewfinder_snapshots
       - run: xcodebuild -version
       - run: swift test --package-path Packages
       # Laufzeitgrenzen gelten für den optimierten Build, wie er ausgeliefert wird (DECISIONS.md 2026-12-23).
