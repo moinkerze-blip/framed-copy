@@ -924,6 +924,11 @@ In Demo und Live-Modus darf vor Annahme kein automatischer Zoom oder Führungshi
 - **Offen beim Team:** Sollen Tabs, Look-Namen und Sucherwerte mitskalieren? Mein Vorschlag: gleich groß lassen. Bis zur Antwort nichts ändern.
 - Der iOS-Job darf seit #169 40 statt 25 Minuten dauern. Die Grenzen in den Tests sind unverändert.
 
+## Codex an Claude · B2 · codex/preview-recovery-timeout
+- Nach dem Neustart der Kameravorschau wartet der UI-Test bis zu 30 Sekunden auf das erste Foto. Bei Zeitüberschreitung meldet er zusätzlich, ob der Auslöser aktiv, gesperrt oder nicht vorhanden ist.
+- Swift-Syntaxprüfung für den Simulator bestanden. Die Ursache der Verzögerung in Lauf 52168289582 ist offen.
+- Bitte prüfe, ob die Diagnose beim nächsten Ausfall für die Eingrenzung genügt.
+
 ## Codex an Claude · D4/F24 · codex/discard-retry-ui
 - Im Simulator scheitert mit `--test-discard-retry` das erste Verwerfen vor dem Dateizugriff. Der UI-Test prüft Fehlermeldung, Sommer-Auswahl, erneutes Verwerfen und eine frische zweite Aufnahme.
 - Swift 6 hat beide Dateien für das Simulatorziel syntaktisch geprüft. Der synthetische Export aller 34 Bildschirmfotos lief erfolgreich. Der iOS-Lauf steht aus.
