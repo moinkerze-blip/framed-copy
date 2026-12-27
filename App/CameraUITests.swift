@@ -530,7 +530,8 @@ final class CameraUITests: XCTestCase {
     @MainActor
     func testPreviewFailureBlocksSaveUntilRetryLoadsPhoto() {
         let app = XCUIApplication()
-        app.launchArguments = ["--demo-camera", "--test-photo-library", "--test-preview-retry"]
+        app.launchArguments = ["--demo-camera", "--test-photo-library", "--test-preview-retry",
+                               "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryL"]
         app.launch()
         let shutter = app.buttons["camera.shutter"]
         XCTAssertTrue(shutter.waitForExistence(timeout: 30))
@@ -544,6 +545,10 @@ final class CameraUITests: XCTestCase {
         XCTAssertFalse(save.isEnabled)
         let retry = app.buttons["photo.retryPreview"]
         XCTAssertEqual(retry.label, "Erneut versuchen")
+        XCTAssertTrue(retry.isHittable)
+        XCTAssertTrue(app.frame.contains(message.frame))
+        XCTAssertFalse(message.frame.intersects(retry.frame))
+        snapshot(app, name: "Editor – Vorschaufehler – Groß")
         retry.tap()
 
         let preview = app.descendants(matching: .any)["photo.preview"]
@@ -559,7 +564,8 @@ final class CameraUITests: XCTestCase {
     @MainActor
     func testWriteFailureKeepsEditAndAllowsRetryWithoutPermissionChange() {
         let app = XCUIApplication()
-        app.launchArguments = ["--demo-camera", "--test-photo-write-retry"]
+        app.launchArguments = ["--demo-camera", "--test-photo-write-retry",
+                               "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryL"]
         app.launch()
         let shutter = app.buttons["camera.shutter"]
         XCTAssertTrue(shutter.waitForExistence(timeout: 30))
@@ -578,6 +584,10 @@ final class CameraUITests: XCTestCase {
         XCTAssertTrue(summer.isSelected)
         XCTAssertEqual(save.label, "Erneut versuchen")
         XCTAssertTrue(save.isEnabled)
+        XCTAssertTrue(save.isHittable)
+        XCTAssertTrue(app.frame.contains(error.frame))
+        XCTAssertFalse(error.frame.intersects(save.frame))
+        snapshot(app, name: "Editor – Schreibfehler – Groß")
         save.tap()
 
         let last = app.buttons["camera.lastPhoto"]
