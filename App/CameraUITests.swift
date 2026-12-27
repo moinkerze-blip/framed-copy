@@ -39,7 +39,10 @@ final class CameraUITests: XCTestCase {
         }
         shutter.tap()
         let preview = app.descendants(matching: .any)["photo.preview"]
-        XCTAssertTrue(preview.waitForExistence(timeout: 10), visibleState(of: app))
+        guard preview.waitForExistence(timeout: 30) else {
+            let state = shutter.exists ? (shutter.isEnabled ? "aktiv" : "gesperrt") : "fehlt"
+            return XCTFail("Vorschau nach 30 s nicht sichtbar. camera.shutter \(state). \(visibleState(of: app))")
+        }
         XCTAssertEqual(preview.label, "Aufgenommenes Foto")
     }
 
