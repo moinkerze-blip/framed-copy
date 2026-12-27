@@ -1,6 +1,6 @@
 """Kopiert die Bildschirmfotos aus snapshot(app, name:) aus dem xcresult-Export.
 
-Aufruf: export_screenshots.py <Exportordner> <Zielordner> <Test-Ergebnis>
+Aufruf: export_screenshots.py <Exportordner> <Zielordner> <Test-Ergebnis> [Bildname]
 Nur reguläre PNG-Dateien aus dem Exportordner, deren Name einem snapshot-Namen
 aus App/CameraUITests.swift entspricht, landen im Ziel. Diagnoseanhänge und
 andere Dateitypen bleiben draußen. Das Ziel darf noch nicht existieren. War der
@@ -15,6 +15,10 @@ import sys
 export, target, outcome = pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2]), sys.argv[3]
 source = pathlib.Path("App/CameraUITests.swift").read_text(encoding="utf-8")
 expected = re.findall(r'snapshot\(app, name: "([^"]+)"\)', source)
+if len(sys.argv) == 5:
+    if sys.argv[4] not in expected:
+        sys.exit("Unbekannter Bildname")
+    expected = [sys.argv[4]]
 if not expected:
     sys.exit("Keine snapshot-Namen in App/CameraUITests.swift gefunden")
 
