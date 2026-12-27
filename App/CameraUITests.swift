@@ -711,6 +711,38 @@ final class CameraUITests: XCTestCase {
     }
 
     @MainActor
+    func testDiscardFailureKeepsEditUntilRetry() {
+        let app = XCUIApplication()
+        app.launchArguments = ["--demo-camera", "--test-discard-retry"]
+        app.launch()
+        let shutter = app.buttons["camera.shutter"]
+        guard shutter.waitForExistence(timeout: 30) else { return XCTFail(visibleState(of: app)) }
+        shutter.tap()
+        let summer = app.buttons["look.sommer"]
+        guard summer.waitForExistence(timeout: 15) else { return XCTFail(visibleState(of: app)) }
+        summer.tap()
+        let discard = app.buttons["photo.discard"]
+        discard.tap()
+
+        let error = app.staticTexts["photo.discardError"]
+        guard error.waitForExistence(timeout: 10) else { return XCTFail(visibleState(of: app)) }
+        XCTAssertEqual(error.label, "Die Aufnahme konnte nicht verworfen werden. Bitte versuche es erneut.")
+        XCTAssertTrue(summer.isSelected)
+        XCTAssertTrue(discard.isHittable)
+        XCTAssertFalse(error.frame.intersects(discard.frame))
+        snapshot(app, name: "Editor – Fehler beim Verwerfen")
+
+        discard.tap()
+        XCTAssertTrue(shutter.waitForExistence(timeout: 10))
+        XCTAssertFalse(app.staticTexts["camera.captureError"].exists)
+        shutter.tap()
+        XCTAssertTrue(summer.waitForExistence(timeout: 15))
+        XCTAssertFalse(error.exists)
+        XCTAssertFalse(summer.isSelected)
+        discard.tap()
+        XCTAssertTrue(shutter.waitForExistence(timeout: 10))
+    }
+
     func testWriteFailureKeepsEditAndAllowsRetryWithoutPermissionChange() {
         let app = XCUIApplication()
         app.launchArguments = ["--demo-camera", "--test-photo-write-retry",
