@@ -107,6 +107,7 @@ public actor CoreImagePhotoRenderer: PhotoRendering {
     }
 
     static func encode(_ output: CGImage, metadata: [String: Any],
+                       finalize: (CGImageDestination) -> Bool = { CGImageDestinationFinalize($0) },
                        makeDestination: (NSMutableData, UTType) -> CGImageDestination? = { data, type in
                            CGImageDestinationCreateWithData(data, type.identifier as CFString, 1, nil)
                        }) throws -> Data {
@@ -116,7 +117,7 @@ public actor CoreImagePhotoRenderer: PhotoRendering {
             guard let destination = makeDestination(data, type)
             else { continue }
             CGImageDestinationAddImage(destination, output, metadata as CFDictionary)
-            if CGImageDestinationFinalize(destination) {
+            if finalize(destination) {
                 try Task.checkCancellation()
                 return data as Data
             }
