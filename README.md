@@ -22,7 +22,7 @@ xcodebuild -project App/Camera.xcodeproj -scheme Camera \
 
 Die Pakettests prüfen unter anderem Führungszustände, Verlustfristen, Video-Schleifen, Zeitstempel, Rückstau bei langsamen Verbrauchern und Neustart der Quelle. UI-Tests prüfen Start, Scan/Bereit/Verlust/erneuten Scan und Hintergrundwechsel. Screenshots liegen im Ergebnisbundle. Pixeltests prüfen unter anderem die acht EXIF-Ausrichtungen in Vorschau und Export. Die folgenden Hardwaretests stehen noch aus.
 
-Für die B2-Layoutprüfung auf dem Mac startet `python3 Tests/viewfinder_snapshots.py` den Suchertest nacheinander auf iPhone SE (3. Generation), iPhone 15 und iPhone 15 Pro Max. Alle drei Simulatoren müssen unter derselben iOS-Version ab 17 verfügbar sein. Im ausgegebenen temporären Ordner je Gerät die Datei `.xcresult` in Xcode öffnen und „Sucher – Leerlauf“ auf abgeschnittene Hinweise und verdeckte Bedienelemente prüfen.
+Für die B2-Layoutprüfung auf dem Mac startet `python3 Tests/viewfinder_snapshots.py` den Suchertest nacheinander auf iPhone SE (3. Generation), iPhone 15 und iPhone 15 Pro Max. Alle drei Simulatoren müssen unter derselben iOS-Version ab 17 verfügbar sein. Fehlende Geräte lassen sich in Xcode unter „Window → Devices and Simulators → Simulators“ hinzufügen. Bei einem fehlgeschlagenen Test laufen die übrigen Geräte weiter. Am Ende nennt das Skript alle betroffenen Modelle und Logdateien und beendet sich mit Fehlerstatus. Im ausgegebenen temporären Ordner je Gerät die Datei `.xcresult` in Xcode öffnen und „Sucher – Leerlauf“ auf abgeschnittene Hinweise und verdeckte Bedienelemente prüfen.
 
 Das kleine Video ist als Paketressource enthalten. Auf macOS lässt sich eine neue Datei ohne zusätzliche Programme erzeugen:
 

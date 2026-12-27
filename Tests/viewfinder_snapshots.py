@@ -23,21 +23,28 @@ def select_devices(devices):
 def run(devices, output):
     runtime, phones = select_devices(devices)
     print(runtime, output, flush=True)
+    failures = []
     for model, udid in phones.items():
         print(model, udid, flush=True)
         log = output / (model + ".log")
-        with log.open("w") as stream:
-            subprocess.run([
-                "xcodebuild", "-project", "App/Camera.xcodeproj", "-scheme", "Camera",
-                "-destination", f"platform=iOS Simulator,id={udid}",
-                "-parallel-testing-enabled", "NO",
-                "-only-testing:CameraUITests/CameraUITests/" + TEST,
-                "-resultBundlePath", str(output / (model + ".xcresult")),
-                "CODE_SIGNING_ALLOWED=NO", "test",
-            ], cwd=Path(__file__).resolve().parents[1], stdout=stream, stderr=subprocess.STDOUT, check=True)
+        try:
+            with log.open("w") as stream:
+                subprocess.run([
+                    "xcodebuild", "-project", "App/Camera.xcodeproj", "-scheme", "Camera",
+                    "-destination", f"platform=iOS Simulator,id={udid}",
+                    "-parallel-testing-enabled", "NO",
+                    "-only-testing:CameraUITests/CameraUITests/" + TEST,
+                    "-resultBundlePath", str(output / (model + ".xcresult")),
+                    "CODE_SIGNING_ALLOWED=NO", "test",
+                ], cwd=Path(__file__).resolve().parents[1], stdout=stream, stderr=subprocess.STDOUT, check=True)
+        except subprocess.CalledProcessError as error:
+            failures.append(f"{model} (xcodebuild exit {error.returncode}): {log}")
+            continue
         if not any(line.startswith("Test Case ") and f" {TEST}]' passed (" in line
                    for line in log.read_text(errors="replace").splitlines()):
-            raise RuntimeError(f"No passing {TEST} recorded in {log}")
+            failures.append(f"{model} (no passing {TEST}): {log}")
+    if failures:
+        raise RuntimeError("Viewfinder checks failed:\n" + "\n".join(failures))
 
 
 if __name__ == "__main__":
