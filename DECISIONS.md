@@ -129,3 +129,7 @@ Für jede Entscheidung Datum, Begründung und Folgen festhalten.
 ## 2026-12-23 · Ruhiger Filmstil für alle Looks (D2)
 - **Begründung:** Der Projektinhaber wünscht Looks im ästhetischen Stil der Referenzvideos. Übernommen wird nur die allgemeine Stimmung nach Augenschein: ruhigeres Blau, warme Erdtöne, olives Grün, tiefe Schatten. Keine Farbtabellen, Messwerte oder Namen der Referenz.
 - **Folgen:** Sommer, Frisch, Matt, Kühl, Analog und Grafit haben neue eigene Formeln. Namen, Anzahl, Reihenfolge und die Zuordnung Licht → Look bleiben. Haut und Porträts vor der Veröffentlichung am Gerät prüfen.
+
+## D4 · Kontrast bei mehrzeiliger Beschriftung des Speicherknopfs (#167)
+- Bei XXXL und Accessibility L ragten die äußeren Buchstaben von „versuchen“ über die gelbe Rundung hinaus. Der Radius bleibt deshalb auch bei höheren Knöpfen auf 22 pt begrenzt. Hintergrund und Trefferfläche verwenden dieselbe Form.
+- Oben und unten bleiben 6 pt Innenabstand. Bei Standardgröße bleibt der Knopf 44 pt hoch. Die Beschriftung darf umbrechen und wird nicht verkleinert. Die Anordnung der Werkzeugleiste bleibt bestehen.
