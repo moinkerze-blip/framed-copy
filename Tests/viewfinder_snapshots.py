@@ -6,7 +6,12 @@ import re
 import subprocess
 import tempfile
 
-MODELS = ("iPhone SE (3rd generation)", "iPhone 15", "iPhone 15 Pro Max")
+DEVICE_TYPES = {
+    "iPhone SE (3rd generation)": "com.apple.CoreSimulator.SimDeviceType.iPhone-SE-3rd-generation",
+    "iPhone 15": "com.apple.CoreSimulator.SimDeviceType.iPhone-15",
+    "iPhone 15 Pro Max": "com.apple.CoreSimulator.SimDeviceType.iPhone-15-Pro-Max",
+}
+MODELS = tuple(DEVICE_TYPES)
 TEST = "testLaunchShowsCameraRoot"
 
 
@@ -14,7 +19,10 @@ def select_devices(devices):
     for runtime in sorted(devices, key=lambda key: tuple(map(int, re.findall(r"\d+", key))), reverse=True):
         if not re.search(r"\.iOS-(?:1[7-9]|[2-9]\d)-", runtime):
             continue
-        phones = {d["name"]: d["udid"] for d in devices[runtime] if d.get("isAvailable", True)}
+        # Simulator names are editable, including names that match a different model.
+        available = {d.get("deviceTypeIdentifier"): d["udid"] for d in devices[runtime]
+                     if d.get("isAvailable", True)}
+        phones = {model: available[kind] for model, kind in DEVICE_TYPES.items() if kind in available}
         if all(model in phones for model in MODELS):
             return runtime, {model: phones[model] for model in MODELS}
     raise ValueError("Need one iOS 17+ runtime with available simulators for " + ", ".join(MODELS))

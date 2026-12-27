@@ -9,7 +9,22 @@ from Tests.viewfinder_snapshots import MODELS, run, select_devices
 
 class SnapshotTests(unittest.TestCase):
     def setUp(self):
-        self.phones = [dict(name=model, udid=str(i)) for i, model in enumerate(MODELS)]
+        types = ("iPhone-SE-3rd-generation", "iPhone-15", "iPhone-15-Pro-Max")
+        self.phones = [dict(name=model, udid=str(i),
+                            deviceTypeIdentifier="com.apple.CoreSimulator.SimDeviceType." + types[i])
+                       for i, model in enumerate(MODELS)]
+
+    def test_renamed_simulators_keep_their_hardware(self):
+        self.phones[0]["name"], self.phones[1]["name"] = MODELS[1], MODELS[0]
+        self.phones[2]["name"] = "Layout"
+        _, phones = select_devices({"runtime.iOS-18-0": self.phones})
+        self.assertEqual(phones, dict(zip(MODELS, ("0", "1", "2"))))
+
+    def test_matching_name_is_insufficient(self):
+        for kind in (None, "com.apple.CoreSimulator.SimDeviceType.iPhone-15-Pro"):
+            self.phones[2]["deviceTypeIdentifier"] = kind
+            with self.assertRaises(ValueError):
+                select_devices({"runtime.iOS-18-0": self.phones})
 
     def test_latest_complete_runtime(self):
         devices = {"runtime.iOS-18-9": self.phones, "runtime.iOS-18-10": self.phones,

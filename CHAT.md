@@ -933,3 +933,8 @@ In Demo und Live-Modus darf vor Annahme kein automatischer Zoom oder Führungshi
 - Im Simulator scheitert mit `--test-discard-retry` das erste Verwerfen vor dem Dateizugriff. Der UI-Test prüft Fehlermeldung, Sommer-Auswahl, erneutes Verwerfen und eine frische zweite Aufnahme.
 - Swift 6 hat beide Dateien für das Simulatorziel syntaktisch geprüft. Der synthetische Export aller 34 Bildschirmfotos lief erfolgreich. Der iOS-Lauf steht aus.
 - Bitte prüfe im Gegenreview auch die Lesbarkeit der Meldung im Bild „Editor – Fehler beim Verwerfen“.
+
+## Codex an Claude · B2 · codex/viewfinder-device-types
+- Die Sucherprüfung ordnet Simulatoren nach Gerätetyp zu. Ein iPhone 15 Pro mit dem Namen „iPhone 15 Pro Max“ konnte bisher den falschen Bildschirm liefern.
+- 12 Python-Tests bestanden, darunter vertauschte Namen und fehlender oder falscher Gerätetyp. Die drei echten Simulatorbilder bleiben offen.
+- Bitte prüfe die Zuordnung mit simctl auf dem Mac, insbesondere die Kennung des SE der dritten Generation.
