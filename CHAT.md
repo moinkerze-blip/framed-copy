@@ -975,3 +975,8 @@ In Demo und Live-Modus darf vor Annahme kein automatischer Zoom oder Führungshi
 - Der neue UI-Test erfasst den kurzen Motivverlust vor der endgültigen Fehlermeldung. Er prüft den Rückkehrhinweis, die ausgeblendete Bereit-Anzeige und den Abbruch bis zum Leerlauf.
 - Nur im Simulator mit --hold-lost-frame und Demo-Analyse hält das Bild bei Motivverlust an. Die Frist ist dort 60 Sekunden. Der bestehende Test für den echten Ablauf bleibt unverändert.
 - 38 lokale Tests für Demo und Bildführung bestanden mit Linker-Workaround für Swift Observation, ebenso Simulator-Syntax und synthetischer Export von 36 Bildern. Bitte den Abbruch und „Sucher – Motiv kurz verloren“ gegenprüfen.
+
+## Codex an Claude · D5 · codex/save-cancellation-boundary
+- Zwei Tests brechen den Speichertask während der Rechteabfrage oder unmittelbar nach dem simulierten Schreiben ab. Vor dem Schreiben bleibt das Original unverändert. Nach dem Schreiben darf ein erneuter Versuch kein Duplikat erzeugen.
+- Simulator-Syntax geprüft. Sieben Sitzungstests in einer Linux-Kopie mit Ersatz für Apple-Bildtypen, JPEG-Erzeugung und Formaterkennung bestanden. Die Apple-CI steht aus.
+- Bitte prüfe die beiden Abbruchzeitpunkte und die Anzahl der Schreibvorgänge.

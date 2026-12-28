@@ -15,6 +15,29 @@ private struct TestExporter: PhotoRendering {
     func export(_ capture: Capture, state: EditState) async throws -> Data { bytes }
 }
 
+/// Cancel the caller at a precise point without timing sleeps or real Photos access.
+private actor CancellingLibrary: PhotoLibrarySaving {
+    enum Point: Sendable { case permission, commit }
+    let point: Point
+    private(set) var writes = 0
+
+    init(_ point: Point) { self.point = point }
+
+    func authorization() async -> PhotoLibraryAuthorization {
+        point == .permission ? .notDetermined : .authorized
+    }
+
+    func requestAuthorization() async -> PhotoLibraryAuthorization {
+        withUnsafeCurrentTask { $0?.cancel() }
+        return .authorized
+    }
+
+    func save(_ data: Data, as fileType: SavedFileType) async throws {
+        writes += 1
+        if point == .commit { withUnsafeCurrentTask { $0?.cancel() } }
+    }
+}
+
 final class PhotoSaveSessionTests: XCTestCase, @unchecked Sendable {
     private func fixture() throws -> (URL, Capture, TestExporter) {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
@@ -101,6 +124,39 @@ final class PhotoSaveSessionTests: XCTestCase, @unchecked Sendable {
             XCTAssertEqual(error as? PhotoLibrarySaveError, .failed("disk"))
         }
         XCTAssertEqual(try Data(contentsOf: capture.originalURL), exporter.bytes)
+    }
+
+    func testCancellationDuringPermissionPreservesOriginalWithoutWriting() async throws {
+        let (root, capture, exporter) = try fixture()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let library = CancellingLibrary(.permission)
+        let session = PhotoSaveSession(capture: capture, renderer: exporter, library: library,
+                                       files: CaptureFiles(directory: root))
+        let task = Task { try await session.save(EditState()) }
+        do {
+            _ = try await task.value
+            XCTFail("Cancelled export succeeded")
+        } catch is CancellationError {}
+        let writes = await library.writes
+        XCTAssertEqual(writes, 0)
+        XCTAssertEqual(try Data(contentsOf: capture.originalURL), exporter.bytes)
+    }
+
+    func testCancellationAtCommitDoesNotDuplicatePhotoOnRetry() async throws {
+        let (root, capture, exporter) = try fixture()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let library = CancellingLibrary(.commit)
+        let session = PhotoSaveSession(capture: capture, renderer: exporter, library: library,
+                                       files: CaptureFiles(directory: root))
+        let task = Task { try await session.save(EditState()) }
+        let first = try await task.value
+        XCTAssertTrue(task.isCancelled)
+        XCTAssertEqual(first, .saved)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: capture.originalURL.path))
+        let retry = try await session.save(EditState())
+        XCTAssertEqual(retry, .saved)
+        let writes = await library.writes
+        XCTAssertEqual(writes, 1)
     }
 
     func testCleanupFailureDoesNotRepeatWrite() async throws {
