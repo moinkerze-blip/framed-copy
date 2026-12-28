@@ -89,7 +89,7 @@ System-Schrift (SF Pro) [S]. Dynamic Type unterstützen, aber Layout bei „Gro�
 | `SegmentedTabs` | 4 Tabs, aktiver Tab, Punkt-Badge |
 | `LookTile` | laden (Ladekreis), normal, ausgewählt (+ Regler-Symbol) |
 | `PrimaryPillButton` | Save |
-| `GhostButton` | Delete, Rückgängig, Wiederholen (aktiv/inaktiv) |
+| `GhostButton` | Delete, Rückgängig, Wiederholen (beide aktiv `textPrimary`, inaktiv `textSecondary`) |
 
 ## 7. Bewegung und Interaktion
 
