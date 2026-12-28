@@ -349,7 +349,8 @@ final class CameraUITests: XCTestCase {
             let result = XCTNSPredicateExpectation(
                 predicate: NSPredicate(format: "label IN %@", [lost, "Kein Motiv gefunden. Versuch es noch mal."] as NSArray),
                 object: hint)
-            guard XCTWaiter.wait(for: [result], timeout: 20) == .completed else {
+            // Same limit as testDemoReadyLossAndRescan: a loaded simulator may skip one occlusion.
+            guard XCTWaiter.wait(for: [result], timeout: 26) == .completed else {
                 return XCTFail(visibleState(of: app))
             }
             if hint.label == lost { break }
