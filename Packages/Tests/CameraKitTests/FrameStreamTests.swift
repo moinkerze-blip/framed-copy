@@ -92,6 +92,43 @@ final class FrameStreamTests: XCTestCase, @unchecked Sendable {
         await consumer.value
     }
 
+    func testRestartWhilePreviousTrackIsLoading() async throws {
+        let file = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .deletingLastPathComponent().appendingPathComponent("Features/CameraFeature/Resources/guidance.mp4")
+        let camera = VideoFileCameraService(url: file)
+        let loaded = expectation(description: "First track loaded")
+        let gate = AsyncStream<Void>.makeStream()
+        defer { gate.continuation.finish() }
+        let previous = Task {
+            try await camera.start {
+                loaded.fulfill()
+                for await _ in gate.stream { break }
+            }
+        }
+        await fulfillment(of: [loaded], timeout: 10)
+        await camera.stop()
+        try await camera.start()
+        gate.continuation.finish()
+        do {
+            try await previous.value
+            XCTFail("Obsolete start succeeded")
+        } catch is CancellationError {}
+
+        // Subscribe only after the obsolete start exits. Buffered frames cannot satisfy this.
+        let frames = camera.makeFrameStream()
+        let received = expectation(description: "New reader continues delivering frames")
+        let consumer = Task {
+            for await _ in frames {
+                received.fulfill()
+                break
+            }
+        }
+        await fulfillment(of: [received], timeout: 10)
+        consumer.cancel()
+        await camera.stop()
+        await consumer.value
+    }
+
     func testDemoCaptureWritesReadableHEICAndClearsOnStop() async throws {
         let file = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
             .deletingLastPathComponent().appendingPathComponent("Features/CameraFeature/Resources/guidance.mp4")
