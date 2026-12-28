@@ -1011,6 +1011,32 @@ final class CameraUITests: XCTestCase {
         XCTAssertTrue(app.buttons["look.original"].isSelected)
         XCTAssertFalse(undo.isEnabled)
         XCTAssertTrue(redo.isEnabled)
+        let save = app.buttons["photo.save"]
+        expectation(for: NSPredicate(format: "enabled == true"), evaluatedWith: save)
+        waitForExpectations(timeout: 15)
+        snapshot(app, name: "Editor – Nur Wiederholen aktiv")
+
+        // Replay each edit separately, switching tabs between the two steps.
+        redo.tap()
+        XCTAssertTrue(summer.isSelected)
+        XCTAssertTrue(undo.isEnabled)
+        XCTAssertTrue(redo.isEnabled)
+        app.buttons["editor.frames"].tap()
+        XCTAssertTrue(app.buttons["frame.original"].isSelected)
+        expectation(for: NSPredicate(format: "value == %@", "Sommer"), evaluatedWith: white)
+        waitForExpectations(timeout: 15)
+        snapshot(app, name: "Editor – Beide Verlaufspfeile aktiv")
+        redo.tap()
+        XCTAssertTrue(white.isSelected)
+        XCTAssertFalse(redo.isEnabled)
+
+        // Return to the start and branch the history with a different look.
+        undo.tap()
+        undo.tap()
+        XCTAssertTrue(app.buttons["frame.original"].isSelected)
+        app.buttons["editor.looks"].tap()
+        XCTAssertTrue(app.buttons["look.original"].isSelected)
+        XCTAssertTrue(redo.isEnabled)
         app.buttons["look.frisch"].tap()
         XCTAssertFalse(redo.isEnabled)
         app.buttons["editor.frames"].tap()
