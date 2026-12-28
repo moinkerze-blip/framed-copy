@@ -51,7 +51,7 @@
             restartedSinceLastGood = false
             request = nil
             // Ein Rahmen ganz außerhalb des Suchers lässt sich nicht verfolgen.
-            pendingStart = rect.clampedToUnit().isEmpty ? nil : rect
+            pendingStart = rect.isValidTrackingRect && !rect.clampedToUnit().isEmpty ? rect : nil
         }
 
         public func stop() async {

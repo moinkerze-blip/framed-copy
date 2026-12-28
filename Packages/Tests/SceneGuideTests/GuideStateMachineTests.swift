@@ -59,7 +59,7 @@ final class GuideStateMachineTests: XCTestCase {
                         suggestion(at: rect(.nan, 0.5))] {
             var machine = GuideStateMachine()
             machine.send(.scanTapped)
-            XCTAssertEqual(machine.send(.analysisFinished(generation: 1, invalid)), [])
+            XCTAssertEqual(machine.send(.analysisFinished(generation: 1, invalid)), [.stopTracking])
             XCTAssertEqual(machine.phase, .failed(generation: 1, reason: .analysisFailed))
             XCTAssertEqual(machine.send(.scanTapped), [.startAnalysis(generation: 2)])
         }

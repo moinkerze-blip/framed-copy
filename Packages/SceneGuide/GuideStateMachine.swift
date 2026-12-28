@@ -118,8 +118,9 @@ public struct GuideStateMachine: Sendable, Equatable {
                 suggestion.desiredZoom.isFinite, suggestion.desiredZoom > 0,
                 rect.isValidTrackingRect
             else {
+                // Die Kamera verfolgt den Vorschlag schon, bevor er hier ankommt.
                 phase = .failed(generation: generation, reason: .analysisFailed)
-                return []
+                return [.stopTracking]
             }
             let target = SceneTarget(
                 generation: generation,
