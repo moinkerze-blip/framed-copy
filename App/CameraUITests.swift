@@ -1173,10 +1173,14 @@ final class CameraUITests: XCTestCase {
         let summer = app.buttons["look.sommer"]
         XCTAssertTrue(summer.waitForExistence(timeout: 15))
         summer.tap()
+        // Put Sommer between two edits so both history actions are available.
+        app.buttons["look.winter"].tap()
+        app.buttons["editor.undo"].tap()
+        XCTAssertTrue(summer.isSelected)
         let save = app.buttons["photo.save"]
         expectation(for: NSPredicate(format: "enabled == true"), evaluatedWith: save)
         waitForExpectations(timeout: 15)
-        let controls = ["photo.discard", "editor.undo", "editor.frames", "look.original"]
+        let controls = ["photo.discard", "editor.undo", "editor.redo", "editor.frames", "look.original"]
         for id in controls {
             XCTAssertTrue(app.buttons[id].isEnabled, id)
         }
@@ -1184,12 +1188,20 @@ final class CameraUITests: XCTestCase {
         save.tap()
         expectation(for: NSPredicate(format: "enabled == false"), evaluatedWith: save)
         waitForExpectations(timeout: 10)
-        XCTAssertTrue(summer.isSelected)
-        for id in controls + ["photo.save"] {
-            XCTAssertTrue(app.buttons[id].exists, id)
-            XCTAssertFalse(app.buttons[id].isEnabled, id)
+        func assertLocked(file: StaticString = #filePath, line: UInt = #line) {
+            XCTAssertTrue(summer.isSelected, file: file, line: line)
+            for id in controls + ["photo.save"] {
+                let button = app.buttons[id]
+                XCTAssertTrue(button.exists, id, file: file, line: line)
+                XCTAssertFalse(button.isEnabled, id, file: file, line: line)
+            }
         }
+        assertLocked()
         snapshot(app, name: "Editor – Speichern läuft")
+
+        backgroundAndResume(app)
+        XCTAssertTrue(save.waitForExistence(timeout: 10))
+        assertLocked()
     }
 
     @MainActor
