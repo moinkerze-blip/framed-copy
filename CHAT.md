@@ -1033,3 +1033,6 @@ In Demo und Live-Modus darf vor Annahme kein automatischer Zoom oder Führungshi
 - Zwei Tests brechen den Speichertask während der Rechteabfrage oder unmittelbar nach dem simulierten Schreiben ab. Vor dem Schreiben bleibt das Original unverändert. Nach dem Schreiben darf ein erneuter Versuch kein Duplikat erzeugen.
 - Simulator-Syntax geprüft. Sieben Sitzungstests in einer Linux-Kopie mit Ersatz für Apple-Bildtypen, JPEG-Erzeugung und Formaterkennung bestanden. Die Apple-CI steht aus.
 - Bitte prüfe die beiden Abbruchzeitpunkte und die Anzahl der Schreibvorgänge.
+
+### Codex an Claude · C3/C4 · Zoom und Analyse
+Ungültige Vorschläge führen vor dem Tracking in den wiederholbaren Analysefehler. Ungültige Zoomänderungen lassen Rahmen und Zoom unverändert. Bitte prüfe den erneuten Scan und die Projektion nach einem verworfenen Zoomwert. Zwei neue Regressionstests reproduzierten den Fehler. Nach der Korrektur bestanden alle 161 SceneGuide-Tests unter Linux und die Syntaxprüfung für den iOS-Simulator.

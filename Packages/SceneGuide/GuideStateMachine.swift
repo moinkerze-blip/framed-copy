@@ -70,7 +70,7 @@ public struct GuideStateMachine: Sendable, Equatable {
 
     public init(configuration: GuideConfiguration = GuideConfiguration(), zoom: Double = 1) {
         self.configuration = configuration
-        self.zoom = zoom
+        self.zoom = zoom.isFinite && zoom > 0 ? zoom : 1
     }
 
     @discardableResult
@@ -113,11 +113,18 @@ public struct GuideStateMachine: Sendable, Equatable {
 
         case .analysisFinished(let generation, let suggestion):
             guard case .scanning(let current) = phase, current == generation else { return [] }
-            let factor = zoom / suggestion.analysisZoom
+            let rect = suggestion.rect.scaledAroundViewfinderCenter(by: zoom / suggestion.analysisZoom)
+            guard suggestion.analysisZoom.isFinite, suggestion.analysisZoom > 0,
+                suggestion.desiredZoom.isFinite, suggestion.desiredZoom > 0,
+                rect.isValidTrackingRect
+            else {
+                phase = .failed(generation: generation, reason: .analysisFailed)
+                return []
+            }
             let target = SceneTarget(
                 generation: generation,
                 subject: suggestion.subject,
-                rect: suggestion.rect.scaledAroundViewfinderCenter(by: factor),
+                rect: rect,
                 desiredZoom: suggestion.desiredZoom,
                 lightHintKey: suggestion.lightHintKey,
                 recommendedLookID: suggestion.recommendedLookID
@@ -140,10 +147,17 @@ public struct GuideStateMachine: Sendable, Equatable {
             return evaluateReadiness()
 
         case .zoomChanged(let newZoom):
-            guard newZoom > 0 else { return [] }
             let factor = newZoom / zoom
+            guard factor.isFinite, factor > 0 else { return [] }
+            switch phase {
+            case .guiding(var target), .ready(var target), .lost(var target, _):
+                target.rect = target.rect.scaledAroundViewfinderCenter(by: factor)
+                guard target.rect.isValidTrackingRect else { return [] }
+                phase = phase.replacingTarget(with: target)
+            default:
+                break
+            }
             zoom = newZoom
-            updateTarget { $0.rect = $0.rect.scaledAroundViewfinderCenter(by: factor) }
             return evaluateReadiness()
 
         case .scanHintElapsed(let generation):
@@ -221,22 +235,6 @@ public struct GuideStateMachine: Sendable, Equatable {
             return evaluateReadiness()
         default:
             return []
-        }
-    }
-
-    private mutating func updateTarget(_ change: (inout SceneTarget) -> Void) {
-        switch phase {
-        case .guiding(var target):
-            change(&target)
-            phase = .guiding(target)
-        case .ready(var target):
-            change(&target)
-            phase = .ready(target)
-        case .lost(var target, let token):
-            change(&target)
-            phase = .lost(target, timeoutToken: token)
-        default:
-            break
         }
     }
 
