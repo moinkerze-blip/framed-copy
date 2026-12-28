@@ -9,10 +9,27 @@ public struct CaptureFiles: Sendable {
         self.directory = directory
     }
 
+    private func requireDirectory(_ url: URL) throws {
+        let attributes = try FileManager.default.attributesOfItem(atPath: url.path)
+        guard attributes[.type] as? FileAttributeType == .typeDirectory else {
+            throw CameraError.captureFailed("Kein Aufnahmeordner")
+        }
+    }
+
+    func createFolder(for id: UUID) throws -> URL {
+        let manager = FileManager.default
+        try manager.createDirectory(at: directory, withIntermediateDirectories: true)
+        try requireDirectory(directory)
+        let folder = directory.appendingPathComponent(id.uuidString, isDirectory: true)
+        try manager.createDirectory(at: folder, withIntermediateDirectories: false)
+        return folder
+    }
+
     /// Removes capture folders left from an earlier launch (killed app, kept last photo).
     /// Only UUID-named folders last changed before `date` are touched.
     public func removeStale(before date: Date) {
         let manager = FileManager.default
+        guard (try? requireDirectory(directory)) != nil else { return }
         let keys: Set<URLResourceKey> = [.isDirectoryKey, .isSymbolicLinkKey, .contentModificationDateKey]
         guard let folders = try? manager.contentsOfDirectory(
             at: directory, includingPropertiesForKeys: Array(keys), options: [.skipsHiddenFiles]
@@ -33,14 +50,11 @@ public struct CaptureFiles: Sendable {
         }
         let manager = FileManager.default
         // Inspect the entry itself, including dangling links. A missing folder is already discarded.
-        let attributes: [FileAttributeKey: Any]
         do {
-            attributes = try manager.attributesOfItem(atPath: folder.path)
+            try requireDirectory(directory)
+            try requireDirectory(folder)
         } catch CocoaError.fileReadNoSuchFile {
             return
-        }
-        guard attributes[.type] as? FileAttributeType == .typeDirectory else {
-            throw CameraError.captureFailed("Kein Aufnahmeordner")
         }
         try manager.removeItem(at: folder)
     }
