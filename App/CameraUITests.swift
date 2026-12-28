@@ -87,6 +87,22 @@ final class CameraUITests: XCTestCase {
         XCTAssertFalse(zoom.isEnabled)
         XCTAssertFalse(app.buttons["camera.flash"].exists)
         XCTAssertFalse(app.buttons["camera.zoom.2.0"].exists)
+        let controls = ["camera.shutter", "camera.scan", "camera.timer", "camera.settings"]
+        var frames: [String: CGRect] = [:]
+        for identifier in controls {
+            let button = app.buttons[identifier]
+            guard button.exists else {
+                XCTFail("Fehlendes Bedienelement \(identifier)")
+                continue
+            }
+            let frame = button.frame
+            XCTAssertTrue(button.isEnabled && button.isHittable, identifier)
+            XCTAssertTrue(!frame.isEmpty && app.frame.contains(frame), "\(identifier) außerhalb des Fensters: \(frame)")
+            for (other, bounds) in frames {
+                XCTAssertTrue(frame.intersection(bounds).isEmpty, "\(identifier) überlappt \(other)")
+            }
+            frames[identifier] = frame
+        }
         snapshot(app, name: "Sucher – Leerlauf")
     }
 
