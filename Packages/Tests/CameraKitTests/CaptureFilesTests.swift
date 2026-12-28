@@ -1,8 +1,43 @@
-import CameraKit
+@testable import CameraKit
 import Foundation
 import XCTest
 
 final class CaptureFilesTests: XCTestCase {
+    func testLinkedCacheRootRejectsCreationAndCleanup() throws {
+        let manager = FileManager.default
+        let root = manager.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        defer { try? manager.removeItem(at: root) }
+        let target = root.appendingPathComponent("keep", isDirectory: true)
+        let cache = root.appendingPathComponent("Captures", isDirectory: true)
+        let id = UUID()
+        let folder = target.appendingPathComponent(id.uuidString, isDirectory: true)
+        try manager.createDirectory(at: folder, withIntermediateDirectories: true)
+        try manager.createSymbolicLink(atPath: cache.path, withDestinationPath: target.path)
+        let files = CaptureFiles(directory: cache)
+        let capture = Capture(id: id, originalURL: cache.appendingPathComponent(id.uuidString)
+            .appendingPathComponent("original.heic"), metadata: CaptureMetadata())
+        let newID = UUID()
+        XCTAssertThrowsError(try files.createFolder(for: newID))
+        XCTAssertFalse(manager.fileExists(atPath: target.appendingPathComponent(newID.uuidString).path))
+        XCTAssertThrowsError(try files.discard(capture))
+        XCTAssertTrue(manager.fileExists(atPath: folder.path))
+        try manager.createDirectory(at: folder, withIntermediateDirectories: true)
+        files.removeStale(before: .distantFuture)
+        XCTAssertTrue(manager.fileExists(atPath: folder.path))
+    }
+
+    func testCreateFolderDoesNotReuseAnExistingCapture() throws {
+        let manager = FileManager.default
+        let root = manager.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        defer { try? manager.removeItem(at: root) }
+        let files = CaptureFiles(directory: root)
+        let id = UUID()
+        let folder = try files.createFolder(for: id)
+        XCTAssertEqual(folder.lastPathComponent, id.uuidString)
+        XCTAssertThrowsError(try files.createFolder(for: id))
+        XCTAssertTrue(manager.fileExists(atPath: folder.path))
+    }
+
     func testDiscardRejectsReplacedFolderAndToleratesMissingFolder() throws {
         let manager = FileManager.default
         let root = manager.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)

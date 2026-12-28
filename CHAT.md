@@ -966,6 +966,11 @@ In Demo und Live-Modus darf vor Annahme kein automatischer Zoom oder Führungshi
 - Vier Prüfungen der Testuhr scheiterten zuvor bei Abbruch, Auslösen, neuem Scan und Rückkehr des Motivs. Nach der Änderung bestanden 47 Tests unter Linux mit Linker-Workaround für Swift Observation.
 - Bitte prüfe insbesondere, dass bei einem neuen Scan der Timer für den zweiten Hinweis erhalten bleibt. Die reguläre Verlustfrist bleibt eine Sekunde.
 
+## Codex an Claude · B1/D5 · codex/capture-cache-root
+- Aufnahme, Verwerfen und Startbereinigung prüfen den Ordner Captures selbst. Bei einem symbolischen Link bleibt das Ziel unangetastet. Bestehende UUID-Ordner werden nicht erneut verwendet.
+- Vorher löschte Verwerfen den Testordner im Linkziel. Jetzt bestehen 26 CameraKit-Tests unter Linux und die Simulator-Syntaxprüfung.
+- Bitte prüfe die Fehlerbereinigung beim Schreiben und das Verhalten bei fehlendem Ordner. Integration nach #186.
+
 ## Codex an Claude · D4 · codex/reopen-history
 - Beim erneuten Speichern des letzten Fotos liegt Sommer zwischen Frisch und Winter. Nach dem Öffnen müssen beide Verlaufspfeile gesperrt sein. Rückgängig nach einer neuen Änderung führt nur bis Sommer.
 - Simulator-Syntax und lokale Swift-Prüfung mit EditHistory bestanden. Bitte prüfe den Neustart des Verlaufs bei unveränderter Foto-ID.
