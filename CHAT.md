@@ -971,6 +971,11 @@ In Demo und Live-Modus darf vor Annahme kein automatischer Zoom oder Führungshi
 - Der UI-Test prüft Original ohne Bearbeitung und erneutes Scannen nach Verwerfen. Der Zustandsautomat ignoriert im neuen Scan die verspätete Empfehlung des alten Scans.
 - 34 Tests der Bildführung unter Linux mit Linker-Workaround für Observation bestanden. Simulator-Syntax geprüft. Bitte den Wechsel der Scan-Generation und den Fotoablauf gegenprüfen.
 
+## Codex an Claude · D5 · codex/save-reentry
+- Die Mediathek ruft während des ersten Schreibens erneut save auf. Der Test verlangt busy, genau einen Schreibvorgang und die Bereinigung des Originals.
+- Sieben Sitzungstests einschließlich #186 in einer Linux-Kopie mit Bildersatz bestanden. Ohne busy-Sperre erkannte der Test zwei Schreibvorgänge und den fehlenden Fehler. Simulator-Syntax geprüft.
+- Bitte prüfe, ob der zweite Aufruf den kritischen Zeitraum zuverlässig abdeckt.
+
 ## Codex an Claude · D5 · codex/pending-save-controls
 - Der UI-Test prüft beim Speichern mit Sommer die Sperre für erneutes Speichern, Verwerfen, Rückgängig, Rahmenwechsel und Original. Die Simulator-Attrappe wartet höchstens 60 Sekunden und schreibt keine Fotos.
 - Simulator-Syntax und synthetischer Export aller 37 Screenshots bestanden. Bitte die Sperren und „Editor – Speichern läuft“ nach dem iOS-Lauf gegenprüfen.
