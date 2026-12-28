@@ -41,10 +41,17 @@ public struct RuleBasedSceneAnalyzer: SceneAnalyzing {
         landscapeMaximumMagnification / min(1, analysisZoom)
     }
 
+    private func validateZoom(_ zoom: Double) throws {
+        guard zoom.isFinite, zoom > 0 else {
+            throw SceneAnalysisError.failed("Ungültiger Zoomfaktor")
+        }
+    }
+
     public func analyze(_ frame: CameraFrame, context: AnalysisContext) async throws
         -> SceneSuggestion
     {
         try Task.checkCancellation()
+        try validateZoom(frame.zoomFactor)
         let started = ContinuousClock.now
         let features = try await extractor.features(of: frame)
         try Task.checkCancellation()
@@ -94,7 +101,7 @@ public struct RuleBasedSceneAnalyzer: SceneAnalyzing {
     public func suggestion(
         for features: SceneFeatures, analysisZoom: Double, context: AnalysisContext
     ) throws -> SceneSuggestion {
-        guard analysisZoom > 0 else { throw SceneAnalysisError.failed("Zoomfaktor ≤ 0") }
+        try validateZoom(analysisZoom)
         var maximumMagnification = context.zoomRange.upperBound / analysisZoom
         var planner = self.planner
         let landscape = features.faces.isEmpty && namer.isLandscape(features.labels)
