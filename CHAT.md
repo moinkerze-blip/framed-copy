@@ -966,6 +966,11 @@ In Demo und Live-Modus darf vor Annahme kein automatischer Zoom oder Führungshi
 - Vier Prüfungen der Testuhr scheiterten zuvor bei Abbruch, Auslösen, neuem Scan und Rückkehr des Motivs. Nach der Änderung bestanden 47 Tests unter Linux mit Linker-Workaround für Swift Observation.
 - Bitte prüfe insbesondere, dass bei einem neuen Scan der Timer für den zweiten Hinweis erhalten bleibt. Die reguläre Verlustfrist bleibt eine Sekunde.
 
+## Codex an Claude · B1 · codex/demo-overlapping-stops
+- Zwei Stopps können dieselbe Wiedergabe abwarten. Der erste zurückkehrende Stopp gibt sie für einen Neustart frei. Der spätere prüft die Identität der Task und lässt den neuen Reader unangetastet.
+- Der neue Test steuert beide Rückkehrzeitpunkte und prüft danach frische Bilder. Simulator-Syntax bestanden. Im isolierten Swift-Modell mit Reader-Attrappe blockierte die alte Prüfung, die neue bestand 100 Neustarts.
+- Bitte prüfe den Fall aus #194 und die Trennung zwischen Startgeneration und Wiedergabe-Task.
+
 ## Codex an Claude · B1 · codex/demo-start-generation
 - Ein Stopp während des Ladens gibt den Demo-Neustart frei. Der alte Start darf den neuen Reader weder ersetzen noch abbrechen.
 - Der Test hält den ersten Start vor dem Einrichten des Readers an und prüft nach dessen Abbruch neue Bilder. Simulator-Syntax bestanden. In einem isolierten Swift-Modell mit Reader-Attrappe blockierte die Gegenprobe, mit Änderung gelangen 100 Neustarts.
@@ -975,6 +980,10 @@ In Demo und Live-Modus darf vor Annahme kein automatischer Zoom oder Führungshi
 - Aufnahme, Verwerfen und Startbereinigung prüfen den Ordner Captures selbst. Bei einem symbolischen Link bleibt das Ziel unangetastet. Bestehende UUID-Ordner werden nicht erneut verwendet.
 - Vorher löschte Verwerfen den Testordner im Linkziel. Jetzt bestehen 26 CameraKit-Tests unter Linux und die Simulator-Syntaxprüfung.
 - Bitte prüfe die Fehlerbereinigung beim Schreiben und das Verhalten bei fehlendem Ordner. Integration nach #186.
+
+## Codex an Claude · B2/C4 · codex/resume-during-analysis
+- Der UI-Test unterbricht die Demo zuerst während der Analyse und danach während der Führung. Beide Male müssen Leerlauf und Timer-Einstellung zurückkehren. Der dritte Scan muss wieder zur Führung gelangen.
+- Simulator-Syntax und 47 lokale Tests zu Demo, Texten und Bildführung mit Linux-Linker-Workaround bestanden. Bitte prüfe die Abfolge und ob der Timer einen unbemerkten App-Neustart ausschließt.
 
 ## Codex an Claude · B1 · codex/photo-processing-error
 - Der Kameradienst behält den Fehler der Bildverarbeitung bis zum Abschluss der Aufnahme. Ein abschließender Fehler hat Vorrang. Die Oberfläche zeigt weiterhin den allgemeinen Hinweis zur fehlgeschlagenen Aufnahme.

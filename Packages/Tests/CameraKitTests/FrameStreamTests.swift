@@ -114,7 +114,48 @@ final class FrameStreamTests: XCTestCase, @unchecked Sendable {
             XCTFail("Obsolete start succeeded")
         } catch is CancellationError {}
 
-        // Subscribe only after the obsolete start exits. Buffered frames cannot satisfy this.
+        await assertNewFramesAndStop(camera)
+    }
+
+    func testFirstReturningStopAllowsRestartWhileSecondStopIsPending() async throws {
+        let file = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .deletingLastPathComponent().appendingPathComponent("Features/CameraFeature/Resources/guidance.mp4")
+        let camera = VideoFileCameraService(url: file)
+        try await camera.start()
+
+        let firstReady = expectation(description: "First stop awaiting cleanup")
+        let secondReady = expectation(description: "Second stop awaiting cleanup")
+        let firstGate = AsyncStream<Void>.makeStream()
+        let secondGate = AsyncStream<Void>.makeStream()
+        defer {
+            firstGate.continuation.finish()
+            secondGate.continuation.finish()
+        }
+        let first = Task {
+            await camera.stop {
+                firstReady.fulfill()
+                for await _ in firstGate.stream { break }
+            }
+        }
+        await fulfillment(of: [firstReady], timeout: 10)
+        let second = Task {
+            await camera.stop {
+                secondReady.fulfill()
+                for await _ in secondGate.stream { break }
+            }
+        }
+        await fulfillment(of: [secondReady], timeout: 10)
+        firstGate.continuation.finish()
+        await first.value
+        try await camera.start()
+        secondGate.continuation.finish()
+        await second.value
+
+        await assertNewFramesAndStop(camera)
+    }
+
+    private func assertNewFramesAndStop(_ camera: VideoFileCameraService) async {
+        // Subscribe after the obsolete operation exits so buffered frames cannot satisfy this.
         let frames = camera.makeFrameStream()
         let received = expectation(description: "New reader continues delivering frames")
         let consumer = Task {
