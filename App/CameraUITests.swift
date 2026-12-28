@@ -1161,6 +1161,38 @@ final class CameraUITests: XCTestCase {
     }
 
     @MainActor
+    func testPendingSaveLocksEditorAndPreventsSecondSave() {
+        let app = XCUIApplication()
+        app.launchArguments = ["--demo-camera", "--test-photo-pending"]
+        app.launch()
+        defer { app.terminate() }
+
+        let shutter = app.buttons["camera.shutter"]
+        XCTAssertTrue(shutter.waitForExistence(timeout: 30))
+        shutter.tap()
+        let summer = app.buttons["look.sommer"]
+        XCTAssertTrue(summer.waitForExistence(timeout: 15))
+        summer.tap()
+        let save = app.buttons["photo.save"]
+        expectation(for: NSPredicate(format: "enabled == true"), evaluatedWith: save)
+        waitForExpectations(timeout: 15)
+        let controls = ["photo.discard", "editor.undo", "editor.frames", "look.original"]
+        for id in controls {
+            XCTAssertTrue(app.buttons[id].isEnabled, id)
+        }
+
+        save.tap()
+        expectation(for: NSPredicate(format: "enabled == false"), evaluatedWith: save)
+        waitForExpectations(timeout: 10)
+        XCTAssertTrue(summer.isSelected)
+        for id in controls + ["photo.save"] {
+            XCTAssertTrue(app.buttons[id].exists, id)
+            XCTAssertFalse(app.buttons[id].isEnabled, id)
+        }
+        snapshot(app, name: "Editor – Speichern läuft")
+    }
+
+    @MainActor
     func testSaveSelectedLookReturnsToCamera() {
         let app = XCUIApplication()
         app.launchArguments = ["--demo-camera", "--test-photo-library"]

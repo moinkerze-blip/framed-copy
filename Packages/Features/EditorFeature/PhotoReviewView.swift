@@ -45,11 +45,23 @@
     #endif
 
     #if targetEnvironment(simulator)
+    /// Keep the editor busy until the UI test terminates the demo app.
+    private actor PendingPhotoLibrary: PhotoLibrarySaving {
+        func authorization() async -> PhotoLibraryAuthorization { .authorized }
+        func requestAuthorization() async -> PhotoLibraryAuthorization { .authorized }
+
+        func save(_ data: Data, as fileType: SavedFileType) async throws {
+            try await Task.sleep(for: .seconds(60))
+            throw CancellationError()
+        }
+    }
+
     public enum SimulatorPhotoLibrary: Sendable {
-        case retry, retryWrite, denied, allowed
+        case pending, retry, retryWrite, denied, allowed
 
         public static var current: Self? {
             let args = ProcessInfo.processInfo.arguments
+            if args.contains("--test-photo-pending") { return .pending }
             if args.contains("--test-photo-write-retry") { return .retryWrite }
             if args.contains("--test-photo-retry") { return .retry }
             if args.contains("--test-photo-denied") { return .denied }
@@ -218,6 +230,7 @@
         private func makeLibrary() -> any PhotoLibrarySaving {
             #if targetEnvironment(simulator)
             switch SimulatorPhotoLibrary.current {
+            case .pending: return PendingPhotoLibrary()
             case .retry: return RetryPhotoLibrary()
             case .retryWrite: return RetryWritePhotoLibrary()
             case .denied: return FakePhotoLibrary(authorization: .denied)
