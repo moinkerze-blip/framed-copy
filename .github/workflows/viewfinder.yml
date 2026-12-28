@@ -8,6 +8,9 @@ on:
       - 'Tests/viewfinder_snapshots.py'
 permissions:
   contents: read
+concurrency:
+  group: viewfinder-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   layouts:
     runs-on: macos-latest

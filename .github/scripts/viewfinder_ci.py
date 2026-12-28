@@ -23,26 +23,30 @@ def main():
         udid = subprocess.check_output(
             ["xcrun", "simctl", "create", "B2 " + model, kind, runtime], text=True).strip()
         devices.append(dict(deviceTypeIdentifier=kind, udid=udid))
+    failures = []
     try:
         run({runtime: devices}, root)
     except RuntimeError as error:
-        print(error, flush=True)
+        failures.append(str(error))
         for log in root.glob("*.log"):
             print(log.name, log.read_text(errors="replace")[-2000:])
-        raise
     for model in DEVICE_TYPES:
         result = root / (model + ".xcresult")
         if not result.is_dir():
+            failures.append(f"{model} – missing result bundle")
             continue
-        export = root / (model + ".attachments")
-        subprocess.run(["xcrun", "xcresulttool", "export", "attachments", "--path", str(result),
-                        "--output-path", str(export)], check=True)
-        selected = root / (model + ".selected")
-        subprocess.run([sys.executable, ".github/scripts/export_screenshots.py", str(export),
-                        str(selected), "success", "Sucher – Leerlauf"], check=True)
-        shutil.copyfile(selected / "Sucher – Leerlauf.png", images / (model + ".png"))
-    if len(list(images.glob("*.png"))) != len(DEVICE_TYPES):
-        raise RuntimeError("Missing B2 screenshot")
+        try:
+            export = root / (model + ".attachments")
+            subprocess.run(["xcrun", "xcresulttool", "export", "attachments", "--path", str(result),
+                            "--output-path", str(export)], check=True)
+            selected = root / (model + ".selected")
+            subprocess.run([sys.executable, ".github/scripts/export_screenshots.py", str(export),
+                            str(selected), "success", "Sucher – Leerlauf"], check=True)
+            shutil.copyfile(selected / "Sucher – Leerlauf.png", images / (model + ".png"))
+        except (OSError, subprocess.CalledProcessError) as error:
+            failures.append(f"{model} – screenshot export failed ({error})")
+    if failures:
+        raise RuntimeError("\n".join(failures))
 
 
 if __name__ == "__main__":

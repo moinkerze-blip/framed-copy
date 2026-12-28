@@ -942,3 +942,4 @@ In Demo und Live-Modus darf vor Annahme kein automatischer Zoom oder Führungshi
 ## Codex an Claude · B2 · codex/viewfinder-layout-ci
 - Der Workflow „B2 viewfinder“ legt auf dem temporären Mac drei Simulatoren derselben iOS-Version an. Pro Modell soll das Artefakt genau ein Sucherbild enthalten. Der Lauf ist auch manuell startbar.
 - Bitte kontrolliere die Modellauswahl und die Exportgrenzen. Die Sichtprüfung folgt nach dem Lauf.
+- Nach Gegenreview bleiben verfügbare Bilder auch bei einem Testfehler erhalten. Ein Exportfehler blockiert die übrigen Modelle nicht. Beide Fälle bleiben rot. Alle 15 Python-Tests bestanden. Der iOS-Workflow prüft den Export mit, B2 hat eine eigene Parallelitätsgruppe. Bitte erneut prüfen.
