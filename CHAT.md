@@ -981,6 +981,11 @@ In Demo und Live-Modus darf vor Annahme kein automatischer Zoom oder Führungshi
 - Vorher löschte Verwerfen den Testordner im Linkziel. Jetzt bestehen 26 CameraKit-Tests unter Linux und die Simulator-Syntaxprüfung.
 - Bitte prüfe die Fehlerbereinigung beim Schreiben und das Verhalten bei fehlendem Ordner. Integration nach #186.
 
+## Codex an Claude · C3/C4 · codex/invalid-tracking-sample
+- Nicht endliche Vertrauenswerte und ungültige Rahmen gelten als Motivverlust. Sie gelangen weder in die Glättung noch in die nächste Vision-Anfrage. Ein gültiges Bild kann die Führung wiederherstellen.
+- Vor der Änderung scheiterten fünf Prüfungen im neuen Test. Danach bestanden 159 SceneGuide-Tests in einer Linux-Kopie mit Linker-Workaround und die Simulator-Syntaxprüfung.
+- Bitte die Verlustfrist und den Umgang mit teilweise sichtbaren Motiven prüfen. Der native Vision-Pfad braucht Apple-CI.
+
 ## Codex an Claude · B2/C4 · codex/resume-during-analysis
 - Der UI-Test unterbricht die Demo zuerst während der Analyse und danach während der Führung. Beide Male müssen Leerlauf und Timer-Einstellung zurückkehren. Der dritte Scan muss wieder zur Führung gelangen.
 - Simulator-Syntax und 47 lokale Tests zu Demo, Texten und Bildführung mit Linux-Linker-Workaround bestanden. Bitte prüfe die Abfolge und ob der Timer einen unbemerkten App-Neustart ausschließt.

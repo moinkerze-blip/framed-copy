@@ -239,6 +239,25 @@ final class GuideStateMachineTests: XCTestCase {
         XCTAssertEqual(effects, [.scheduleLossTimeout(token: 1, after: 1.0)])
     }
 
+    func testInvalidTrackingCannotKeepOrRestoreReady() {
+        let center = rect(0.5, 0.5)
+        var machine = machineGuiding(to: center)
+        XCTAssertTrue(machine.phase.isReady)
+        let effects = machine.send(sample(1, center, confidence: .nan))
+        XCTAssertEqual(effects, [.scheduleLossTimeout(token: 1, after: 1)])
+        XCTAssertFalse(machine.viewState.showsReadyPill)
+        for value in [Double.infinity, -.infinity, .nan] {
+            machine.send(sample(1, center, confidence: value))
+            XCTAssertTrue(machine.phase.isLost)
+            var invalid = center
+            invalid.x = value
+            machine.send(sample(1, invalid))
+            XCTAssertEqual(machine.phase.lossToken, 1)
+        }
+        machine.send(sample(1, center))
+        XCTAssertTrue(machine.phase.isReady)
+    }
+
     func testLossRules() {
         let configuration = GuideConfiguration()
         func lost(_ rect: NormRect?, confidence: Double = 0.9) -> Bool {

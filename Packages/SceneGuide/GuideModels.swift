@@ -90,6 +90,13 @@ public struct SceneTarget: Sendable, Equatable {
     }
 }
 
+extension NormRect {
+    /// Auch teilweise außerhalb des Suchers liegende Rahmen sind zulässig.
+    var isValidTrackingRect: Bool {
+        x.isFinite && y.isFinite && width.isFinite && height.isFinite && !isEmpty
+    }
+}
+
 /// Ein Ergebnis des Trackings für ein Kamerabild.
 public struct TrackingSample: Sendable, Equatable {
     /// Generation des Scans, für den das Tracking gestartet wurde.
@@ -108,7 +115,7 @@ public struct TrackingSample: Sendable, Equatable {
 
     /// Prüft den Verlust. Der Flächenanteil wird auf dem unbegrenzten Rechteck berechnet.
     public func isLost(_ configuration: GuideConfiguration) -> Bool {
-        guard let rect, !rect.isEmpty else { return true }
+        guard let rect, rect.isValidTrackingRect, confidence.isFinite else { return true }
         if confidence < configuration.minimumTrackingConfidence { return true }
         return rect.visibleFraction < configuration.minimumVisibleFraction
     }

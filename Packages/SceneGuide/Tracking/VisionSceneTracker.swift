@@ -96,18 +96,20 @@
             guard let observation = request.results?.first as? VNDetectedObjectObservation else {
                 return lost(generation: generation, at: frame.timestamp)
             }
-            // Das Ergebnis ist der Ausgangspunkt für das nächste Bild.
-            request.inputObservation = observation
-
             let confidence = Double(observation.confidence)
-            guard confidence >= minimumConfidence else {
-                return lost(generation: generation, at: frame.timestamp)
-            }
             let box = observation.boundingBox
             let measured = crop.toViewfinder(
                 CoordinateMapper.fromVision(
                     x: Double(box.origin.x), y: Double(box.origin.y),
                     width: Double(box.width), height: Double(box.height)))
+            // Ungültige Messungen dürfen weder die nächste Vision-Anfrage noch den Glätter prägen.
+            guard confidence.isFinite, measured.isValidTrackingRect else {
+                return lost(generation: generation, at: frame.timestamp)
+            }
+            request.inputObservation = observation
+            guard confidence >= minimumConfidence else {
+                return lost(generation: generation, at: frame.timestamp)
+            }
             let rect = smoother.add(measured)
             lastGood = rect
             restartedSinceLastGood = false
