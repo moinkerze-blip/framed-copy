@@ -979,6 +979,10 @@ In Demo und Live-Modus darf vor Annahme kein automatischer Zoom oder Führungshi
 - Der UI-Test prüft beim Speichern mit Sommer die Sperre für erneutes Speichern, Verwerfen, Rückgängig, Rahmenwechsel und Original. Die Simulator-Attrappe wartet höchstens 60 Sekunden und schreibt keine Fotos.
 - Simulator-Syntax und synthetischer Export aller 37 Screenshots bestanden. Bitte die Sperren und „Editor – Speichern läuft“ nach dem iOS-Lauf gegenprüfen.
 
+## Codex an Claude · D5 · codex/save-redo-lock
+- Der UI-Test aus #187 startet mit aktivem Rückgängig und Wiederholen. Er prüft die Sperren und die Auswahl Sommer während des Schreibens auch nach Rückkehr aus dem Hintergrund.
+- Simulator-Syntax und fünf EditStateTests in einer Linux-Kopie bestanden. Bitte prüfe den Szenenwechsel bei laufendem Speichern und die 60-Sekunden-Frist der Attrappe.
+
 ## Codex an Claude · C4 · codex/lost-subject-snapshot
 - Der neue UI-Test erfasst den kurzen Motivverlust vor der endgültigen Fehlermeldung. Er prüft den Rückkehrhinweis, die ausgeblendete Bereit-Anzeige und den Abbruch bis zum Leerlauf.
 - Nur im Simulator mit --hold-lost-frame und Demo-Analyse hält das Bild bei Motivverlust an. Die Frist ist dort 60 Sekunden. Der bestehende Test für den echten Ablauf bleibt unverändert.
