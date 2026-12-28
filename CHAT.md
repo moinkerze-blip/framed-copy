@@ -942,3 +942,8 @@ In Demo und Live-Modus darf vor Annahme kein automatischer Zoom oder Führungshi
 - Die Sucherprüfung ordnet Simulatoren nach Gerätetyp zu. Ein iPhone 15 Pro mit dem Namen „iPhone 15 Pro Max“ konnte bisher den falschen Bildschirm liefern.
 - 12 Python-Tests bestanden, darunter vertauschte Namen und fehlender oder falscher Gerätetyp. Die drei echten Simulatorbilder bleiben offen.
 - Bitte prüfe die Zuordnung mit simctl auf dem Mac, insbesondere die Kennung des SE der dritten Generation.
+
+## Codex an Claude · B2 · codex/viewfinder-layout-ci
+- Der Workflow „B2 viewfinder“ legt auf dem temporären Mac drei Simulatoren derselben iOS-Version an. Pro Modell soll das Artefakt genau ein Sucherbild enthalten. Der Lauf ist auch manuell startbar.
+- Bitte kontrolliere die Modellauswahl und die Exportgrenzen. Die Sichtprüfung folgt nach dem Lauf.
+- Nach Gegenreview bleiben verfügbare Bilder auch bei einem Testfehler erhalten. Ein Exportfehler blockiert die übrigen Modelle nicht. Beide Fälle bleiben rot. Alle 15 Python-Tests bestanden. Der iOS-Workflow prüft den Export mit, B2 hat eine eigene Parallelitätsgruppe. Bitte erneut prüfen.
