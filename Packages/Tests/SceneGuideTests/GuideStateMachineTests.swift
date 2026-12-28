@@ -528,6 +528,26 @@ final class GuideControllerTests: XCTestCase {
     }
 
     @MainActor
+    func testLeavingLostCancelsDeadlineImmediately() async {
+        for event in [GuideEvent.cancelTapped, .shutterTapped, .scanTapped] {
+            let clock = ManualGuideClock()
+            let controller = GuideController(clock: clock)
+            controller.send(.scanTapped)
+            controller.send(.analysisFinished(generation: 1, suggestion(at: rect(0.5, 0.5))))
+            controller.send(sample(1, nil))
+            XCTAssertEqual(clock.pendingCount, 1)
+            controller.send(event)
+            if case .scanning = controller.phase {
+                XCTAssertEqual(clock.pendingCount, 1, "Nur der zweite Scan-Hinweis bleibt geplant")
+                clock.advance(by: 2)
+                XCTAssertEqual(controller.viewState.hintKey, .scanningHold)
+            } else {
+                XCTAssertEqual(clock.pendingCount, 0, "Veraltete Frist nach \(event)")
+            }
+        }
+    }
+
+    @MainActor
     func testReturnAfter0_9sThenLossAgain() async {
         let clock = ManualGuideClock()
         let controller = GuideController(clock: clock)
@@ -539,6 +559,7 @@ final class GuideControllerTests: XCTestCase {
         controller.send(sample(1, rect(0.5, 0.5)))
         XCTAssertTrue(controller.phase.isReady)
 
+        XCTAssertEqual(clock.pendingCount, 0, "Keine Frist nach Rückkehr des Motivs")
         clock.advance(to: 1.0)
         XCTAssertTrue(controller.phase.isReady, "Alte Frist ohne Wirkung")
 

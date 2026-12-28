@@ -51,6 +51,11 @@ public final class GuideController {
                 onEffect?(effect)
             }
         }
+        let isLost = if case .lost = machine.phase { true } else { false }
+        if !isLost, let timer = lossTimer {
+            lossTimer = nil
+            timer.cancel()
+        }
         let isScanning = if case .scanning = machine.phase { true } else { false }
         if !isScanning {
             scanHintTimer?.cancel()
