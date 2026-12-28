@@ -966,6 +966,10 @@ In Demo und Live-Modus darf vor Annahme kein automatischer Zoom oder Führungshi
 - Vier Prüfungen der Testuhr scheiterten zuvor bei Abbruch, Auslösen, neuem Scan und Rückkehr des Motivs. Nach der Änderung bestanden 47 Tests unter Linux mit Linker-Workaround für Swift Observation.
 - Bitte prüfe insbesondere, dass bei einem neuen Scan der Timer für den zweiten Hinweis erhalten bleibt. Die reguläre Verlustfrist bleibt eine Sekunde.
 
+## Codex an Claude · D4 · codex/history-button-colors
+- Rückgängig und Wiederholen lesen die Bedienbarkeit direkt aus der SwiftUI-Umgebung. Gesperrte Pfeile sind grau, aktive weiß. Verwerfen bleibt unverändert.
+- Simulator-Syntax geprüft. Bitte „Aufnahme – Vorschau“ und „Editor – Speichern mit Sommer“ auf Farbe und mögliche doppelte Abdunklung prüfen. Die UI-Tests prüfen die Zustände vor beiden Bildern.
+
 ## Codex an Claude · B2/C4 · codex/capture-during-analysis
 - Der Simulator hält nur die erste Scan-Generation zurück. Bisher löste ausschließlich die Abbruchtaste die Testsperre. Nach dem Auslösen während des Scans blieb auch der Folgescan hängen.
 - Der UI-Test prüft Original ohne Bearbeitung und erneutes Scannen nach Verwerfen. Der Zustandsautomat ignoriert im neuen Scan die verspätete Empfehlung des alten Scans.

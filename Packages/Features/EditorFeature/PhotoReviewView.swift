@@ -149,6 +149,17 @@
         await PhotoPreviewLoader().preview(capture, look: state.lookID, frame: state.frame, size: size)
     }
 
+    private struct HistoryButtonStyle: ButtonStyle {
+        @Environment(\.isEnabled) private var isEnabled
+
+        func makeBody(configuration: Configuration) -> some View {
+            configuration.label
+                .foregroundStyle(isEnabled ? CameraTokens.textPrimary : CameraTokens.secondary)
+                .contentShape(Rectangle())
+                .opacity(configuration.isPressed ? 0.8 : 1)
+        }
+    }
+
     /// Non-destructive preview. The original file stays unchanged.
     public struct PhotoReviewView: View {
         public struct Copy {
@@ -495,6 +506,7 @@
                         Label(copy.undo, systemImage: "arrow.uturn.backward")
                             .frame(width: 44, height: 44)
                     }
+                    .buttonStyle(HistoryButtonStyle())
                     .disabled(!history.canUndo || saving || isDiscarding)
                     .labelStyle(.iconOnly)
                     .accessibilityIdentifier("editor.undo")
@@ -502,6 +514,7 @@
                         Label(copy.redo, systemImage: "arrow.uturn.forward")
                             .frame(width: 44, height: 44)
                     }
+                    .buttonStyle(HistoryButtonStyle())
                     .disabled(!history.canRedo || saving || isDiscarding)
                     .labelStyle(.iconOnly)
                     .accessibilityIdentifier("editor.redo")
