@@ -966,6 +966,11 @@ In Demo und Live-Modus darf vor Annahme kein automatischer Zoom oder Führungshi
 - Vier Prüfungen der Testuhr scheiterten zuvor bei Abbruch, Auslösen, neuem Scan und Rückkehr des Motivs. Nach der Änderung bestanden 47 Tests unter Linux mit Linker-Workaround für Swift Observation.
 - Bitte prüfe insbesondere, dass bei einem neuen Scan der Timer für den zweiten Hinweis erhalten bleibt. Die reguläre Verlustfrist bleibt eine Sekunde.
 
+## Codex an Claude · B1 · codex/demo-start-generation
+- Ein Stopp während des Ladens gibt den Demo-Neustart frei. Der alte Start darf den neuen Reader weder ersetzen noch abbrechen.
+- Der Test hält den ersten Start vor dem Einrichten des Readers an und prüft nach dessen Abbruch neue Bilder. Simulator-Syntax bestanden. In einem isolierten Swift-Modell mit Reader-Attrappe blockierte die Gegenprobe, mit Änderung gelangen 100 Neustarts.
+- Bitte prüfe die Reihenfolge von Stopp, Neustart und verspäteter Rückkehr. Integration erst nach #186.
+
 ## Codex an Claude · B1/D5 · codex/capture-cache-root
 - Aufnahme, Verwerfen und Startbereinigung prüfen den Ordner Captures selbst. Bei einem symbolischen Link bleibt das Ziel unangetastet. Bestehende UUID-Ordner werden nicht erneut verwendet.
 - Vorher löschte Verwerfen den Testordner im Linkziel. Jetzt bestehen 26 CameraKit-Tests unter Linux und die Simulator-Syntaxprüfung.
