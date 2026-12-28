@@ -406,7 +406,7 @@ final class CameraUITests: XCTestCase {
     @MainActor
     func testBackgroundClearsAutomaticGuidanceAndAllowsFreshScan() {
         let app = XCUIApplication()
-        app.launchArguments = ["--demo-camera", "--hold-guidance-frame"]
+        app.launchArguments = ["--demo-camera", "--hold-guidance-frame", "--test-slow-demo-scan"]
         app.launch()
         let scan = app.buttons["camera.scan"]
         let hint = app.staticTexts["guide.hint"]
@@ -417,16 +417,21 @@ final class CameraUITests: XCTestCase {
         timer.tap()
         XCTAssertEqual(timer.value as? String, "3 s")
         let idle = hint.label
-        guard startHeldScan(scan) else { return }
-        guard waitForHeldGuidance(hint) else { return }
-
-        backgroundAndResume(app)
-        XCTAssertTrue(scan.waitForExistence(timeout: 30))
-        XCTAssertTrue(timer.waitForExistence(timeout: 10))
-        XCTAssertEqual(timer.value as? String, "3 s")
-        XCTAssertEqual(scan.label, "Szene scannen")
-        XCTAssertEqual(hint.label, idle)
-        XCTAssertFalse(app.buttons["proposal.accept"].exists)
+        // Interrupt the first scan before a result, then interrupt active tracking.
+        for phase in ["Halte still für das beste Ergebnis", "Schwenke nach rechts"] {
+            guard startHeldScan(scan) else { return }
+            let actual = labelAfterWaiting(for: phase, on: hint, timeout: 10)
+            guard actual == phase else {
+                return XCTFail("Vor dem App-Wechsel erwartet „\(phase)“, angezeigt „\(actual)“")
+            }
+            backgroundAndResume(app)
+            guard scan.waitForExistence(timeout: 30) else { return XCTFail(phase) }
+            XCTAssertTrue(timer.waitForExistence(timeout: 10), phase)
+            XCTAssertEqual(timer.value as? String, "3 s", phase)
+            XCTAssertEqual(scan.label, "Szene scannen", phase)
+            XCTAssertEqual(labelAfterWaiting(for: idle, on: hint, timeout: 10), idle, phase)
+            XCTAssertFalse(app.buttons["proposal.accept"].exists, phase)
+        }
         guard startHeldScan(scan) else { return }
         guard waitForHeldGuidance(hint) else { return }
         scan.tap()
