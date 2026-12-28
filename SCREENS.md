@@ -37,6 +37,8 @@ Die Kamera ist der Start-Screen [V]. Der Editor ist ein Vollbild-Screen ohne eig
 | `scanning` | „Suche dein Motiv…“ (gelb), nach 2 s „Halte still für das beste Ergebnis“ (gelb) | × | Raster |
 | `guiding` | Richtungstext, z. B. „Schwenke nach rechts & unten“ (gelb); nach Zentrierung „Zentriert – rahme ein…“ (gelb) | × | Zielrahmen, Linie, Label mit Pfeil |
 | `ready` | Lichttext, z. B. „Schönes Licht, bleib so.“ (grün) | ↻ | grünes Fadenkreuz, Pille „Motiv · Bereit“ |
+| `lost` | „Motiv verloren – schwenke zurück“ (gelb) | × | kein Zielrahmen, keine Pille. Kommt das Motiv innerhalb 1 s zurück, läuft die Führung weiter, sonst `subjectLost`. |
+| `subjectLost` | „Motiv aus dem Blick. Scanne neu.“ (grau) | ✦ | kein Zielrahmen |
 | `manualSizing` | „Rahmen aufziehen.“ (gelb) | × | Rahmen mit Griff |
 | `manualAdjusting` | „Rahmen verschieben oder am Griff anpassen.“ | × | Rahmen mit Griffen rechts und unten, Annehmen/Ablehnen |
 | `countdown` | wie oben | × | Zahl 2, 1 |
