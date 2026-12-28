@@ -1,0 +1,30 @@
+name: B2 viewfinder
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - '.github/workflows/viewfinder.yml'
+      - '.github/scripts/viewfinder_ci.py'
+      - 'Tests/viewfinder_snapshots.py'
+permissions:
+  contents: read
+concurrency:
+  group: viewfinder-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  layouts:
+    runs-on: macos-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python3 -m unittest Tests.test_viewfinder_snapshots Tests.test_viewfinder_export
+      - run: python3 .github/scripts/viewfinder_ci.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: B2-viewfinder
+          path: ${{ runner.temp }}/viewfinder/images/*.png
+          if-no-files-found: error
+          retention-days: 14
