@@ -29,15 +29,16 @@ actor CaptureWriter {
         let files = FileManager.default
         let root = try files.url(for: .cachesDirectory, in: .userDomainMask,
                                  appropriateFor: nil, create: true)
-        let folder = root.appendingPathComponent("Captures").appendingPathComponent(id.uuidString)
+        let cache = CaptureFiles(directory: root.appendingPathComponent("Captures", isDirectory: true))
+        let folder = try cache.createFolder(for: id)
         let original = folder.appendingPathComponent("original.heic")
-        try files.createDirectory(at: folder, withIntermediateDirectories: true)
+        let capture = Capture(id: id, createdAt: date, originalURL: original, metadata: metadata)
         do {
             try data.write(to: original, options: .atomic)
             try Task.checkCancellation()
-            return Capture(id: id, createdAt: date, originalURL: original, metadata: metadata)
+            return capture
         } catch {
-            try? files.removeItem(at: folder)
+            try? cache.discard(capture)
             throw error
         }
     }
