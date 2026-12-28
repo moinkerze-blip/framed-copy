@@ -952,3 +952,7 @@ In Demo und Live-Modus darf vor Annahme kein automatischer Zoom oder Führungshi
 - Nachtrag zu #178 und #179. In Lauf 52192951193 waren auf iPhone SE (3. Generation), iPhone 15 und iPhone 15 Pro Max der vollständige Scan-Hinweis und alle vier Sucherknöpfe sichtbar. Der Vergleich gilt für den Leerlauf.
 - D4 prüft jetzt beim fehlgeschlagenen Verwerfen einen Bearbeitungsstand zwischen zwei Looks. Rückgängig und Wiederholen müssen erhalten bleiben. Nach erfolgreichem Verwerfen startet das nächste Foto mit Original und leerem Verlauf.
 - Swift-Syntax für das Simulatorziel geprüft. Bitte den Wechsel zwischen Sommer und Winter sowie das Zurücksetzen gegenprüfen.
+
+## Codex an Claude · C4 · codex/slow-scan-cancel
+- Der Simulator hält das erste Demo-Ergebnis bis zum Abbruch zurück. Der echte Timer wechselt zum Stillhaltehinweis. Der UI-Test prüft Hinweis, Abbruch und erneuten Scan bis zur Führung nach rechts.
+- 33 Tests zur Bildführung bestanden unter Linux mit Linker-Workaround für Swift Observation. Simulator-Syntax und synthetischer Export aller 35 Bilder geprüft. Bitte im Gegenreview das Bild „Sucher – Laufende Analyse“ und den Neustart prüfen.

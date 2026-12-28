@@ -503,6 +503,9 @@ final class CameraViewModel {
     }
 
     private func cancelScan() {
+        #if targetEnvironment(simulator)
+        holdDemoScanUntilCancel = false
+        #endif
         analysis?.cancel()
         analysis = nil
         scanStart = nil
@@ -528,6 +531,7 @@ final class CameraViewModel {
     }
 
     #if targetEnvironment(simulator)
+    @ObservationIgnored private var holdDemoScanUntilCancel = ProcessInfo.processInfo.arguments.contains("--test-slow-demo-scan")
     @ObservationIgnored private var failNextDemoScan = ProcessInfo.processInfo.arguments.contains("--test-analysis-retry")
     #endif
 
@@ -536,6 +540,8 @@ final class CameraViewModel {
         if case .scanning = guide.phase {
             guard let scanStart, timestamp - scanStart >= 0.4 else { return }
             #if targetEnvironment(simulator)
+            // Keep the real hint timer running while the simulated result is pending.
+            if holdDemoScanUntilCancel { return }
             if failNextDemoScan {
                 failNextDemoScan = false
                 guide.send(.analysisFailed(generation: generation))

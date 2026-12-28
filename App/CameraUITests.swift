@@ -239,6 +239,31 @@ final class CameraUITests: XCTestCase {
     }
 
     @MainActor
+    func testSlowScanCanBeCancelledAndRestarted() {
+        let app = XCUIApplication()
+        app.launchArguments = ["--demo-camera", "--hold-guidance-frame", "--test-slow-demo-scan"]
+        app.launch()
+        let scan = app.buttons["camera.scan"]
+        guard scan.waitForExistence(timeout: 30) else { return XCTFail(visibleState(of: app)) }
+        let hint = app.staticTexts["guide.hint"]
+        guard hint.waitForExistence(timeout: 10) else { return XCTFail(visibleState(of: app)) }
+        let idle = hint.label
+        guard startHeldScan(scan) else { return }
+        let hold = "Halte still für das beste Ergebnis"
+        XCTAssertEqual(labelAfterWaiting(for: hold, on: hint, timeout: 10), hold)
+        XCTAssertTrue(app.frame.contains(hint.frame))
+        XCTAssertTrue(scan.isEnabled && scan.isHittable)
+        XCTAssertFalse(hint.frame.intersects(scan.frame))
+        snapshot(app, name: "Sucher – Laufende Analyse")
+
+        scan.tap()
+        XCTAssertEqual(labelAfterWaiting(for: idle, on: hint, timeout: 10), idle)
+        XCTAssertEqual(scan.label, "Szene scannen")
+        guard startHeldScan(scan) else { return }
+        XCTAssertTrue(waitForHeldGuidance(hint))
+    }
+
+    @MainActor
     func testAnalysisFailureAllowsFreshScan() {
         let app = XCUIApplication()
         app.launchArguments = ["--demo-camera", "--hold-guidance-frame", "--test-analysis-retry"]
