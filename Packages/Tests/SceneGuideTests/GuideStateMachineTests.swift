@@ -50,6 +50,33 @@ private func machineGuiding(to center: NormRect, desiredZoom: Double = 1, zoom: 
 // MARK: - Zustandsautomat
 
 final class GuideStateMachineTests: XCTestCase {
+    func testInvalidSuggestionFailsBeforeTrackingAndAllowsRetry() {
+        let center = rect(0.5, 0.5)
+        for invalid in [suggestion(at: center, analysisZoom: 0),
+                        suggestion(at: center, analysisZoom: .leastNonzeroMagnitude),
+                        suggestion(at: center, desiredZoom: .nan),
+                        suggestion(at: center, desiredZoom: .infinity),
+                        suggestion(at: rect(.nan, 0.5))] {
+            var machine = GuideStateMachine()
+            machine.send(.scanTapped)
+            XCTAssertEqual(machine.send(.analysisFinished(generation: 1, invalid)), [.stopTracking])
+            XCTAssertEqual(machine.phase, .failed(generation: 1, reason: .analysisFailed))
+            XCTAssertEqual(machine.send(.scanTapped), [.startAnalysis(generation: 2)])
+        }
+    }
+
+    func testInvalidZoomDoesNotCorruptSubsequentProjection() {
+        XCTAssertEqual(GuideStateMachine(zoom: .nan).zoom, 1)
+        var machine = machineGuiding(to: rect(0.3, 0.5))
+        let before = machine.phase
+        XCTAssertEqual(machine.send(.zoomChanged(.infinity)), [])
+        XCTAssertEqual(machine.phase, before)
+        XCTAssertEqual(machine.zoom, 1)
+        machine.send(.zoomChanged(2))
+        guard case .guiding(let target) = machine.phase else { return XCTFail() }
+        XCTAssertEqual(target.rect.center.x, 0.1, accuracy: 1e-9)
+    }
+
     func testScanStartsAnalysisAndShowsCancel() {
         var machine = GuideStateMachine()
         XCTAssertEqual(machine.viewState.button, .scan)

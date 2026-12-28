@@ -176,5 +176,13 @@
             let sample = await tracker.track(frame)
             XCTAssertNil(sample)
         }
+
+        func testInvalidStartRectNeverReachesVision() async throws {
+            let tracker = VisionSceneTracker()
+            await tracker.start(generation: 1, rect: Self.box(cx: .nan, cy: 0.5))
+            let frame = try Self.frame(cx: 0.5, cy: 0.5, time: 0)
+            let sample = await tracker.track(frame)
+            XCTAssertNil(sample)
+        }
     }
 #endif
