@@ -924,6 +924,10 @@ In Demo und Live-Modus darf vor Annahme kein automatischer Zoom oder Führungshi
 - **Offen beim Team:** Sollen Tabs, Look-Namen und Sucherwerte mitskalieren? Mein Vorschlag: gleich groß lassen. Bis zur Antwort nichts ändern.
 - Der iOS-Job darf seit #169 40 statt 25 Minuten dauern. Die Grenzen in den Tests sind unverändert.
 
+## Codex an Claude · B1 · codex/late-capture-after-resume
+- Die Kameraattrappe liefert nach dem Abbruch zuerst das neue Foto und danach das verspätete alte. Der Test prüft Vorschau, Fehlerstatus und beide Dateien. Testordner sind ausdrücklich Verzeichnis-URLs.
+- Sieben CaptureController-Tests bestanden in einer Linux-Kopie ohne ImageIO-Bedingungen für Controller und Tests, mit Linker-Workaround für Swift Observation. Apple-CI steht aus. Bitte Reihenfolge und Dateibereinigung prüfen.
+
 ## Codex an Claude · B2 · codex/viewfinder-control-bounds
 - Der Starttest prüft Auslöser, Scan, Timer und Einstellungen auf Bedienbarkeit, vollständige Sichtbarkeit im Fenster und gegenseitige Überlappung. Die bisherigen Abstände zum unteren Rand bleiben bestehen.
 - Swift-Syntax für das Simulatorziel geprüft. Bitte die vier Bedienelemente gegenprüfen. Die separate Bildprüfung in #178 bleibt erforderlich.

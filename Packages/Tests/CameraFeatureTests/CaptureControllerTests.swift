@@ -31,9 +31,14 @@
         private var completion: CheckedContinuation<Capture, Error>?
         private let requested: @Sendable () -> Void
         private(set) var count = 0
-        init(requested: @escaping @Sendable () -> Void) { self.requested = requested }
+        private let nextPhoto: Capture?
+        init(nextPhoto: Capture? = nil, requested: @escaping @Sendable () -> Void) {
+            self.nextPhoto = nextPhoto
+            self.requested = requested
+        }
         func capturePhoto() async throws -> Capture {
             count += 1
+            if count == 2, let nextPhoto { return nextPhoto }
             return try await withCheckedThrowingContinuation { completion in
                 self.completion = completion
                 requested()
@@ -61,7 +66,7 @@
     final class CaptureControllerTests: XCTestCase, @unchecked Sendable {
         private func capture(in root: URL) throws -> Capture {
             let id = UUID()
-            let folder = root.appendingPathComponent(id.uuidString)
+            let folder = root.appendingPathComponent(id.uuidString, isDirectory: true)
             try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
             let url = folder.appendingPathComponent("original.jpg")
             try Data("owned test file".utf8).write(to: url)
@@ -71,7 +76,7 @@
         @MainActor
         func testDoubleTapTakesOnePhotoAndDiscardDeletesItsFile() async throws {
             let root = FileManager.default.temporaryDirectory.appendingPathComponent(
-                UUID().uuidString)
+                UUID().uuidString, isDirectory: true)
             defer { try? FileManager.default.removeItem(at: root) }
             let requested = expectation(description: "capture requested")
             let camera = DeferredCamera { requested.fulfill() }
@@ -94,7 +99,7 @@
         @MainActor
         func testBackgroundCancellationDiscardsLateResult() async throws {
             let root = FileManager.default.temporaryDirectory.appendingPathComponent(
-                UUID().uuidString)
+                UUID().uuidString, isDirectory: true)
             defer { try? FileManager.default.removeItem(at: root) }
             let requested = expectation(description: "capture requested")
             let camera = DeferredCamera { requested.fulfill() }
@@ -112,8 +117,33 @@
         }
 
         @MainActor
+        func testLateCaptureAfterResumeCannotReplaceNewPreview() async throws {
+            let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+            defer { try? FileManager.default.removeItem(at: root) }
+            let stale = try capture(in: root)
+            let current = try capture(in: root)
+            let requested = expectation(description: "first capture pending")
+            let camera = DeferredCamera(nextPhoto: current) { requested.fulfill() }
+            let controller = CaptureController(camera: camera, files: CaptureFiles(directory: root))
+
+            let first = Task { await controller.takePhoto() }
+            await fulfillment(of: [requested], timeout: 2)
+            controller.cancelPending()
+            await controller.takePhoto()
+            XCTAssertEqual(controller.capture, current)
+
+            await camera.finish(.success(stale))
+            await first.value
+            XCTAssertEqual(controller.capture, current)
+            XCTAssertNil(controller.errorMessage)
+            XCTAssertFalse(controller.isCapturing)
+            XCTAssertFalse(FileManager.default.fileExists(atPath: stale.originalURL.path))
+            XCTAssertTrue(FileManager.default.fileExists(atPath: current.originalURL.path))
+        }
+
+        @MainActor
         func testSavedPhotoBecomesLastAndNextSaveReplacesItsFile() async throws {
-            let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+            let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
             defer { try? FileManager.default.removeItem(at: root) }
             let first = try capture(in: root)
             let second = try capture(in: root)
@@ -147,7 +177,7 @@
 
         @MainActor
         func testReopenedPhotoKeepsEditAndDiscardClearsThumbnail() async throws {
-            let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+            let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
             defer { try? FileManager.default.removeItem(at: root) }
             let photo = try capture(in: root)
             let controller = CaptureController(camera: QueueCamera([photo]), files: CaptureFiles(directory: root))
@@ -171,7 +201,7 @@
 
         @MainActor
         func testFailedNextShotPreservesSavedPhotoAndEdit() async throws {
-            let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+            let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
             defer { try? FileManager.default.removeItem(at: root) }
             let photo = try capture(in: root)
             let controller = CaptureController(camera: QueueCamera([photo]), files: CaptureFiles(directory: root))
