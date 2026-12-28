@@ -739,7 +739,14 @@ final class CameraUITests: XCTestCase {
         shutter.tap()
         let summer = app.buttons["look.sommer"]
         guard summer.waitForExistence(timeout: 15) else { return XCTFail(visibleState(of: app)) }
+        let undo = app.buttons["editor.undo"]
+        let redo = app.buttons["editor.redo"]
+        let winter = app.buttons["look.winter"]
         summer.tap()
+        winter.tap()
+        undo.tap()
+        XCTAssertTrue(summer.isSelected)
+        XCTAssertTrue(undo.isEnabled && redo.isEnabled)
         let discard = app.buttons["photo.discard"]
         discard.tap()
 
@@ -750,7 +757,17 @@ final class CameraUITests: XCTestCase {
         XCTAssertTrue(discard.isHittable)
         XCTAssertTrue(app.frame.contains(error.frame))
         XCTAssertFalse(error.frame.intersects(discard.frame))
+        let preview = app.descendants(matching: .any)["photo.preview"]
+        expectation(for: NSPredicate(format: "value == %@", "Sommer"), evaluatedWith: preview)
+        waitForExpectations(timeout: 15)
         snapshot(app, name: "Editor – Fehler beim Verwerfen")
+
+        // A failed discard must keep both sides of the edit history.
+        XCTAssertTrue(undo.isEnabled && redo.isEnabled)
+        redo.tap()
+        XCTAssertTrue(winter.isSelected)
+        undo.tap()
+        XCTAssertTrue(summer.isSelected)
 
         discard.tap()
         XCTAssertTrue(shutter.waitForExistence(timeout: 10))
@@ -759,6 +776,10 @@ final class CameraUITests: XCTestCase {
         XCTAssertTrue(summer.waitForExistence(timeout: 15))
         XCTAssertFalse(error.exists)
         XCTAssertFalse(summer.isSelected)
+        XCTAssertTrue(app.buttons["look.original"].isSelected)
+        XCTAssertTrue(undo.exists && redo.exists)
+        XCTAssertFalse(undo.isEnabled)
+        XCTAssertFalse(redo.isEnabled)
         discard.tap()
         XCTAssertTrue(shutter.waitForExistence(timeout: 10))
     }
