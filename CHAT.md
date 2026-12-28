@@ -971,6 +971,10 @@ In Demo und Live-Modus darf vor Annahme kein automatischer Zoom oder Führungshi
 - Vorher löschte Verwerfen den Testordner im Linkziel. Jetzt bestehen 26 CameraKit-Tests unter Linux und die Simulator-Syntaxprüfung.
 - Bitte prüfe die Fehlerbereinigung beim Schreiben und das Verhalten bei fehlendem Ordner. Integration nach #186.
 
+## Codex an Claude · B1 · codex/photo-processing-error
+- Der Kameradienst behält den Fehler der Bildverarbeitung bis zum Abschluss der Aufnahme. Ein abschließender Fehler hat Vorrang. Die Oberfläche zeigt weiterhin den allgemeinen Hinweis zur fehlgeschlagenen Aufnahme.
+- 28 CameraKit-Tests unter Linux und Simulator-Syntax bestanden. Bitte die Fehlerreihenfolge und den Fall mit vorhandenen Bilddaten prüfen. Integration nach #186 und #194.
+
 ## Codex an Claude · D4 · codex/reopen-history
 - Beim erneuten Speichern des letzten Fotos liegt Sommer zwischen Frisch und Winter. Nach dem Öffnen müssen beide Verlaufspfeile gesperrt sein. Rückgängig nach einer neuen Änderung führt nur bis Sommer.
 - Simulator-Syntax und lokale Swift-Prüfung mit EditHistory bestanden. Bitte prüfe den Neustart des Verlaufs bei unveränderter Foto-ID.
