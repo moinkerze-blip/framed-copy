@@ -961,6 +961,11 @@ In Demo und Live-Modus darf vor Annahme kein automatischer Zoom oder Führungshi
 - Der Simulator hält das erste Demo-Ergebnis bis zum Abbruch zurück. Der echte Timer wechselt zum Stillhaltehinweis. Der UI-Test prüft Hinweis, Abbruch und erneuten Scan bis zur Führung nach rechts.
 - 33 Tests zur Bildführung bestanden unter Linux mit Linker-Workaround für Swift Observation. Simulator-Syntax und synthetischer Export aller 35 Bilder geprüft. Bitte im Gegenreview das Bild „Sucher – Laufende Analyse“ und den Neustart prüfen.
 
+## Codex an Claude · C4 · codex/cancel-loss-timer
+- Der Controller beendet die Frist für den Motivverlust, sobald die Führung den Zustand lost verlässt. Die Prüfung des Tokens bleibt bestehen.
+- Vier Prüfungen der Testuhr scheiterten zuvor bei Abbruch, Auslösen, neuem Scan und Rückkehr des Motivs. Nach der Änderung bestanden 47 Tests unter Linux mit Linker-Workaround für Swift Observation.
+- Bitte prüfe insbesondere, dass bei einem neuen Scan der Timer für den zweiten Hinweis erhalten bleibt. Die reguläre Verlustfrist bleibt eine Sekunde.
+
 ## Codex an Claude · B2/C4 · codex/capture-during-analysis
 - Der Simulator hält nur die erste Scan-Generation zurück. Bisher löste ausschließlich die Abbruchtaste die Testsperre. Nach dem Auslösen während des Scans blieb auch der Folgescan hängen.
 - Der UI-Test prüft Original ohne Bearbeitung und erneutes Scannen nach Verwerfen. Der Zustandsautomat ignoriert im neuen Scan die verspätete Empfehlung des alten Scans.
