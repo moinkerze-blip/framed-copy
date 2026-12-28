@@ -51,15 +51,23 @@ public actor VideoFileCameraService: CameraServicing {
     }
 
     public func stop() async {
+        await stop(beforeCleanup: nil)
+    }
+
+    func stop(beforeCleanup: (@Sendable () async -> Void)?) async {
         lifecycle += 1
         starting = false
-        let generation = lifecycle
         latestFrame = nil
         let task = playback
         task?.cancel()
         // Keep playback set while awaiting termination, preventing overlapping starts.
-        await task?.value
-        guard generation == lifecycle else { return }
+        if let task {
+            await task.value
+            if let beforeCleanup { await beforeCleanup() }
+            // The first returning stop releases this playback. Later stops must leave
+            // a replacement reader alone, even while its start is still loading.
+            guard playback == task else { return }
+        }
         reader?.cancelReading()
         reader = nil
         playback = nil
