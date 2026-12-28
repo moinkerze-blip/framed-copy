@@ -43,18 +43,40 @@ final class PhotoSaveSessionTests: XCTestCase, @unchecked Sendable {
         }
     }
 
-    func testTwoSaveRequestsWriteOnlyOnceAndRemoveTemporaryFile() async throws {
+    func testSecondSaveDuringWriteReportsBusyAndWritesOnlyOnce() async throws {
+        // Re-enter the session while it awaits the library, independent of scheduling.
+        actor ReentrantLibrary: PhotoLibrarySaving {
+            private weak var session: PhotoSaveSession?
+            private(set) var writes = 0
+            private(set) var rejectedAsBusy = false
+
+            func attach(_ session: PhotoSaveSession) { self.session = session }
+            func authorization() async -> PhotoLibraryAuthorization { .authorized }
+            func requestAuthorization() async -> PhotoLibraryAuthorization { .authorized }
+
+            func save(_ data: Data, as fileType: SavedFileType) async throws {
+                writes += 1
+                guard writes == 1, let session else { return }
+                do {
+                    _ = try await session.save(EditState())
+                } catch PhotoSaveSession.SaveError.busy {
+                    rejectedAsBusy = true
+                }
+            }
+        }
+
         let (root, capture, exporter) = try fixture()
         defer { try? FileManager.default.removeItem(at: root) }
-        let library = FakePhotoLibrary()
+        let library = ReentrantLibrary()
         let session = PhotoSaveSession(capture: capture, renderer: exporter, library: library,
                                        files: CaptureFiles(directory: root))
-        async let first = session.save(EditState())
-        async let second = session.save(EditState())
-        let outcomes = [try? await first, try? await second]
-        XCTAssertTrue(outcomes.contains(.saved))
-        let saved = await library.saved
-        XCTAssertEqual(saved.count, 1)
+        await library.attach(session)
+        let first = try await session.save(EditState())
+        let busy = await library.rejectedAsBusy
+        let writes = await library.writes
+        XCTAssertEqual(first, .saved)
+        XCTAssertTrue(busy)
+        XCTAssertEqual(writes, 1)
         XCTAssertFalse(FileManager.default.fileExists(atPath: capture.originalURL.path))
     }
 
