@@ -54,7 +54,8 @@ Frühere Aufgaben T1/T2 sind durch Phase 1–3 (ANALYSE.md, PRD.md, …) erledig
 - Auslöse-Animation und Haptik (DESIGN.md §7).
 - Timer: nur 3 s (DECISIONS.md 2026-12-20), Countdown in der Suchermitte. Erledigt von Claude (`claude/determined-hawking-q7rnn4`), solange Codex pausiert.
 - Pose-Symbol **nicht anzeigen**, bis F15 geklärt ist.
-- **Prüfen:** UI-Test mit Attrappe: Auslöser → Editor öffnet sich; Snapshot des Layouts auf iPhone SE, 15, 15 Pro Max.
+- **Prüfen:** UI-Test mit Attrappe: Auslöser → Editor öffnet sich.
+- [x] Sucher im Leerlauf auf iPhone SE (3. Generation), 15 und 15 Pro Max im Simulator geprüft. Der Scan-Hinweis ist vollständig lesbar. Einstellungen, Timer, Auslöser und Scan sind frei sichtbar. [Bildvergleich aus Lauf 52192951193](https://github.com/moinkerze-blip/framed-copy/actions/runs/52192951193) in #178.
 
 ### [x] B3 · Claude (übernommen, solange Codex pausiert) · Wasserwaage (Branch `claude/B3-wasserwaage`, Logik und Core Motion; Anzeige in CameraFeature bleibt bei Codex)
 - Core Motion, Neigung um die Blickachse, Glättung (Tiefpass), gelb > 1,5°, grün ≤ 1,5°, Haptik beim Einrasten (einmal).
