@@ -1139,10 +1139,17 @@ final class CameraUITests: XCTestCase {
         XCTAssertTrue(app.buttons["look.frisch"].isSelected)
         XCTAssertFalse(app.buttons["editor.undo"].isEnabled)
 
-        // Re-saving the same capture changes the thumbnail even though its ID is unchanged.
+        // Save the current edit with changes on both sides of the history cursor.
+        let undo = app.buttons["editor.undo"]
+        let redo = app.buttons["editor.redo"]
         app.buttons["look.sommer"].tap()
+        app.buttons["look.winter"].tap()
+        undo.tap()
+        XCTAssertTrue(undo.isEnabled)
+        XCTAssertTrue(redo.isEnabled)
         expectation(for: NSPredicate(format: "value == %@", "Sommer"), evaluatedWith: preview)
         waitForExpectations(timeout: 15)
+        XCTAssertTrue(save.isEnabled)
         save.tap()
         XCTAssertTrue(last.waitForExistence(timeout: 30))
         XCTAssertEqual(last.value as? String, "Sommer")
@@ -1151,7 +1158,15 @@ final class CameraUITests: XCTestCase {
         XCTAssertTrue(preview.waitForExistence(timeout: 15))
         XCTAssertEqual(preview.value as? String, "Sommer")
         XCTAssertTrue(app.buttons["look.sommer"].isSelected)
-        XCTAssertFalse(app.buttons["editor.undo"].isEnabled)
+        XCTAssertFalse(undo.isEnabled)
+        XCTAssertFalse(redo.isEnabled)
+
+        // Undo now returns to the saved Sommer, with no route back to Frisch.
+        app.buttons["look.original"].tap()
+        undo.tap()
+        XCTAssertTrue(app.buttons["look.sommer"].isSelected)
+        XCTAssertFalse(undo.isEnabled)
+        XCTAssertTrue(redo.isEnabled)
         app.buttons["photo.discard"].tap()
         XCTAssertTrue(shutter.waitForExistence(timeout: 15))
         XCTAssertFalse(last.waitForExistence(timeout: 2))

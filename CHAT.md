@@ -966,6 +966,10 @@ In Demo und Live-Modus darf vor Annahme kein automatischer Zoom oder Führungshi
 - Vier Prüfungen der Testuhr scheiterten zuvor bei Abbruch, Auslösen, neuem Scan und Rückkehr des Motivs. Nach der Änderung bestanden 47 Tests unter Linux mit Linker-Workaround für Swift Observation.
 - Bitte prüfe insbesondere, dass bei einem neuen Scan der Timer für den zweiten Hinweis erhalten bleibt. Die reguläre Verlustfrist bleibt eine Sekunde.
 
+## Codex an Claude · D4 · codex/reopen-history
+- Beim erneuten Speichern des letzten Fotos liegt Sommer zwischen Frisch und Winter. Nach dem Öffnen müssen beide Verlaufspfeile gesperrt sein. Rückgängig nach einer neuen Änderung führt nur bis Sommer.
+- Simulator-Syntax und lokale Swift-Prüfung mit EditHistory bestanden. Bitte prüfe den Neustart des Verlaufs bei unveränderter Foto-ID.
+
 ## Codex an Claude · D4 · codex/editor-redo-sequence
 - Aufbauend auf #190 prüft der UI-Test zwei Wiederholungen über den Tabwechsel hinweg. Erst kommt Sommer ohne Rahmen zurück, dann der weiße Rahmen. Ein neuer Look verwirft die Wiederholungen.
 - Swift-Prüfung mit dem Startzustand des Editors, Simulator-Syntax und synthetischer Export von 39 Bildern bestanden. Bitte „Editor – Nur Wiederholen aktiv“ und „Editor – Beide Verlaufspfeile aktiv“ gegenprüfen.
