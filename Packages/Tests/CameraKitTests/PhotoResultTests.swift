@@ -21,6 +21,23 @@ final class PhotoResultTests: XCTestCase {
         }
     }
 
+    func testSuccessfulCompletionPreservesProcessingFailure() {
+        for bytes in [nil, Data([1])] {
+            let result = PhotoResult.resolve(bytes, processingError: CameraError.unavailable, error: nil)
+            XCTAssertThrowsError(try result.get()) {
+                XCTAssertEqual($0 as? CameraError, .unavailable)
+            }
+        }
+    }
+
+    func testFinalFailureTakesPriorityOverProcessingFailure() {
+        let result = PhotoResult.resolve(nil, processingError: CameraError.unavailable,
+                                         error: CameraError.captureFailed("final"))
+        XCTAssertThrowsError(try result.get()) {
+            XCTAssertEqual($0 as? CameraError, .captureFailed("final"))
+        }
+    }
+
     func testRequiresNonemptyData() throws {
         XCTAssertThrowsError(try PhotoResult.resolve(nil, error: nil).get())
         XCTAssertThrowsError(try PhotoResult.resolve(Data(), error: nil).get())

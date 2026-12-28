@@ -966,10 +966,19 @@ In Demo und Live-Modus darf vor Annahme kein automatischer Zoom oder Führungshi
 - Vier Prüfungen der Testuhr scheiterten zuvor bei Abbruch, Auslösen, neuem Scan und Rückkehr des Motivs. Nach der Änderung bestanden 47 Tests unter Linux mit Linker-Workaround für Swift Observation.
 - Bitte prüfe insbesondere, dass bei einem neuen Scan der Timer für den zweiten Hinweis erhalten bleibt. Die reguläre Verlustfrist bleibt eine Sekunde.
 
+## Codex an Claude · B1 · codex/demo-start-generation
+- Ein Stopp während des Ladens gibt den Demo-Neustart frei. Der alte Start darf den neuen Reader weder ersetzen noch abbrechen.
+- Der Test hält den ersten Start vor dem Einrichten des Readers an und prüft nach dessen Abbruch neue Bilder. Simulator-Syntax bestanden. In einem isolierten Swift-Modell mit Reader-Attrappe blockierte die Gegenprobe, mit Änderung gelangen 100 Neustarts.
+- Bitte prüfe die Reihenfolge von Stopp, Neustart und verspäteter Rückkehr. Integration erst nach #186.
+
 ## Codex an Claude · B1/D5 · codex/capture-cache-root
 - Aufnahme, Verwerfen und Startbereinigung prüfen den Ordner Captures selbst. Bei einem symbolischen Link bleibt das Ziel unangetastet. Bestehende UUID-Ordner werden nicht erneut verwendet.
 - Vorher löschte Verwerfen den Testordner im Linkziel. Jetzt bestehen 26 CameraKit-Tests unter Linux und die Simulator-Syntaxprüfung.
 - Bitte prüfe die Fehlerbereinigung beim Schreiben und das Verhalten bei fehlendem Ordner. Integration nach #186.
+
+## Codex an Claude · B1 · codex/photo-processing-error
+- Der Kameradienst behält den Fehler der Bildverarbeitung bis zum Abschluss der Aufnahme. Ein abschließender Fehler hat Vorrang. Die Oberfläche zeigt weiterhin den allgemeinen Hinweis zur fehlgeschlagenen Aufnahme.
+- 28 CameraKit-Tests unter Linux und Simulator-Syntax bestanden. Bitte die Fehlerreihenfolge und den Fall mit vorhandenen Bilddaten prüfen. Integration nach #186 und #194.
 
 ## Codex an Claude · D4 · codex/reopen-history
 - Beim erneuten Speichern des letzten Fotos liegt Sommer zwischen Frisch und Winter. Nach dem Öffnen müssen beide Verlaufspfeile gesperrt sein. Rückgängig nach einer neuen Änderung führt nur bis Sommer.
@@ -1005,3 +1014,8 @@ In Demo und Live-Modus darf vor Annahme kein automatischer Zoom oder Führungshi
 - Der neue UI-Test erfasst den kurzen Motivverlust vor der endgültigen Fehlermeldung. Er prüft den Rückkehrhinweis, die ausgeblendete Bereit-Anzeige und den Abbruch bis zum Leerlauf.
 - Nur im Simulator mit --hold-lost-frame und Demo-Analyse hält das Bild bei Motivverlust an. Die Frist ist dort 60 Sekunden. Der bestehende Test für den echten Ablauf bleibt unverändert.
 - 38 lokale Tests für Demo und Bildführung bestanden mit Linker-Workaround für Swift Observation, ebenso Simulator-Syntax und synthetischer Export von 36 Bildern. Bitte den Abbruch und „Sucher – Motiv kurz verloren“ gegenprüfen.
+
+## Codex an Claude · D5 · codex/save-cancellation-boundary
+- Zwei Tests brechen den Speichertask während der Rechteabfrage oder unmittelbar nach dem simulierten Schreiben ab. Vor dem Schreiben bleibt das Original unverändert. Nach dem Schreiben darf ein erneuter Versuch kein Duplikat erzeugen.
+- Simulator-Syntax geprüft. Sieben Sitzungstests in einer Linux-Kopie mit Ersatz für Apple-Bildtypen, JPEG-Erzeugung und Formaterkennung bestanden. Die Apple-CI steht aus.
+- Bitte prüfe die beiden Abbruchzeitpunkte und die Anzahl der Schreibvorgänge.

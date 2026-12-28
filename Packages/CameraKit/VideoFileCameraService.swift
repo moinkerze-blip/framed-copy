@@ -30,15 +30,19 @@ public actor VideoFileCameraService: CameraServicing {
     public nonisolated func makeFrameStream() -> AsyncStream<CameraFrame> { frames.stream() }
 
     public func start() async throws {
+        try await start(beforeReading: nil)
+    }
+
+    func start(beforeReading: (@Sendable () async -> Void)?) async throws {
         guard playback == nil, !starting else { return }
         starting = true
-        defer { starting = false }
         let generation = lifecycle
+        defer { if generation == lifecycle { starting = false } }
         // Validate before returning so callers can display missing/corrupt-file errors.
         guard FileManager.default.fileExists(atPath: url.path) else { throw CameraError.unavailable }
-        let output = try await makeReader()
+        let output = try await makeReader(beforeReading: beforeReading)
         guard generation == lifecycle, !Task.isCancelled else {
-            reader?.cancelReading()
+            if generation == lifecycle { reader?.cancelReading() }
             throw CancellationError()
         }
         guard playback == nil else { return }
@@ -48,21 +52,29 @@ public actor VideoFileCameraService: CameraServicing {
 
     public func stop() async {
         lifecycle += 1
+        starting = false
+        let generation = lifecycle
         latestFrame = nil
         let task = playback
         task?.cancel()
         // Keep playback set while awaiting termination, preventing overlapping starts.
         await task?.value
+        guard generation == lifecycle else { return }
         reader?.cancelReading()
         reader = nil
         playback = nil
     }
 
-    private func makeReader() async throws -> AVAssetReaderTrackOutput {
+    private func makeReader(beforeReading: (@Sendable () async -> Void)? = nil) async throws -> AVAssetReaderTrackOutput {
+        let generation = lifecycle
         let asset = AVURLAsset(url: url)
         guard let track = try await asset.loadTracks(withMediaType: .video).first else {
             throw CameraError.unavailable
         }
+        if let beforeReading { await beforeReading() }
+        // A stop can finish and a new start can install its reader while the track loads.
+        guard generation == lifecycle else { throw CancellationError() }
+        try Task.checkCancellation()
         let nextReader = try AVAssetReader(asset: asset)
         let output = AVAssetReaderTrackOutput(track: track, outputSettings: [
             kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_32BGRA

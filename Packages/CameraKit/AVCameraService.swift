@@ -351,6 +351,7 @@ public final class AVCameraService: NSObject, CameraServicing, AVCaptureVideoDat
 /// Wait for the final callback, which can report failure even after successful processing.
 private final class PhotoRequest: NSObject, AVCapturePhotoCaptureDelegate {
     private var bytes: Data?
+    private var processingError: Error?
     private let finish: @Sendable (Result<Data, Error>) -> Void
 
     init(finish: @escaping @Sendable (Result<Data, Error>) -> Void) {
@@ -359,12 +360,16 @@ private final class PhotoRequest: NSObject, AVCapturePhotoCaptureDelegate {
 
     func photoOutput(_ output: AVCapturePhotoOutput, didFinishProcessingPhoto photo: AVCapturePhoto,
                      error: Error?) {
-        if error == nil { bytes = photo.fileDataRepresentation() }
+        if let error {
+            processingError = error
+        } else {
+            bytes = photo.fileDataRepresentation()
+        }
     }
 
     func photoOutput(_ output: AVCapturePhotoOutput, didFinishCaptureFor resolvedSettings: AVCaptureResolvedPhotoSettings,
                      error: Error?) {
-        finish(PhotoResult.resolve(bytes, error: error))
+        finish(PhotoResult.resolve(bytes, processingError: processingError, error: error))
     }
 }
 
