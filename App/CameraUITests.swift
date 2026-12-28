@@ -335,6 +335,39 @@ final class CameraUITests: XCTestCase {
     }
 
     @MainActor
+    func testTemporarySubjectLossCanBeCancelled() {
+        let app = XCUIApplication()
+        app.launchArguments = ["--demo-camera", "--hold-lost-frame"]
+        app.launch()
+        let scan = app.buttons["camera.scan"]
+        let hint = app.staticTexts["guide.hint"]
+        guard scan.waitForExistence(timeout: 30) else { return XCTFail(visibleState(of: app)) }
+        let lost = "Motiv verloren – schwenke zurück"
+        // A scan started during the two-second gap may find no subject. Retry only that case.
+        for _ in 0..<3 {
+            scan.tap()
+            let result = XCTNSPredicateExpectation(
+                predicate: NSPredicate(format: "label IN %@", [lost, "Kein Motiv gefunden. Versuch es noch mal."] as NSArray),
+                object: hint)
+            guard XCTWaiter.wait(for: [result], timeout: 20) == .completed else {
+                return XCTFail(visibleState(of: app))
+            }
+            if hint.label == lost { break }
+            RunLoop.current.run(until: Date(timeIntervalSinceNow: 2.1))
+        }
+        guard hint.label == lost else { return XCTFail(visibleState(of: app)) }
+        XCTAssertFalse(app.staticTexts["guide.ready"].exists)
+        XCTAssertTrue(app.frame.contains(hint.frame))
+        XCTAssertEqual(scan.label, "Scan abbrechen")
+        XCTAssertTrue(scan.isHittable)
+        snapshot(app, name: "Sucher – Motiv kurz verloren")
+        scan.tap()
+        let idle = "Tippe unten rechts, um eine Szene zu scannen"
+        XCTAssertEqual(labelAfterWaiting(for: idle, on: hint, timeout: 10), idle)
+        XCTAssertEqual(scan.label, "Szene scannen")
+    }
+
+    @MainActor
     func testDemoReadyLossAndRescan() throws {
         let app = launchDemo()
         let scan = app.buttons["camera.scan"]

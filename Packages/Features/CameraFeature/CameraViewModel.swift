@@ -39,7 +39,10 @@ final class CameraViewModel {
     enum Status: Equatable { case starting, running, denied, failed }
     private(set) var status: Status = .starting
     private(set) var image: CGImage?
-    let guide = GuideController(clock: SystemGuideClock())
+    let guide: GuideController
+    #if targetEnvironment(simulator)
+    private let holdLostFrame: Bool
+    #endif
     let isDemo: Bool
     private let usesVision: Bool
     @ObservationIgnored private var analysis: Task<Void, Never>?
@@ -157,6 +160,15 @@ final class CameraViewModel {
         #endif
         isDemo = demo
         usesVision = !demo || ProcessInfo.processInfo.arguments.contains("--vision-demo")
+        #if targetEnvironment(simulator)
+        holdLostFrame = !usesVision && ProcessInfo.processInfo.arguments.contains("--hold-lost-frame")
+        var configuration = GuideConfiguration()
+        // Leave time for accessibility queries and a screenshot before the normal failure state.
+        if holdLostFrame { configuration.lossTimeout = 60 }
+        guide = GuideController(clock: SystemGuideClock(), configuration: configuration)
+        #else
+        guide = GuideController(clock: SystemGuideClock())
+        #endif
         if demo {
             let url = Bundle.module.url(forResource: "guidance", withExtension: "mp4")
                 ?? Bundle.module.bundleURL.appendingPathComponent("missing-guidance.mp4")
@@ -359,6 +371,7 @@ final class CameraViewModel {
             for await frame in stream {
                 if Task.isCancelled { break }
                 #if targetEnvironment(simulator)
+                if holdLostFrame, case .lost = guide.phase { continue }
                 if holdDemo {
                     if let heldPosition {
                         timestamp = frame.timestamp
