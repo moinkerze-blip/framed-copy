@@ -378,6 +378,21 @@ final class GuideStateMachineTests: XCTestCase {
         XCTAssertEqual(machine.viewState.button, .cancel)
     }
 
+    func testCaptureInterruptsScanAndLateSuggestionCannotEnterNextScan() {
+        var machine = GuideStateMachine()
+        _ = machine.send(.scanTapped)
+        _ = machine.send(.scanHintElapsed(generation: 1))
+        XCTAssertEqual(machine.send(.shutterTapped), [.capturePhoto])
+        XCTAssertEqual(machine.phase, .capturing)
+        _ = machine.send(.captureFinished)
+        XCTAssertEqual(machine.phase, .idle)
+        _ = machine.send(.scanTapped)
+        let late = suggestion(at: rect(0.5, 0.5))
+        XCTAssertEqual(machine.send(.analysisFinished(generation: 1, late)), [])
+        XCTAssertEqual(machine.phase, .scanning(generation: 2))
+        XCTAssertEqual(machine.viewState.hintKey, .scanning)
+    }
+
     func testStaleScanHintIsIgnored() {
         var machine = GuideStateMachine()
         _ = machine.send(.scanTapped)

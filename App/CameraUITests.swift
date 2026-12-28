@@ -264,6 +264,34 @@ final class CameraUITests: XCTestCase {
     }
 
     @MainActor
+    func testShutterDuringSlowScanOpensOriginalAndAllowsFreshScan() {
+        let app = XCUIApplication()
+        app.launchArguments = ["--demo-camera", "--hold-guidance-frame", "--test-slow-demo-scan"]
+        app.launch()
+        let scan = app.buttons["camera.scan"]
+        let hint = app.staticTexts["guide.hint"]
+        guard scan.waitForExistence(timeout: 30) else { return XCTFail(visibleState(of: app)) }
+        guard startHeldScan(scan) else { return }
+        let hold = "Halte still für das beste Ergebnis"
+        XCTAssertEqual(labelAfterWaiting(for: hold, on: hint, timeout: 10), hold)
+
+        let shutter = app.buttons["camera.shutter"]
+        XCTAssertTrue(shutter.isEnabled && shutter.isHittable)
+        shutter.tap()
+        let preview = app.descendants(matching: .any)["photo.preview"]
+        guard preview.waitForExistence(timeout: 30) else { return XCTFail(visibleState(of: app)) }
+        XCTAssertEqual(preview.value as? String, "Original")
+        XCTAssertTrue(app.buttons["look.original"].isSelected)
+        XCTAssertFalse(app.buttons["editor.undo"].isEnabled)
+        app.buttons["photo.discard"].tap()
+
+        guard scan.waitForExistence(timeout: 30) else { return XCTFail(visibleState(of: app)) }
+        XCTAssertEqual(scan.label, "Szene scannen")
+        guard startHeldScan(scan) else { return }
+        XCTAssertTrue(waitForHeldGuidance(hint))
+    }
+
+    @MainActor
     func testAnalysisFailureAllowsFreshScan() {
         let app = XCUIApplication()
         app.launchArguments = ["--demo-camera", "--hold-guidance-frame", "--test-analysis-retry"]
