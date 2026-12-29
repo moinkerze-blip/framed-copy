@@ -1075,7 +1075,8 @@ final class CameraUITests: XCTestCase {
     @MainActor
     func testGuidedCaptureStartsWithRecommendationAndNextShotResets() {
         let app = XCUIApplication()
-        app.launchArguments = ["--demo-camera", "--test-photo-library"]
+        // The running clip can lose the subject between the ready check and the shutter tap.
+        app.launchArguments = ["--demo-camera", "--hold-ready-frame", "--test-photo-library"]
         app.launch()
         let shutter = app.buttons["camera.shutter"]
         XCTAssertTrue(shutter.waitForExistence(timeout: 30))
