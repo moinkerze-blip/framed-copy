@@ -361,10 +361,11 @@ final class CameraViewModel {
                 guide.send(.motion(rollDegrees: 0))
             }
             #if targetEnvironment(simulator)
-            // Keep pixels and fixture coordinates together for the guidance screenshot.
+            // Keep pixels and fixture coordinates together while a UI test inspects or acts on this state.
             // The stream clock must still advance for the normal scan delay.
-            let holdDemo = isDemo && !usesVision &&
-                ProcessInfo.processInfo.arguments.contains("--hold-guidance-frame")
+            let holdArguments = isDemo && !usesVision ? ProcessInfo.processInfo.arguments : []
+            let heldCenter: ClosedRange<Double>? = holdArguments.contains("--hold-guidance-frame") ? 0.68...0.82
+                : holdArguments.contains("--hold-ready-frame") ? 0.49...0.51 : nil
             var heldPosition: Double?
             #endif
             var failures = PreviewFailures()
@@ -372,7 +373,7 @@ final class CameraViewModel {
                 if Task.isCancelled { break }
                 #if targetEnvironment(simulator)
                 if holdLostFrame, case .lost = guide.phase { continue }
-                if holdDemo {
+                if let heldCenter {
                     if let heldPosition {
                         timestamp = frame.timestamp
                         advanceDemo(at: heldPosition)
@@ -380,7 +381,7 @@ final class CameraViewModel {
                     }
                     guard let position = frame.playbackTime,
                           let rect = DemoScene.rect(at: position),
-                          (0.68...0.82).contains(rect.center.x) else { continue }
+                          heldCenter.contains(rect.center.x) else { continue }
                 }
                 #endif
                 let result = await renderer.render(frame)
@@ -393,7 +394,7 @@ final class CameraViewModel {
                 }
                 failures.reset()
                 #if targetEnvironment(simulator)
-                if holdDemo {
+                if heldCenter != nil {
                     heldPosition = frame.playbackTime
                 }
                 #endif
