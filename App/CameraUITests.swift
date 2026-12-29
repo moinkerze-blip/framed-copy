@@ -1228,6 +1228,8 @@ final class CameraUITests: XCTestCase {
         let save = app.buttons["photo.save"]
         expectation(for: NSPredicate(format: "enabled == true"), evaluatedWith: save)
         waitForExpectations(timeout: 15)
+        let preview = app.descendants(matching: .any)["photo.preview"]
+        XCTAssertEqual(preview.value as? String, "Sommer")
         let controls = ["photo.discard", "editor.undo", "editor.redo", "editor.frames", "look.original"]
         for id in controls {
             XCTAssertTrue(app.buttons[id].isEnabled, id)
@@ -1238,6 +1240,8 @@ final class CameraUITests: XCTestCase {
         waitForExpectations(timeout: 10)
         func assertLocked(file: StaticString = #filePath, line: UInt = #line) {
             XCTAssertTrue(summer.isSelected, file: file, line: line)
+            XCTAssertEqual(preview.value as? String, "Sommer", file: file, line: line)
+            XCTAssertFalse(app.staticTexts["photo.saveError"].exists, file: file, line: line)
             for id in controls + ["photo.save"] {
                 let button = app.buttons[id]
                 XCTAssertTrue(button.exists, id, file: file, line: line)

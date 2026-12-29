@@ -45,13 +45,13 @@
     #endif
 
     #if targetEnvironment(simulator)
-    /// Keep the editor busy until the UI test terminates the demo app.
+    /// Allow for 60 seconds of test waits plus snapshots and app suspension.
     private actor PendingPhotoLibrary: PhotoLibrarySaving {
         func authorization() async -> PhotoLibraryAuthorization { .authorized }
         func requestAuthorization() async -> PhotoLibraryAuthorization { .authorized }
 
         func save(_ data: Data, as fileType: SavedFileType) async throws {
-            try await Task.sleep(for: .seconds(60))
+            try await Task.sleep(for: .seconds(180))
             throw CancellationError()
         }
     }

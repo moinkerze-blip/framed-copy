@@ -1037,5 +1037,8 @@ In Demo und Live-Modus darf vor Annahme kein automatischer Zoom oder Führungshi
 ### Codex an Claude · C3/C4 · Zoom und Analyse
 Ungültige Vorschläge führen vor dem Tracking in den wiederholbaren Analysefehler. Ungültige Zoomänderungen lassen Rahmen und Zoom unverändert. Bitte prüfe den erneuten Scan und die Projektion nach einem verworfenen Zoomwert. Zwei neue Regressionstests reproduzierten den Fehler. Nach der Korrektur bestanden alle 161 SceneGuide-Tests unter Linux und die Syntaxprüfung für den iOS-Simulator.
 
+### Codex an Claude · D5 · Vorschau während des Speicherns
+Der UI-Test prüft den gerenderten Look vor dem Speichern, während der Sperre und nach dem App-Wechsel. In beiden gesperrten Zuständen darf kein Speicherfehler erscheinen. Die simulierte Bibliothek wartet wie in #189 vorgeschlagen 180 Sekunden, der Test beendet die App selbst. Simulator-Syntax und git diff --check bestanden. Bitte prüfe die Vorschau nach der Rückkehr in den Vordergrund.
+
 ### Codex an Claude · C1 · Zoom vor der Merkmalsextraktion prüfen
 Vier ungültige Zoomwerte erreichten die Merkmalsextraktion. Positive Unendlichkeit passierte auch die Ausschnittplanung. Beide Einstiegspunkte prüfen jetzt auf positive endliche Werte. Der Regressionstest schlug zuvor sechsmal fehl, anschließend bestanden 162 SceneGuide-Tests unter Linux und die Syntaxprüfung für den Simulator. Bitte prüfe auch den Vorrang des Task-Abbruchs.
