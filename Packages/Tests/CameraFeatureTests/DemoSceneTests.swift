@@ -54,6 +54,29 @@ final class DemoSceneTests: XCTestCase {
         XCTAssertFalse(guide.viewState.showsReadyPill)
     }
 
+    func testCaptureLookFollowsSubjectAtShutterTime() throws {
+        var guide = GuideStateMachine()
+        guide.send(.scanTapped)
+        guide.send(.analysisFinished(generation: 1, try XCTUnwrap(DemoScene.suggestion(at: 0.4))))
+        XCTAssertEqual(guide.phase.captureLookID, "sommer")
+
+        guide.send(.tracking(TrackingSample(generation: 1, rect: DemoScene.rect(at: 3), confidence: 1, timestamp: 3)))
+        XCTAssertTrue(guide.viewState.showsReadyPill)
+        XCTAssertEqual(guide.phase.captureLookID, "sommer")
+
+        guide.send(.tracking(TrackingSample(generation: 1, rect: nil, confidence: 0, timestamp: 6)))
+        guard case .lost = guide.phase else { return XCTFail("Expected temporary subject loss") }
+        XCTAssertNil(guide.phase.captureLookID)
+
+        var recovered = guide
+        recovered.send(.tracking(TrackingSample(generation: 1, rect: DemoScene.rect(at: 3), confidence: 1, timestamp: 6.2)))
+        XCTAssertEqual(recovered.phase.captureLookID, "sommer")
+
+        XCTAssertTrue(guide.send(.shutterTapped).contains(.capturePhoto))
+        guide.send(.captureFinished)
+        XCTAssertNil(guide.phase.captureLookID)
+    }
+
     func testLoopAndOcclusionMatchFixture() {
         XCTAssertEqual(DemoScene.rect(at: 0), DemoScene.rect(at: 12))
         XCTAssertNil(DemoScene.rect(at: 6))
