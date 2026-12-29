@@ -2,6 +2,7 @@
 import CameraKit
 import CoreImage
 import ImageIO
+import UniformTypeIdentifiers
 import EditorFeature
 import PhotoEditing
 import Storage
@@ -56,6 +57,19 @@ final class PhotoSaveSessionTests: XCTestCase, @unchecked Sendable {
     func testExportUsesSelectedFrameAfterLook() async throws {
         let (root, capture, _) = try fixture()
         defer { try? FileManager.default.removeItem(at: root) }
+        // Seed the source with both camera data and geometry tied to its original raster.
+        let original = try Data(contentsOf: capture.originalURL)
+        let input = try XCTUnwrap(CGImageSourceCreateWithData(original as CFData, nil))
+        let destination = try XCTUnwrap(CGImageDestinationCreateWithURL(
+            capture.originalURL as CFURL, UTType.jpeg.identifier as CFString, 1, nil))
+        let exifKey = kCGImagePropertyExifDictionary as String
+        let areaKey = kCGImagePropertyExifSubjectArea as String
+        let apertureKey = kCGImagePropertyExifFNumber as String
+        let area = [32, 24]
+        let metadata: [String: Any] = [areaKey: area, apertureKey: 2.8]
+        CGImageDestinationAddImageFromSource(destination, input, 0, [exifKey: metadata] as CFDictionary)
+        XCTAssertTrue(CGImageDestinationFinalize(destination))
+
         let renderer = CoreImagePhotoRenderer(compose: EditorComposition.render)
         for frame in [FrameStyle.original, .white] {
             let data = try await renderer.export(capture, state: EditState(lookID: LookCatalog.sommer.id, frame: frame))
@@ -63,6 +77,16 @@ final class PhotoSaveSessionTests: XCTestCase, @unchecked Sendable {
             let image = try XCTUnwrap(CGImageSourceCreateImageAtIndex(source, 0, nil))
             XCTAssertEqual(image.width, frame == .white ? 67 : 64)
             XCTAssertEqual(image.height, frame == .white ? 73 : 64)
+            let properties = try XCTUnwrap(CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [String: Any])
+            let exif = try XCTUnwrap(properties[exifKey] as? [String: Any])
+            XCTAssertEqual(try XCTUnwrap(exif[apertureKey] as? Double), 2.8, accuracy: 0.001)
+            XCTAssertEqual(exif[kCGImagePropertyExifPixelXDimension as String] as? Int, image.width)
+            XCTAssertEqual(exif[kCGImagePropertyExifPixelYDimension as String] as? Int, image.height)
+            if frame == .original {
+                XCTAssertEqual(exif[areaKey] as? [Int], area)
+            } else {
+                XCTAssertNil(exif[areaKey])
+            }
         }
     }
 
