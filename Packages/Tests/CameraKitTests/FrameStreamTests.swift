@@ -5,6 +5,38 @@ import ImageIO
 import XCTest
 
 final class FrameStreamTests: XCTestCase, @unchecked Sendable {
+    private enum FrameError: Error { case timeout, ended }
+
+    private func firstFrame(in stream: AsyncStream<CameraFrame>, timeout: Duration = .seconds(10))
+        async throws -> CameraFrame
+    {
+        try await withThrowingTaskGroup(of: CameraFrame.self) { group in
+            defer { group.cancelAll() }
+            group.addTask {
+                for await frame in stream { return frame }
+                throw FrameError.ended
+            }
+            group.addTask {
+                try await Task.sleep(for: timeout)
+                throw FrameError.timeout
+            }
+            guard let first = try await group.next() else { throw FrameError.ended }
+            return first
+        }
+    }
+
+    func testSilentStreamTimesOutAndReleasesSubscriber() async throws {
+        let (stream, continuation) = AsyncStream<CameraFrame>.makeStream()
+        defer { continuation.finish() }
+        do {
+            _ = try await firstFrame(in: stream, timeout: .milliseconds(50))
+            XCTFail("Unexpected frame")
+        } catch FrameError.timeout { }
+        guard case .terminated = continuation.yield(try frame(0)) else {
+            return XCTFail("Timed-out subscriber still active")
+        }
+    }
+
     private func frame(_ timestamp: Double) throws -> CameraFrame {
         var pixel: CVPixelBuffer?
         XCTAssertEqual(CVPixelBufferCreate(nil, 4, 4, kCVPixelFormatType_32BGRA, nil, &pixel), kCVReturnSuccess)
@@ -59,11 +91,9 @@ final class FrameStreamTests: XCTestCase, @unchecked Sendable {
         await camera.stop()
         let restartStream = camera.makeFrameStream()
         try await camera.start()
-        var iterator = restartStream.makeAsyncIterator()
-        let next = await iterator.next()
-        XCTAssertGreaterThan(try XCTUnwrap(next).timestamp, previous)
-        XCTAssertLessThan(try XCTUnwrap(next?.playbackTime), 0.5)
-        await camera.stop()
+        let next = try await firstFrameAndStop(camera, in: restartStream)
+        XCTAssertGreaterThan(next.timestamp, previous)
+        XCTAssertLessThan(try XCTUnwrap(next.playbackTime), 0.5)
     }
 
     func testDemoRestartsAfterStopBeforeFirstRead() async throws {
@@ -78,18 +108,8 @@ final class FrameStreamTests: XCTestCase, @unchecked Sendable {
         // A fresh subscription cannot consume a frame buffered by the previous run.
         let restarted = camera.makeFrameStream()
         try await camera.start()
-        let received = expectation(description: "First frame after immediate demo stop")
-        let consumer = Task {
-            for await frame in restarted {
-                XCTAssertNotNil(frame.playbackTime)
-                received.fulfill()
-                return
-            }
-        }
-        await fulfillment(of: [received], timeout: 10)
-        consumer.cancel()
-        await camera.stop()
-        await consumer.value
+        let first = try await firstFrameAndStop(camera, in: restarted)
+        XCTAssertNotNil(first.playbackTime)
     }
 
     func testRestartWhilePreviousTrackIsLoading() async throws {
@@ -114,7 +134,7 @@ final class FrameStreamTests: XCTestCase, @unchecked Sendable {
             XCTFail("Obsolete start succeeded")
         } catch is CancellationError {}
 
-        await assertNewFramesAndStop(camera)
+        _ = try await firstFrameAndStop(camera, in: camera.makeFrameStream())
     }
 
     func testFirstReturningStopAllowsRestartWhileSecondStopIsPending() async throws {
@@ -151,40 +171,41 @@ final class FrameStreamTests: XCTestCase, @unchecked Sendable {
         secondGate.continuation.finish()
         await second.value
 
-        await assertNewFramesAndStop(camera)
+        _ = try await firstFrameAndStop(camera, in: camera.makeFrameStream())
     }
 
-    private func assertNewFramesAndStop(_ camera: VideoFileCameraService) async {
-        // Subscribe after the obsolete operation exits so buffered frames cannot satisfy this.
-        let frames = camera.makeFrameStream()
-        let received = expectation(description: "New reader continues delivering frames")
-        let consumer = Task {
-            for await _ in frames {
-                received.fulfill()
-                break
-            }
+    private func firstFrameAndStop(_ camera: VideoFileCameraService, in stream: AsyncStream<CameraFrame>)
+        async throws -> CameraFrame
+    {
+        do {
+            let frame = try await firstFrame(in: stream)
+            await camera.stop()
+            return frame
+        } catch {
+            await camera.stop()
+            throw error
         }
-        await fulfillment(of: [received], timeout: 10)
-        consumer.cancel()
-        await camera.stop()
-        await consumer.value
     }
 
     func testDemoCaptureWritesReadableHEICAndClearsOnStop() async throws {
         let file = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
             .deletingLastPathComponent().appendingPathComponent("Features/CameraFeature/Resources/guidance.mp4")
         let camera = VideoFileCameraService(url: file)
-        var iterator = camera.makeFrameStream().makeAsyncIterator()
+        let stream = camera.makeFrameStream()
         try await camera.start()
-        let first = await iterator.next()
+        let frame: CameraFrame
         let capture: Capture
-        do { capture = try await camera.capturePhoto() }
-        catch { await camera.stop(); throw error }
+        do {
+            frame = try await firstFrame(in: stream)
+            capture = try await camera.capturePhoto()
+        } catch {
+            await camera.stop()
+            throw error
+        }
         await camera.stop()
         let folder = capture.originalURL.deletingLastPathComponent()
         guard folder.lastPathComponent == capture.id.uuidString else { return XCTFail("Capture path") }
         defer { try? FileManager.default.removeItem(at: folder) }
-        let frame = try XCTUnwrap(first)
         let source = try XCTUnwrap(CGImageSourceCreateWithURL(capture.originalURL as CFURL, nil))
         XCTAssertEqual(CGImageSourceGetType(source) as String?, "public.heic")
         let image = try XCTUnwrap(CGImageSourceCreateImageAtIndex(source, 0, nil))
