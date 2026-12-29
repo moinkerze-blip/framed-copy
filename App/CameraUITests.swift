@@ -512,7 +512,7 @@ final class CameraUITests: XCTestCase {
     }
 
     @MainActor
-    func testBackgroundCancelsPendingSelfTimerButKeepsSetting() {
+    func testBackgroundCancelsPendingSelfTimerButKeepsSetting() throws {
         let app = launchDemo()
         let timer = app.buttons["camera.timer"]
         let shutter = app.buttons["camera.shutter"]
@@ -534,6 +534,14 @@ final class CameraUITests: XCTestCase {
         // A suspended countdown must not fire after the preview resumes.
         XCTAssertFalse(preview.waitForExistence(timeout: 4))
         XCTAssertTrue(shutter.isEnabled)
+
+        // The retained setting must drive a fresh countdown on the restarted camera.
+        shutter.tap()
+        let restarted = try countdownSnapshot(app)
+        XCTAssertNil(find("photo.preview", in: restarted))
+        XCTAssertEqual(find("camera.shutter", in: restarted)?.label, "Selbstauslöser abbrechen")
+        XCTAssertTrue(preview.waitForExistence(timeout: 15), visibleState(of: app))
+        XCTAssertFalse(countdown.exists)
     }
 
     // Inspect controls in the first snapshot that actually shows the countdown.
