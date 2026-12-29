@@ -5,17 +5,23 @@ import ImageIO
 import XCTest
 
 final class FrameStreamTests: XCTestCase, @unchecked Sendable {
-    private enum FrameError: Error { case timeout, ended }
+    private enum FrameError: Error { case timeout, ended, missingLoop }
 
     private func firstFrame(in stream: AsyncStream<CameraFrame>, timeout: Duration = .seconds(10))
         async throws -> CameraFrame
     {
+        try await readFrame(timeout: timeout) {
+            for await frame in stream { return frame }
+            throw FrameError.ended
+        }
+    }
+
+    private func readFrame(timeout: Duration, operation: @escaping @Sendable () async throws -> CameraFrame)
+        async throws -> CameraFrame
+    {
         try await withThrowingTaskGroup(of: CameraFrame.self) { group in
             defer { group.cancelAll() }
-            group.addTask {
-                for await frame in stream { return frame }
-                throw FrameError.ended
-            }
+            group.addTask(operation: operation)
             group.addTask {
                 try await Task.sleep(for: timeout)
                 throw FrameError.timeout
@@ -23,6 +29,25 @@ final class FrameStreamTests: XCTestCase, @unchecked Sendable {
             guard let first = try await group.next() else { throw FrameError.ended }
             return first
         }
+    }
+
+    private func playbackProgress(in stream: AsyncStream<CameraFrame>) async throws -> CameraFrame {
+        try await readFrame(timeout: .seconds(10)) {
+            for await frame in stream {
+                if try XCTUnwrap(frame.playbackTime) >= 1 { return frame }
+            }
+            throw FrameError.ended
+        }
+    }
+
+    func testSessionTimeAloneCannotProvePlaybackProgress() async throws {
+        let (stream, continuation) = AsyncStream<CameraFrame>.makeStream()
+        continuation.yield(try frame(120, playbackTime: 0))
+        continuation.finish()
+        do {
+            _ = try await playbackProgress(in: stream)
+            XCTFail("Stream ended before one second of playback")
+        } catch FrameError.ended { }
     }
 
     func testSilentStreamTimesOutAndReleasesSubscriber() async throws {
@@ -37,11 +62,11 @@ final class FrameStreamTests: XCTestCase, @unchecked Sendable {
         }
     }
 
-    private func frame(_ timestamp: Double) throws -> CameraFrame {
+    private func frame(_ timestamp: Double, playbackTime: Double? = nil) throws -> CameraFrame {
         var pixel: CVPixelBuffer?
         XCTAssertEqual(CVPixelBufferCreate(nil, 4, 4, kCVPixelFormatType_32BGRA, nil, &pixel), kCVReturnSuccess)
         return CameraFrame(pixelBuffer: PixelBufferRef(try XCTUnwrap(pixel)), timestamp: timestamp,
-                           orientation: .up, zoomFactor: 1)
+                           orientation: .up, zoomFactor: 1, playbackTime: playbackTime)
     }
 
     func testRegistrationIsImmediateAndSlowSubscribersOnlyReceiveNewestFrame() async throws {
@@ -63,36 +88,50 @@ final class FrameStreamTests: XCTestCase, @unchecked Sendable {
         let camera = VideoFileCameraService(url: file)
         let stream = camera.makeFrameStream()
         try await camera.start()
-        var previous = -1.0, count = 0
-        var lastPosition = -1.0
-        var looped = false
-        for await frame in stream {
-            XCTAssertGreaterThan(frame.timestamp, previous)
-            XCTAssertEqual(frame.orientation, .up)
-            XCTAssertEqual(frame.pixelBuffer.width * 4, frame.pixelBuffer.height * 3)
-            let position = try XCTUnwrap(frame.playbackTime)
-            if position < lastPosition { looped = true }
-            lastPosition = position
-            previous = frame.timestamp
-            count += 1
-            if looped || previous > 14 { break }
+        let loop: CameraFrame
+        do {
+            // The clip lasts 12 seconds. A frozen stream cannot advance its own timestamp.
+            loop = try await readFrame(timeout: .seconds(30)) {
+                var previous = -1.0, count = 0
+                var lastPosition = -1.0
+                for await frame in stream {
+                    XCTAssertGreaterThan(frame.timestamp, previous)
+                    XCTAssertEqual(frame.orientation, .up)
+                    XCTAssertEqual(frame.pixelBuffer.width * 4, frame.pixelBuffer.height * 3)
+                    let position = try XCTUnwrap(frame.playbackTime)
+                    count += 1
+                    if position < lastPosition {
+                        XCTAssertGreaterThan(count, 100)
+                        return frame
+                    }
+                    guard frame.timestamp <= 14 else { throw FrameError.missingLoop }
+                    lastPosition = position
+                    previous = frame.timestamp
+                }
+                throw FrameError.ended
+            }
+        } catch {
+            await camera.stop()
+            throw error
         }
         await camera.stop()
-        XCTAssertTrue(looped)
-        XCTAssertGreaterThan(count, 100)
-        // Restart well inside the clip so session time cannot stand in for playback time.
-        let restartBase = previous
+
+        // Require actual playback progress, even if session time jumps on restart.
         let midStream = camera.makeFrameStream()
         try await camera.start()
-        for await frame in midStream {
-            previous = frame.timestamp
-            if frame.timestamp - restartBase >= 1 { break }
+        let middle: CameraFrame
+        do {
+            middle = try await playbackProgress(in: midStream)
+        } catch {
+            await camera.stop()
+            throw error
         }
         await camera.stop()
+        XCTAssertGreaterThanOrEqual(middle.timestamp - loop.timestamp, 1)
         let restartStream = camera.makeFrameStream()
         try await camera.start()
         let next = try await firstFrameAndStop(camera, in: restartStream)
-        XCTAssertGreaterThan(next.timestamp, previous)
+        XCTAssertGreaterThan(next.timestamp, middle.timestamp)
         XCTAssertLessThan(try XCTUnwrap(next.playbackTime), 0.5)
     }
 
