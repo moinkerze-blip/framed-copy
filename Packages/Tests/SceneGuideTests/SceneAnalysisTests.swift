@@ -410,6 +410,7 @@ final class SubjectNamerTests: XCTestCase {
 
 private struct FakeExtractor: SceneFeatureExtracting {
     var result: SceneFeatures
+    var forbidExtraction = false
     var cancelDuringFeatures = false
     var cancelDuringLabels = false
     var regionLabels: [ClassificationLabel]?
@@ -425,6 +426,7 @@ private struct FakeExtractor: SceneFeatureExtracting {
     func aestheticRatings(of frame: CameraFrame, in rects: [NormRect]) async -> [ShotRating]? { ratings }
 
     func features(of frame: CameraFrame) async throws -> SceneFeatures {
+        if forbidExtraction { XCTFail("Unexpected feature extraction") }
         if cancelDuringFeatures { withUnsafeCurrentTask { $0?.cancel() } }
         return result
     }
@@ -479,6 +481,20 @@ final class RuleBasedSceneAnalyzerTests: XCTestCase {
         XCTAssertTrue((0...1).contains(suggestion.confidence))
         let r = suggestion.rect
         XCTAssertEqual(r.clampedToUnit(), r)
+    }
+
+    func testInvalidZoomSkipsExtractionAndRejectsDirectPlanning() async throws {
+        var extractor = FakeExtractor(result: scene)
+        extractor.forbidExtraction = true
+        let analyzer = RuleBasedSceneAnalyzer(extractor: extractor)
+        let context = AnalysisContext(zoomRange: 1...4)
+        for zoom in [0.0, -1, .nan, .infinity] {
+            do {
+                _ = try await analyzer.analyze(frame(zoom: zoom), context: context)
+                XCTFail("Invalid frame accepted")
+            } catch SceneAnalysisError.failed { }
+            XCTAssertThrowsError(try analyzer.suggestion(for: scene, analysisZoom: zoom, context: context))
+        }
     }
 
     func testZoomLimitAndAnalysisZoom() throws {
