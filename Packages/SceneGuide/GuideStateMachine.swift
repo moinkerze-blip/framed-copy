@@ -12,6 +12,14 @@ public enum GuidePhase: Sendable, Equatable {
     case failed(generation: Int, reason: GuideFailureReason)
     case capturing
 
+    /// Beim Auslösen zählt nur ein aktuell verfolgtes Motiv.
+    public var captureLookID: String? {
+        switch self {
+        case .guiding(let target), .ready(let target): target.recommendedLookID
+        case .idle, .scanning, .lost, .failed, .capturing: nil
+        }
+    }
+
     /// Generation des Scans, zu dem der Zustand gehört.
     public var generation: Int? {
         switch self {

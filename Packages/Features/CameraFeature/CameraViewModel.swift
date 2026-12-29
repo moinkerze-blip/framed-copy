@@ -495,12 +495,7 @@ final class CameraViewModel {
         captureToken = token
         analysis?.cancel()
         // Capture the recommendation before the guide drops its target.
-        switch guide.phase {
-        case .guiding(let target), .ready(let target):
-            captureLookID = target.recommendedLookID
-        default:
-            captureLookID = nil
-        }
+        captureLookID = guide.phase.captureLookID
         guide.send(.shutterTapped)
         UIImpactFeedbackGenerator(style: .medium).impactOccurred()
         shutterDimmed = true
